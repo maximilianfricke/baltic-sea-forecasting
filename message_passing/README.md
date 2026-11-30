@@ -46,10 +46,13 @@ There is no override of PyTorch's original checkpoint early-stop behaviour.
 
 Both modes use the same input windows, seeded sample order and global
 normalization statistics. A reference batch from the full stores verifies
-the rank-local tensors and model before timing starts. Both modes read from
-scratch during the timed run. The cluster default is one worker per rank
-with prefetch 2. Set `MP_WORKERS` to change the worker count. Workers use
-spawn and remain active throughout the run.
+the rank-local tensors and model before timing starts. The Slurm job stages
+the original dataset and, in shards mode, the selected GPU layout from
+scratch into a single job directory under the node's `$TMPDIR`. Each rank
+reads its input from that directory. Copy time is recorded separately in
+`staging.txt` beside the benchmark result. The cluster default is one
+worker per rank with prefetch 2. Set `MP_WORKERS` to change the worker
+count. Workers use spawn and remain active throughout the run.
 
 ## Model and measurements
 
