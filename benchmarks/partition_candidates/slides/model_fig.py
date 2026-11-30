@@ -155,7 +155,7 @@ fig.savefig(out2, dpi=150, facecolor="white")
 
 # ---- 3D: plane and points ----------------------------------------------
 fig = plt.figure(figsize=(16, 9), dpi=150)
-header(fig, "Span and halo traffic explain 99% of the differences", eq)
+header(fig, "Span and halo traffic fit the six strategies closely", eq)
 ax = fig.add_axes([0.02, 0.1, 0.84, 0.76], projection="3d",
                   computed_zorder=False)
 sg, hg = np.meshgrid(np.linspace(187.2, 201.0, 20), np.linspace(0, 75, 20))
