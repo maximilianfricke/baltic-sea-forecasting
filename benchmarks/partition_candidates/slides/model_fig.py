@@ -58,7 +58,7 @@ def style(ax):
 
 def header(fig, title, sub):
     fig.patch.set_facecolor("white")
-    fig.text(0.045, 0.93, title, fontsize=30, weight="bold", color=INK)
+    fig.text(0.045, 0.93, title, fontsize=27, weight="bold", color=INK)
     fig.text(0.045, 0.875, sub, fontsize=17, color=MUTED)
 
 
@@ -155,7 +155,7 @@ fig.savefig(out2, dpi=150, facecolor="white")
 
 # ---- 3D: plane and points ----------------------------------------------
 fig = plt.figure(figsize=(16, 9), dpi=150)
-header(fig, "Span and halo traffic fit the six strategies closely", eq)
+header(fig, "Span and halo traffic account for most of the step-time differences", eq)
 ax = fig.add_axes([0.02, 0.1, 0.84, 0.76], projection="3d",
                   computed_zorder=False)
 sg, hg = np.meshgrid(np.linspace(187.2, 201.0, 20), np.linspace(0, 75, 20))

@@ -13,7 +13,9 @@ sys.path.insert(0, __file__.rsplit("/", 1)[0].rsplit("\\", 1)[0])
 from oos_fig_data import HALO, SPAN, NAMES  # noqa: E402
 
 root, out = sys.argv[1:3]
-fit_jobs, test_job, title = sys.argv[3].split(","), sys.argv[4], sys.argv[5]
+fit_jobs, test_job = sys.argv[3].split(","), sys.argv[4]
+title = (sys.argv[5] if len(sys.argv) > 5 else
+         "The model predicts strategies it was not fitted on, except chunks")
 OLIVE, INK, MUTED, GRID = "#4f5b1a", "#1f1f1c", "#6b6b63", "#e4e4dc"
 NEW = "#8a3b12"  # new partitions: a distinct, dark warm hue
 MB = 256 * 4 / 1e6
@@ -61,7 +63,7 @@ for k in new:
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 15})
 fig = plt.figure(figsize=(16, 9), dpi=150)
 fig.patch.set_facecolor("white")
-fig.text(0.045, 0.93, title, fontsize=30, weight="bold", color=INK)
+fig.text(0.045, 0.93, title, fontsize=27, weight="bold", color=INK)
 fig.text(0.045, 0.875,
          r"$\mathit{time}$ = " f"{coef[0]:.1f} ms + {coef[1]:.2f} µs × "
          r"$\mathit{span}$" f" + {coef[2] * 1e3:.2f} µs × "
