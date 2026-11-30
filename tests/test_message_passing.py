@@ -1,7 +1,6 @@
-"""P2P correctness against original AR4 training, without CPU placement code."""
+"""P2P correctness against original AR4 training."""
 
 # Standard library
-import ast
 from datetime import timedelta
 from pathlib import Path
 
@@ -197,23 +196,40 @@ def test_scientific_sources_unchanged():
         assert actual == expected, name
 
 
-def test_no_cpu_assignment_or_library_comparison():
-    root = Path("message_passing")
-    assert not (root / "launch.py").exists()
-    assert not (root / "vendor").exists()
-    for file in root.glob("*.py"):
-        tree = ast.parse(file.read_text())
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and isinstance(
-                node.func, ast.Attribute
-            ):
-                assert node.func.attr != "sched_setaffinity", file
-    job = Path("jobs/message_passing.sbatch").read_text()
-    assert (
-        "--cpu-bind" not in job
-        and "taskset" not in job
-        and "numactl" not in job
+def test_no_vendored_transport():
+    assert not (Path("message_passing") / "vendor").exists()
+
+
+def test_restore_slurm_rank_cpus(monkeypatch):
+    # First-party
+    from message_passing import cpu_affinity
+
+    for key, value in {
+        "SLURM_JOB_ID": "1",
+        "SLURM_STEP_ID": "0",
+        "LOCAL_RANK": "1",
+        "LOCAL_WORLD_SIZE": "4",
+    }.items():
+        monkeypatch.setenv(key, value)
+    cpus = [2, 3, 10, 11, 12, 13, 14, 15]
+    masks = {0: set(cpus), 1: set(cpus)}
+    monkeypatch.setattr(
+        cpu_affinity.os, "sched_getaffinity", masks.__getitem__, raising=False
     )
+    monkeypatch.setattr(
+        cpu_affinity.os, "sched_setaffinity", masks.__setitem__, raising=False
+    )
+    monkeypatch.setattr(cpu_affinity, "_thread_masks", masks.copy)
+    with pytest.raises(RuntimeError, match="expected 16 CPUs"):
+        cpu_affinity.pin_slurm_rank(16)
+    placement = cpu_affinity.pin_slurm_rank(8)
+    assert placement == {"job_cpu_ids": cpus, "rank_cpu_ids": [10, 11]}
+    assert masks == {0: {10, 11}, 1: {10, 11}}
+    masks.update({0: {2, 3}, 1: {2, 3}})
+    with pytest.raises(RuntimeError, match="CPU placement changed"):
+        cpu_affinity.check_rank_cpus(placement["rank_cpu_ids"])
+    cpu_affinity.bind_rank_cpus(placement["rank_cpu_ids"])
+    assert masks == {0: {10, 11}, 1: {10, 11}}
 
 
 @pytest.fixture(scope="module")

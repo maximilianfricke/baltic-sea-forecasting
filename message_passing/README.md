@@ -28,11 +28,20 @@ ownership file. The final partitioning is the other team members' work.
 
 ## CPU placement
 
-There is **no manual CPU binding**, no affinity restoration, no per-rank CPU
-shares, no affinity-specific launcher and no rejection because a CPU mask
-changed. CPU masks and PyTorch thread counts are only observed. Slurm and the
-standard torchrun launcher supply their normal inherited process settings.
-There is no override of PyTorch's original checkpoint early-stop behaviour.
+Slurm and torchrun supply inherited CPU placement by default. Job 6719
+reproduced the four-GPU restriction to the same two CPUs across all ranks.
+Set `MP_CPU_POLICY=disjoint` to run in a Slurm step using the job's existing
+allocation and split the verified CPU mask evenly across ranks. On four GPUs
+with eight allocated CPUs, each rank gets a disjoint pair. The runner restores
+the assignment before loading batches and verifies it at measurement
+boundaries. The result records the assigned and observed masks for every rank.
+
+To compare CPU placement against job 6719 with identical live loader settings:
+
+```bash
+MP_CPU_POLICY=disjoint MP_HIDDEN_DIM=64 MP_DATA_MODE=shards MP_WORKERS=8 \
+  bash jobs/submit_message_passing.sh 4 full
+```
 
 ## Data input
 

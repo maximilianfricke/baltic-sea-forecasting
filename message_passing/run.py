@@ -17,6 +17,7 @@ import torch.distributed as dist
 from torch.utils.data import default_collate
 
 # Local
+from .cpu_affinity import bind_rank_cpus, check_rank_cpus, pin_slurm_rank
 from .data import data_loader, local_batch, ownership, rank_dataset
 from .model import DistributedGraphEFM
 from .partition import graph_fingerprint
@@ -110,6 +111,11 @@ def run(args):
     if args.steps < 1 or args.warmup < 0 or args.workers < 0:
         raise ValueError("Invalid run length or worker count")
     snapshots = {"after_import": cpu_snapshot()}
+    cpu_placement = None
+    if args.pin_cpus is not None:
+        cpu_placement = pin_slurm_rank(args.pin_cpus)
+        rank_cpus = cpu_placement["rank_cpu_ids"]
+        snapshots["after_initial_cpu_binding"] = cpu_snapshot()
     torch.use_deterministic_algorithms(True)
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     device = (
@@ -122,9 +128,12 @@ def run(args):
     dist.init_process_group(
         "gloo" if args.cpu else "nccl", timeout=timedelta(minutes=5)
     )
-    dist.barrier()
-    snapshots["after_first_collective"] = cpu_snapshot()
     try:
+        dist.barrier()
+        snapshots["after_first_collective"] = cpu_snapshot()
+        if cpu_placement is not None:
+            bind_rank_cpus(rank_cpus)
+            snapshots["after_cpu_restore"] = cpu_snapshot()
         rank, size = dist.get_rank(), dist.get_world_size()
         if size not in (1, 2, 4):
             raise ValueError("Expected 1, 2 or 4 ranks")
@@ -179,6 +188,9 @@ def run(args):
         model.train()
         if device.type == "cuda":
             torch.cuda.empty_cache()
+        if cpu_placement is not None:
+            bind_rank_cpus(rank_cpus)
+            snapshots["before_loader"] = cpu_snapshot()
         loader = data_loader(
             train_dataset, args.batch_size, args.workers, args.seed
         )
@@ -192,6 +204,8 @@ def run(args):
                 flush=True,
             )
         for index in range(args.warmup + args.steps):
+            if index == args.warmup and cpu_placement is not None:
+                check_rank_cpus(rank_cpus)
             start = time.perf_counter()
             try:
                 cpu_batch = next(iterator)
@@ -234,10 +248,13 @@ def run(args):
                     f"P2P step {index + 1}/{args.warmup + args.steps}",
                     flush=True,
                 )
+        if cpu_placement is not None:
+            check_rank_cpus(rank_cpus)
         snapshots["after_measurement"] = cpu_snapshot()
         payload = {
             "rank": rank,
             "hostname": socket.gethostname(),
+            "cpu_placement": cpu_placement,
             "cpu_snapshots": snapshots,
             "validation": validation,
             "records": records,
@@ -317,7 +334,11 @@ def run(args):
                             else None
                         ),
                     },
-                    "cpu_policy": "inherited; observed only, never modified",
+                    "cpu_policy": (
+                        "slurm-disjoint-ranks"
+                        if cpu_placement is not None
+                        else "inherited; observed only, never modified"
+                    ),
                     "all_original_checks_passed": all(
                         r["validation"]["passed"] for r in ranks
                     ),
@@ -344,6 +365,11 @@ def main():
     parser.add_argument("--graph", default="global_cluster_graph")
     parser.add_argument("--owners", type=Path)
     parser.add_argument("--cpu", action="store_true")
+    parser.add_argument(
+        "--pin-cpus",
+        type=int,
+        help="Split this many verified Slurm CPUs evenly across ranks",
+    )
     for name, value in (
         ("ar-steps", 4),
         ("hidden-dim", 64),

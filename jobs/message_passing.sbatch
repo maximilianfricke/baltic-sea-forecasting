@@ -47,7 +47,18 @@ printf 'source=%s\nstaged_root=%s\ndata_mode=%s\nelapsed_ms=%s\n' \
 nvidia-smi --query-gpu=index,name,uuid,pci.bus_id,driver_version --format=csv > "$RESULTS/gpus.csv"
 nvidia-smi topo -m > "$RESULTS/topology.txt"
 scontrol show job "$SLURM_JOB_ID" > "$RESULTS/allocation.txt"
-"$PYTHON" -m torch.distributed.run --standalone --nproc-per-node="$MP_GPUS" \
+LAUNCH=("$PYTHON")
+case "${MP_CPU_POLICY:-inherited}" in
+    inherited) ;;
+    disjoint)
+        CPUS="${SLURM_CPUS_PER_TASK:-${SLURM_CPUS_ON_NODE:?Missing CPU allocation}}"
+        LAUNCH=(srun --exact --ntasks=1 --cpus-per-task="$CPUS" \
+            --gpus="1080ti:$MP_GPUS" --cpu-bind=verbose,threads "$PYTHON")
+        set -- "$@" --pin-cpus "$CPUS"
+        ;;
+    *) echo "MP_CPU_POLICY must be inherited or disjoint" >&2; exit 2 ;;
+esac
+"${LAUNCH[@]}" -m torch.distributed.run --standalone --nproc-per-node="$MP_GPUS" \
     -m message_passing.run --config-path "$DATA/global_ocean_1.yaml" \
     --hidden-dim "${MP_HIDDEN_DIM:-64}" \
     --workers "${MP_WORKERS:-1}" --warmup "$MP_WARMUP" --steps "$MP_STEPS" \
