@@ -108,9 +108,9 @@ for s in ("left", "bottom"):
 ax.tick_params(colors=MUTED, labelsize=13)
 
 fig.text(0.045, 0.075,
-         "Large dot: mean of all measured steps; small dots: mean of each run "
-         "(25 steps). Halo traffic of the other partitions: 945–3,561 node copies "
-         "per step (1–4 MB per sample).", fontsize=12.5, color=MUTED)
+         "Large dot: mean of all 175–250 measured steps (7–10 runs × 25); small dots: individual runs. "
+         "Halo of the other five: 1–4 MB "
+         "per sample.", fontsize=12.5, color=MUTED)
 fig.text(0.045, 0.045,
          "1° icosahedral hierarchical graph, batch 2, one AR step, 4 × GTX 1080 Ti "
          f"on one node. Slurm jobs {', '.join(jobs)}.", fontsize=12.5,

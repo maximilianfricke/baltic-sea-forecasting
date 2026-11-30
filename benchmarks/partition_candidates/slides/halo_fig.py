@@ -104,8 +104,8 @@ for s_ in ("left", "bottom"):
 ax.tick_params(colors=MUTED, labelsize=13)
 
 fig.text(0.045, 0.075,
-         "Large dot: mean of all measured steps; small dots: mean of each run "
-         "(25 steps). Halo traffic: node copies from the cost model × 256 "
+         "Large dot: mean of all 175–250 measured steps (7–10 runs × 25); small dots: individual runs. "
+         "Halo: cost-model node copies × 256 "
          "values × 4 bytes, per sample.", fontsize=12.5, color=MUTED)
 fig.text(0.045, 0.045,
          "1° icosahedral hierarchical graph, batch 2, one AR step, 4 × GTX 1080 Ti "
