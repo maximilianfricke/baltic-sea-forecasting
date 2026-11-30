@@ -8,7 +8,13 @@ cd "${SLURM_SUBMIT_DIR:?Submit from repository root}"
 module purge
 module add cuda/12.6.3
 PYTHON="$PWD/.venv/bin/python"
-DATA="/scratch/users/${USER}/baltic-sea-forecasting-data/physical_repeat_16"
+DATA_ROOT="/scratch/users/${USER}/baltic-sea-forecasting-data"
+DATA="$DATA_ROOT/physical_repeat_16"
+case "${MP_DATA_MODE:-shards}" in
+    shards) set -- --shard-root "$DATA_ROOT/partitioned/physical_repeat_16" ;;
+    original) set -- ;;
+    *) echo "MP_DATA_MODE must be shards or original" >&2; exit 2 ;;
+esac
 RESULTS="$PWD/benchmark_results/message-passing/${MP_PHASE}-${MP_GPUS}gpu-${SLURM_JOB_ID}"
 mkdir -p "$RESULTS"
 [[ -x "$PYTHON" && -f "$DATA/global_ocean_1.yaml" ]]
@@ -17,5 +23,6 @@ nvidia-smi topo -m > "$RESULTS/topology.txt"
 scontrol show job "$SLURM_JOB_ID" > "$RESULTS/allocation.txt"
 "$PYTHON" -m torch.distributed.run --standalone --nproc-per-node="$MP_GPUS" \
     -m message_passing.run --config-path "$DATA/global_ocean_1.yaml" \
-    --workers 8 --warmup "$MP_WARMUP" --steps "$MP_STEPS" \
-    --output "$RESULTS/result.json"
+    --hidden-dim "${MP_HIDDEN_DIM:-64}" \
+    --workers "${MP_WORKERS:-1}" --warmup "$MP_WARMUP" --steps "$MP_STEPS" \
+    --output "$RESULTS/result.json" "$@"

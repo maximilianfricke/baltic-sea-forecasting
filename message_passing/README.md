@@ -1,8 +1,7 @@
-# First P2P implementation on global-model
+# P2P message passing on global-model
 
-Start from **global-model@76b30d7**, keep every original tracked file unchanged,
-and add only our spatial P2P message passing. Measure this version first.
-Add a workaround or optimization only after a new run demonstrates its need.
+The original model and training code come from **global-model@76b30d7**.
+The P2P adapter partitions the graph and exchanges features across ranks.
 
 The previous experiments remain on `archive/message-passing-2026-11-26`.
 The superseded rebuild with CPU assignment is saved by the tag
@@ -18,8 +17,8 @@ The superseded rebuild with CPU assignment is saved by the tag
   decoder, prior/posterior, loss, AR feedback and checkpoint implementation
   remain the original code. Globally indexed latent noise preserves the
   reference samples; shared parameter gradients are summed across ranks.
-- `data.py`: original live WeatherDataset input and a reproducible shared sample
-  order. Each rank selects its owned nodes on the CPU before copying to its GPU.
+- `data.py`: live Zarr input through the original WeatherDataset, with a
+  reproducible sample order shared by all ranks.
 - `validation.py`: compare predictions, loss, gradients, two complete unmasked
   AdamW updates and prior-only inference directly against the original model.
 - `run.py`: one P2P run, raw per-rank observations and phase timings.
@@ -27,7 +26,7 @@ The superseded rebuild with CPU assignment is saved by the tag
 The geographic split is a development default; `--owners` accepts an external
 ownership file. The final partitioning is the other team members' work.
 
-## What this first version deliberately leaves ordinary
+## CPU placement
 
 There is **no manual CPU binding**, no affinity restoration, no per-rank CPU
 shares, no affinity-specific launcher and no rejection because a CPU mask
@@ -35,18 +34,22 @@ changed. CPU masks and PyTorch thread counts are only observed. Slurm and the
 standard torchrun launcher supply their normal inherited process settings.
 There is no override of PyTorch's original checkpoint early-stop behaviour.
 
-Input comes from the **original full Zarr store**, using the unchanged original
-WeatherDataset. There is no prepared ocean-only store, rank-specific Zarr,
-preloaded batch cache, added data staging or data-loader tuning. Each rank reads
-the same samples and selects its own spatial nodes. This intentionally retains
-redundant input work as a simple initial control; it does not claim scalable I/O.
+## Data input
 
-The selected measured reference (original-model job 4981) used **8 workers**.
-We retain 8 per rank and DataLoader's default prefetch 2, spawn processes and
-persistent workers. These are the chosen reference settings, not a claim that
-the generic global-model CLI default is 8 (it is 4). At 2/4 ranks the total
-worker count becomes 16/32; that cost is measured rather than corrected upfront.
-`--workers 0` is available for local CPU correctness tests.
+- `MP_DATA_MODE=shards` (cluster default) opens the existing
+  `partitioned/physical_repeat_16/geographic_rcb_ws{1,2,4}/rank_N` ocean and
+  atmosphere stores. The loader checks their grid IDs against model ownership
+  and their timestamps and splits against the source stores. A custom grid
+  ownership file requires shards with those same grid IDs.
+- `MP_DATA_MODE=original` reads each batch from the original full stores on
+  every rank and selects the owned points before copying to the GPU.
+
+Both modes use the same input windows, seeded sample order and global
+normalization statistics. A reference batch from the full stores verifies
+the rank-local tensors and model before timing starts. Both modes read from
+scratch during the timed run. The cluster default is one worker per rank
+with prefetch 2. Set `MP_WORKERS` to change the worker count. Workers use
+spawn and remain active throughout the run.
 
 ## Model and measurements
 
@@ -73,20 +76,22 @@ MPLCONFIGDIR=/private/tmp/njord-matplotlib-cache MLFLOW_DISABLE_AGENT_HINT=1 \
 
 The isolated suite avoids legacy fixtures for a removed datastore. It tests
 P2P on 1/2/4 Gloo ranks, checkpoint on/off, unequal and send-only halo traffic,
-and H64 original-data configuration. CPU timings are explicitly not GPU
-performance evidence. Native H64 CUDA/NCCL needs the first cluster test.
+and agreement between the local H64 original data and each set of shards.
 
-## First cluster run
+## Cluster comparison
 
-Only the user submits cluster jobs. From an updated checkout:
+Run the two full jobs one at a time after checking the shard smoke result.
 
 ```bash
-bash jobs/submit_message_passing.sh 1 smoke
+MP_DATA_MODE=shards MP_WORKERS=1 bash jobs/submit_message_passing.sh 2 smoke
+MP_DATA_MODE=original MP_WORKERS=1 bash jobs/submit_message_passing.sh 2 full
+MP_DATA_MODE=shards MP_WORKERS=1 bash jobs/submit_message_passing.sh 2 full
 ```
 
-Inspect the result before proceeding to full and then 2/4 GPUs. Full is one
-launch with 10 warmup + 50 measured steps; smoke is one measured step. Existing
-original data under `/scratch/users/mfricke/baltic-sea-forecasting-data/` are
-sufficient. Outputs go to `benchmark_results/message-passing/PHASE-Kgpu-JOB/`.
-This branch was rebuilt, so an old checkout needs an explicit update after
-preserving local changes; ordinary fast-forward pull cannot cross the rewrite.
+Full jobs use 10 warmup and 50 measured steps. Smoke uses one measured step.
+Each run writes `benchmark_results/message-passing/PHASE-Kgpu-JOB/result.json`
+with input mode, loader settings and CPU snapshots for every rank.
+
+For strong scaling, use shards at the same hidden size on 1, 2 and 4 GPUs.
+The default is H64. For H128, set `MP_HIDDEN_DIM=128` on each submission.
+The result JSON records the selected width under `model_args.hidden_dim`.

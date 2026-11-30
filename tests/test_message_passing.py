@@ -216,22 +216,22 @@ def test_no_cpu_assignment_or_library_comparison():
     )
 
 
-@pytest.mark.skipif(
-    not Path("data/physical_repeat_16/global_ocean_1.yaml").exists(),
-    reason="Optional local original data",
-)
-def test_real_h64_original_input_and_shared_sample_order():
+@pytest.fixture(scope="module")
+def real_h64_workload():
     # Standard library
     from types import SimpleNamespace
 
     # First-party
-    from message_passing.data import data_loader, local_batch, ownership
     from message_passing.workload import load_workload
 
+    config_path = Path("data/physical_repeat_16/global_ocean_1.yaml")
+    if not config_path.exists():
+        pytest.skip("Optional local original data")
     torch.set_num_threads(1)
     torch.manual_seed(42)
     args = SimpleNamespace(
-        config_path=Path("data/physical_repeat_16/global_ocean_1.yaml"),
+        config_path=config_path,
+        shard_root=Path("data/partitioned/physical_repeat_16"),
         graph="global_cluster_graph",
         hidden_dim=64,
         processor_layers=2,
@@ -240,7 +240,14 @@ def test_real_h64_original_input_and_shared_sample_order():
         lr=0.001,
         seed=42,
     )
-    dataset, model, _ = load_workload(args)
+    return args, *load_workload(args)
+
+
+def test_real_h64_original_input_and_shared_sample_order(real_h64_workload):
+    # First-party
+    from message_passing.data import data_loader, local_batch, ownership
+
+    _, dataset, model, _ = real_h64_workload
     assert sum(p.numel() for p in model.parameters()) == 645020
     assert model.grad_checkpointing and model.interior_input_dim == 93
     assert [len(t) for t in model.mesh_static_features] == [8456, 2097]
@@ -259,3 +266,32 @@ def test_real_h64_original_input_and_shared_sample_order():
             torch.testing.assert_close(
                 selected[0], first[0].index_select(-2, nodes), rtol=0, atol=0
             )
+
+
+@pytest.mark.parametrize("size", [1, 2, 4])
+def test_live_shards_match_original_batches(real_h64_workload, size):
+    # First-party
+    from message_passing.data import (
+        data_loader,
+        local_batch,
+        ownership,
+        rank_dataset,
+    )
+
+    args, dataset, model, config = real_h64_workload
+    if not (args.shard_root / f"geographic_rcb_ws{size}").exists():
+        pytest.skip("Optional local rank-local Zarr data")
+    owners = ownership(model, size)
+    full = next(iter(data_loader(dataset, 2, 0, 42)))
+    for rank in range(size):
+        shard = rank_dataset(args, config, model, owners, rank, size)
+        assert len(shard) == len(dataset)
+        actual = next(iter(data_loader(shard, 2, 0, 42)))
+        expected = local_batch(full, torch.where(owners["grid"] == rank)[0])
+        for a, b in zip(actual, expected, strict=True):
+            if a.numel() or b.numel():
+                torch.testing.assert_close(a, b, rtol=0, atol=0, equal_nan=True)
+    if size > 1:
+        wrong_owners = {**owners, "grid": (owners["grid"] + 1) % size}
+        with pytest.raises(ValueError, match="differs from graph ownership"):
+            rank_dataset(args, config, model, wrong_owners, 0, size)

@@ -1,15 +1,20 @@
-"""Original data input and externally supplied graph ownership."""
+"""Full-grid and rank-local Zarr input with shared sample ordering."""
 
 # Standard library
+import json
+from copy import copy
 from pathlib import Path
 
 # Third-party
+import numpy as np
 import torch
+import xarray as xr
 from torch.utils.data import DataLoader
 
 # Local
 from .geographic import geographic_rcb_owners
 from .partition import graph_fingerprint, model_graph, validate_owners
+from .workload import make_dataset
 
 
 def ownership(model, world_size, owner_file=None):
@@ -56,8 +61,63 @@ def ownership(model, world_size, owner_file=None):
     return owners
 
 
+def _open_shard(datastore, path, ocean_ids, cartesian_ids):
+    # Reuse the original MDP configuration for this Zarr store.
+    source = datastore._ds
+    shard = xr.open_zarr(path, consolidated=True)
+    if not (
+        np.array_equal(shard.global_surface_index.values, ocean_ids)
+        and np.array_equal(shard.global_grid_index.values, cartesian_ids)
+    ):
+        raise ValueError(f"Shard grid differs from graph ownership: {path}")
+    if not (
+        shard.time.equals(source.time) and shard.splits.equals(source.splits)
+    ):
+        raise ValueError(f"Shard time or splits differ from source: {path}")
+    store = copy(datastore)
+    store._ds = shard
+    return store
+
+
+def rank_dataset(args, config, model, owners, rank, world_size):
+    """Open this rank's two stores and reuse the original global statistics."""
+    if model._datastore_boundary is not None:
+        raise ValueError("Rank-local Zarr input requires a global ocean model")
+    root = args.shard_root / f"geographic_rcb_ws{world_size}"
+    manifest = json.loads((root / "manifest.json").read_text())
+    if (
+        manifest["format"] != "neural_lam_surface_partition"
+        or manifest["format_version"] != 1
+        or manifest["world_size"] != world_size
+        or manifest["global_surface_grid_size"] != len(owners["grid"])
+    ):
+        raise ValueError(f"Zarr shard manifest differs from graph: {root}")
+    ocean_ids = torch.where(owners["grid"] == rank)[0].cpu().numpy()
+    cartesian_ids = np.flatnonzero(model.surface_mask)[ocean_ids]
+    path = root / f"rank_{rank}"
+    ocean = _open_shard(
+        model._datastore, path / "ocean.zarr", ocean_ids, cartesian_ids
+    )
+    atmosphere = _open_shard(
+        model._datastore_atmosphere,
+        path / "atmosphere.zarr",
+        ocean_ids,
+        cartesian_ids,
+    )
+    return make_dataset(
+        args,
+        model.args,
+        config,
+        ocean,
+        None,
+        atmosphere,
+        statistics_datastore=model._statistics_datastore,
+        statistics_datastore_atmosphere=model._statistics_datastore_atmosphere,
+    )
+
+
 def data_loader(dataset, batch_size, workers, seed):
-    """Live original samples; all spatial ranks must see the same batch IDs.
+    """All spatial ranks must see the same batch IDs.
 
     No DistributedSampler: ranks split space, not examples. Prefetch is the
     DataLoader default (2 with workers), as in original WeatherDataModule.

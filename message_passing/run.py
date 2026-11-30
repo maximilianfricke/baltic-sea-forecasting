@@ -1,4 +1,4 @@
-"""First P2P run: original AR4 model and live original data, no CPU binding."""
+"""P2P benchmark with original AR4 and full-grid or rank-local Zarr input."""
 
 # Standard library
 import argparse
@@ -17,7 +17,7 @@ import torch.distributed as dist
 from torch.utils.data import default_collate
 
 # Local
-from .data import data_loader, local_batch, ownership
+from .data import data_loader, local_batch, ownership, rank_dataset
 from .model import DistributedGraphEFM
 from .partition import graph_fingerprint
 from .results import digest_tensor, distribution, write_json
@@ -133,6 +133,14 @@ def run(args):
         torch.manual_seed(args.seed)
         dataset, original, config = load_workload(args)
         owners = ownership(original, size, args.owners)
+        use_shards = args.shard_root is not None
+        train_dataset = dataset
+        if use_shards:
+            train_dataset = rank_dataset(
+                args, config, original, owners, rank, size
+            )
+            if len(train_dataset) != len(dataset):
+                raise ValueError("Rank-local and original sample counts differ")
         graph_sha = graph_fingerprint(original)
         model = DistributedGraphEFM(
             original,
@@ -152,18 +160,28 @@ def run(args):
                 [dataset[i] for i in range(args.batch_size)]
             )
         )
-        local = model.local_batch(full)
+        if use_shards:
+            local = tuple(
+                t.to(device)
+                for t in default_collate(
+                    [train_dataset[i] for i in range(args.batch_size)]
+                )
+            )
+        else:
+            local = model.local_batch(full)
         validation = validate_original(
             original.to(device), model, full, local, args.seed + 100, args.lr
         )
         original.zero_grad(set_to_none=True)
         original.to("cpu")
-        del original, full, local
+        del original, dataset, full, local
         model.load_state_dict(initial)
         model.train()
         if device.type == "cuda":
             torch.cuda.empty_cache()
-        loader = data_loader(dataset, args.batch_size, args.workers, args.seed)
+        loader = data_loader(
+            train_dataset, args.batch_size, args.workers, args.seed
+        )
         iterator = iter(loader)
         opt = optimizer(model, args.lr)
         setup_ms = (time.perf_counter() - setup) * 1000
@@ -181,9 +199,11 @@ def run(args):
                 iterator = iter(loader)
                 cpu_batch = next(iterator)
             read_ms = (time.perf_counter() - start) * 1000
-            selected = time.perf_counter()
-            cpu_batch = local_batch(cpu_batch, model.nodes["grid"])
-            select_ms = (time.perf_counter() - selected) * 1000
+            select_ms = 0.0
+            if not use_shards:
+                selected = time.perf_counter()
+                cpu_batch = local_batch(cpu_batch, model.nodes["grid"])
+                select_ms = (time.perf_counter() - selected) * 1000
             gpu_batch, h2d_ms = timed(
                 device, lambda: tuple(t.to(device) for t in cpu_batch)
             )
@@ -271,7 +291,14 @@ def run(args):
                     "checkpoint_early_stop": "original default",
                     "input": {
                         "path": str(args.config_path),
-                        "mode": "live original Zarr; rank selects owned nodes",
+                        "mode": (
+                            "live rank-local Zarr"
+                            if use_shards
+                            else "live original Zarr; rank selects owned nodes"
+                        ),
+                        "shard_root": (
+                            str(args.shard_root) if use_shards else None
+                        ),
                         "workers_per_rank": args.workers,
                         "prefetch_factor": loader.prefetch_factor,
                         "shuffle_seed": args.seed,
@@ -309,6 +336,11 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config-path", type=Path, required=True)
+    parser.add_argument(
+        "--shard-root",
+        type=Path,
+        help="Directory containing geographic_rcb_ws{1,2,4} Zarr partitions",
+    )
     parser.add_argument("--graph", default="global_cluster_graph")
     parser.add_argument("--owners", type=Path)
     parser.add_argument("--cpu", action="store_true")
