@@ -70,7 +70,7 @@ fig.text(0.045, 0.875,
 fig.text(0.045, 0.83,
          f"{len(new)} real strategies, not used in the fit:  $R^2$ = {r2_new:.2f},"
          f"  RMS error {rms_new:.1f} ms,  {SIGNS}",
-         fontsize=17, color=NEW)
+         fontsize=17, color=INK)
 ax = fig.add_axes([0.0, 0.1, 0.84, 0.72], projection="3d",
                   computed_zorder=False)
 sg, hg = np.meshgrid(np.linspace(183.6, 222.0, 22), np.linspace(0, 75, 20))
@@ -83,44 +83,45 @@ ax.plot_surface(sg, hg, zg, facecolors=cmap(norm(zg)), alpha=0.7,
                 linewidth=0, shade=False, rstride=1, cstride=1, zorder=1)
 ax.plot_wireframe(sg, hg, zg, color="white", linewidth=0.5, alpha=0.6,
                   rstride=4, cstride=4, zorder=2)
-cax = fig.add_axes([0.93, 0.25, 0.012, 0.42])
+cax = fig.add_axes([0.86, 0.3, 0.012, 0.42])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
 cb.set_label("Model step time (ms)", color=MUTED, fontsize=14)
 cb.outline.set_visible(False)
 cb.ax.tick_params(colors=MUTED, labelsize=12)
 
+LIGHT, DARK = "#a9a99f", "#3e3e38"
 for k in old:
     s_, h, t = SPAN[k], HALO[k] * MB, fit_t[k]
-    ax.plot([s_, s_], [h, h], [pred[k], t], color="#4a4a43", lw=1.5, zorder=4)
-    ax.scatter([s_], [h], [t], s=70, color="#4a4a43", edgecolors="white",
-               linewidths=1.2, depthshade=False, zorder=5)
-# Five real strategies sit close together: number them, list them in a key
-NUM = {"lon_bands": (1, -1.6, 3.2), "geographic": (2, 1.6, -4.6),
-       "nils_weighted_metis": (3, 0.0, -4.6), "nils_weighted_rcb": (4, 0.0, 3.2),
-       "nils_weighted_mtkahypar_km1": (5, 1.4, -4.6)}
+    ax.plot([s_, s_], [h, h], [pred[k], t], color=LIGHT, lw=1.5, zorder=3)
+    ax.scatter([s_], [h], [t], s=80, marker="s", color=LIGHT,
+               edgecolors="white", linewidths=1.2, depthshade=False, zorder=4)
+# Label position (span, traffic, time) for each real strategy; the clustered
+# ones get a leader line from the point to the label.
+# Screen offsets in points (label relative to the projected point)
+LABEL = {"lon_bands": (-60, 70),
+         "geographic": (45, -32),
+         "nils_weighted_metis": (-5, 95),
+         "nils_weighted_rcb": (75, 60),
+         "nils_weighted_mtkahypar_km1": (105, -22),
+         "nils_weighted_chunks": None}
+from mpl_toolkits.mplot3d import proj3d  # noqa: E402
+LATER = []
 for k in new:
     s_, h, t = SPAN[k], HALO[k] * MB, test_t[k]
-    ax.plot([s_, s_], [h, h], [pred[k], t], color=NEW, lw=2, zorder=4)
-    ax.scatter([s_], [h], [t], s=120, marker="D", color=NEW,
-               edgecolors="white", linewidths=1.5, depthshade=False, zorder=5)
-    if k in NUM:
-        num, dx, dz = NUM[k]
-        ax.text(s_ + dx, h, t + dz, str(num), fontsize=13, weight="bold",
-                color=INK, ha="center", zorder=6,
-                bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1))
+    ax.plot([s_, s_], [h, h], [pred[k], t], color=DARK, lw=2, zorder=5)
+    ax.scatter([s_], [h], [t], s=200, marker="D", color=DARK,
+               edgecolors="white", linewidths=1.8, depthshade=False, zorder=6)
+    pos = LABEL.get(k)
+    text = f"{NAMES[k]} ({t - pred[k]:+.1f})"
+    if pos is None:
+        ax.text(s_, h, t + 3.8, text, fontsize=12.5, color=INK, ha="center",
+                zorder=7, bbox=dict(facecolor="white", edgecolor="none",
+                                    alpha=0.85, pad=1.2))
     else:
-        ax.text(s_, h, t + 3.5, f"{NAMES[k]} ({t - pred[k]:+.1f})",
-                fontsize=11.5, color=INK, ha="center", zorder=6,
-                bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1.2))
-key = sorted((v[0], k) for k, v in NUM.items() if k in new)
-fig.text(0.715, 0.70, "measured − predicted", fontsize=12.5, color=MUTED)
-for i, (num, k) in enumerate(key):
-    fig.text(0.715, 0.665 - i * 0.035,
-             f"{num}  {NAMES[k]}", fontsize=13, color=INK)
-    fig.text(0.885, 0.665 - i * 0.035, f"{test_t[k] - pred[k]:+.1f} ms",
-             fontsize=13, color=INK, ha="right")
-ax.scatter([], [], [], s=70, color="#4a4a43", label="fitted (8 synthetic partitions)")
-ax.scatter([], [], [], s=120, marker="D", color=NEW,
+        LATER.append((s_, h, t, pos, text))
+ax.scatter([], [], [], s=80, marker="s", color=LIGHT,
+           label="fitted (8 synthetic partitions)")
+ax.scatter([], [], [], s=200, marker="D", color=DARK,
            label="real strategies, not in the fit")
 ax.legend(loc="upper left", bbox_to_anchor=(0.06, 0.95), frameon=False,
           fontsize=14)
@@ -151,4 +152,13 @@ fig.text(0.045, 0.025,
          "1° icosahedral hierarchical graph, hidden 256, batch 2, "
          f"4 × GTX 1080 Ti. Fit: job {test_job}; real strategies: jobs {', '.join(fit_jobs)}.",
          fontsize=12.5, color=MUTED)
+# Leader-line labels, placed after the view is fixed
+fig.canvas.draw()
+for s_, h, t, (ox, oy), text in LATER:
+    x2, y2, _ = proj3d.proj_transform(s_, h, t, ax.get_proj())
+    ax.annotate(text, xy=(x2, y2), xytext=(ox, oy), textcoords="offset points",
+                ha="center", va="center", fontsize=12.5, color=INK, zorder=8,
+                bbox=dict(facecolor="white", edgecolor="none", alpha=0.9, pad=1.5),
+                arrowprops=dict(arrowstyle="-", color=DARK, lw=0.8, shrinkA=0,
+                                shrinkB=7))
 fig.savefig(out, dpi=150, facecolor="white")
