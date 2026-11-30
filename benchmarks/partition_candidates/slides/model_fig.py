@@ -178,10 +178,10 @@ lab = {"lon_bands": (-0.37, 0, 3.0), "geographic": (1.1, 0, -4.5),
        "nils_weighted_rcb": (0, 0, 3.5),
        "nils_weighted_mtkahypar_km1": (0.73, 0, -6.0)}
 for k, s_, h, t, p in zip(keys, X[:, 1], X[:, 2] * MB_PER_COPY, T, pred):
-    col = HIGHLIGHT if k == "lon_bands" else "#4a4a43"
+    col = "#3e3e38"  # real strategies: dark grey diamonds, as on the other 3D slides
     ax.plot([s_, s_], [h, h], [p, t], color=col, linewidth=2, zorder=4)
-    ax.scatter([s_], [h], [t], s=110, color=col, edgecolors="white",
-               linewidths=1.5, depthshade=False, zorder=5)
+    ax.scatter([s_], [h], [t], s=200, marker="D", color=col, edgecolors="white",
+               linewidths=1.8, depthshade=False, zorder=5)
     dx, dy, dz = lab[k]
     ax.text(s_ + dx, h + dy, t + dz, f"{names[k]} ({t - p:+.1f})",
             fontsize=12.5, color=INK, ha="center", zorder=6,
