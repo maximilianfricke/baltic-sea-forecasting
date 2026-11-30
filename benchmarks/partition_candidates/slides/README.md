@@ -6,10 +6,10 @@ Scripts behind the partition-comparison slides (2026-11-25). Each writes a
 | Script | Figure | Arguments |
 | --- | --- | --- |
 | `box_fig.py` | Training step time and peak memory by partitioning strategy | `<results_dir> <out.png> <jobs>` |
-| `balance_fig.py` | Imbalance alone doesn't predict training time | same |
+| `balance_fig.py` | Span alone doesn't predict training time | same |
 | `halo_fig.py` | Halo traffic alone doesn't predict training time | same |
-| `model_fig.py` | Fitted model, 2D and 3D (imbalance + halo traffic) | `<results_dir> <out_2d.png> <out_3d.png> <jobs>` |
-| `two_slides.py` | Formula slides: imbalance, halo traffic | `<imbalance.png> <halo.png>` |
+| `model_fig.py` | Fitted model, 2D and 3D (span + halo traffic) | `<results_dir> <out_2d.png> <out_3d.png> <jobs>` |
+| `two_slides.py` | Formula slides: span, halo traffic | `<imbalance.png> <halo.png>` |
 | `formula_fig.py` | Combined formula slide | `<out.png> [font size]` |
 | `table_fig_025_h256.py` | Cost-model table, 0.25° graph, hidden 256 | `<out.png>` |
 
@@ -29,3 +29,11 @@ Partition files and checks (need the viewer from branch
   the cost model.
 - `score025_table.py`: cost-model numbers on the 0.25° graph (weighted METIS
   on mesh 0, lon_bands, per-layer split).
+
+Span (critical-path work) replaced the imbalance ratio on the slides:
+span = sum over layers of passes(layer) x max over GPUs of work(gpu, layer),
+in edge updates per step. On one graph and GPU count the mean work is the
+same for every partition, so imbalance = span / constant and the fits are
+equivalent. `compute_span.py` computes span for all measured partitions;
+`model3d_oos.py` and `findings_fig.py` draw the out-of-sample test (job 6133),
+with the values in `oos_fig_data.py`.

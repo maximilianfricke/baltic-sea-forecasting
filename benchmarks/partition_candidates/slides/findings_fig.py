@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from oos_fig_data import HALO, IMB, NAMES  # noqa: E402
+from oos_fig_data import HALO, SPAN, NAMES  # noqa: E402
 
 root, out = sys.argv[1:3]
 fit_jobs, test_job = sys.argv[3].split(","), sys.argv[4]
@@ -32,8 +32,8 @@ def load(jobs):
 
 
 fit_t, t = load(fit_jobs), load([test_job])
-old = [k for k in IMB if not k.startswith("test_") and k in fit_t]
-X = np.array([[1, IMB[k], HALO[k]] for k in old], float)
+old = [k for k in SPAN if not k.startswith("test_") and k in fit_t]
+X = np.array([[1, SPAN[k], HALO[k]] for k in old], float)
 coef, *_ = np.linalg.lstsq(X, np.array([fit_t[k] for k in old]), rcond=None)
 ref = "lon_bands"
 
@@ -49,25 +49,25 @@ axR = fig.add_axes([0.56, 0.19, 0.4, 0.58], sharey=axL)
 
 # ---- left: imbalance only --------------------------------------------------
 sk = [ref, "test_skew10", "test_skew20"]
-xs = np.array([IMB[k] for k in sk])
+xs = np.array([SPAN[k] for k in sk])
 ys = np.array([t[k] for k in sk])
 b, a = np.polyfit(xs, ys, 1)
-xx = np.linspace(1.0, 1.22, 2)
+xx = np.linspace(183.6, 224.0, 2)
 axL.plot(xx, a + b * xx, color=NEW, lw=2, zorder=2,
-         label=f"measured slope: {b:.0f} ms per unit")
-axL.plot(xx, t[ref] + coef[1] * (xx - IMB[ref]), "--", color=MUTED, lw=1.5,
-         zorder=1, label=f"model slope: {coef[1]:.0f} ms per unit")
+         label=f"measured: {b:.2f} µs per edge update")
+axL.plot(xx, t[ref] + coef[1] * (xx - SPAN[ref]), "--", color=MUTED, lw=1.5,
+         zorder=1, label=f"model: {coef[1]:.2f} µs per edge update")
 for k, x, y in zip(sk, xs, ys):
     axL.scatter(x, y, s=150, color=OLIVE if k == ref else NEW,
                 edgecolors="white", linewidths=2, zorder=3,
                 marker="o" if k == ref else "D")
     axL.annotate(NAMES[k], (x, y), xytext=(-10, 10), textcoords="offset points",
                  ha="right", fontsize=13.5, color=INK)
-axL.set_xlim(1.0, 1.22)
-axL.set_xlabel(r"$\mathit{imbalance}$  (skewed band borders)", color=MUTED,
+axL.set_xlim(183.6, 224.0)
+axL.set_xlabel(r"$\mathit{span}$ (thousand edge updates; skewed band borders)", color=MUTED,
                fontsize=15)
 axL.set_ylabel("Mean time per training step (ms)", color=MUTED, fontsize=15)
-axL.set_title("Imbalance only", loc="left", fontsize=17, color=INK, pad=12)
+axL.set_title("Span only", loc="left", fontsize=17, color=INK, pad=12)
 axL.legend(loc="upper left", frameon=False, fontsize=14)
 
 # ---- right: halo only ------------------------------------------------------
@@ -75,7 +75,7 @@ nz = [ref, "test_noise01", "test_noise03", "test_noise10", "test_noise30",
       "test_random"]
 hx = np.array([HALO[k] for k in nz], float)
 # remove the small imbalance differences with the measured imbalance slope
-hy = np.array([t[k] - b * (IMB[k] - IMB[ref]) for k in nz])
+hy = np.array([t[k] - b * (SPAN[k] - SPAN[ref]) for k in nz])
 c, c0 = np.polyfit(hx, hy, 1)
 res = hy - (c0 + c * hx)
 r2 = 1 - res @ res / ((hy - hy.mean()) @ (hy - hy.mean()))
@@ -105,7 +105,7 @@ for k, x, y in zip(nz, hx * MB, hy):
                  ha=ha, va="center", fontsize=13.5, color=INK)
 # chunks: other jobs, shifted to this job's longitude-bands level
 ck = "nils_weighted_chunks"
-cy = (fit_t[ck] - fit_t[ref]) + t[ref] - b * (IMB[ck] - IMB[ref])
+cy = (fit_t[ck] - fit_t[ref]) + t[ref] - b * (SPAN[ck] - SPAN[ref])
 axR.scatter(HALO[ck] * MB, cy, s=150, facecolors="white", edgecolors=NEW,
             linewidths=2, zorder=3, marker="D")
 axR.annotate("Node-ID chunks\n(contiguous halo)", (HALO[ck] * MB, cy),
@@ -133,7 +133,7 @@ print(f"imbalance slope {b:.1f} (model {coef[1]:.1f}); halo {c * 1e3:.3f} us "
       f"{c0 + c * HALO[ck]:.1f}")
 fig.text(0.045, 0.085,
          "Dashed: the 6-strategy model's slope, drawn through longitude bands. "
-         "Right: times corrected for small imbalance differences with the "
+         "Right: times corrected for small span differences with the "
          "left slope.", fontsize=12.5, color=MUTED)
 fig.text(0.045, 0.055,
          "Hollow: node-ID chunks from earlier jobs, shifted to this job's "

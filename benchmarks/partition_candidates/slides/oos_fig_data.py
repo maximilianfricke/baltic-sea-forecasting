@@ -1,12 +1,22 @@
-"""Cost-model imbalance and halo traffic (k = 4, global_hierarchical_graph,
+"""Cost-model span and halo traffic (k = 4, global_hierarchical_graph,
 hidden-256 cost model) and display names."""
 # Cost model, k = 4, global_hierarchical_graph, hidden-256 cost model
-IMB = {"lon_bands": 1.025, "geographic": 1.028, "nils_weighted_chunks": 1.033,
-       "nils_weighted_metis": 1.067, "nils_weighted_rcb": 1.077,
-       "nils_weighted_mtkahypar_km1": 1.090,
-       "test_noise01": 1.024, "test_noise03": 1.027, "test_noise10": 1.021,
-       "test_noise30": 1.014, "test_skew10": 1.102, "test_skew20": 1.201,
-       "test_skew10_noise03": 1.097, "test_random": 1.029}
+SPAN = {  # thousand edge updates per step (compute_span.py)
+    "lon_bands": 188.126,
+    "geographic": 188.779,
+    "nils_weighted_metis": 195.821,
+    "nils_weighted_rcb": 197.667,
+    "nils_weighted_mtkahypar_km1": 200.140,
+    "nils_weighted_chunks": 189.618,
+    "test_noise01": 187.891,
+    "test_noise03": 188.484,
+    "test_noise10": 187.452,
+    "test_noise30": 186.220,
+    "test_skew10": 202.288,
+    "test_skew20": 220.473,
+    "test_skew10_noise03": 201.473,
+    "test_random": 188.925,
+}
 HALO = {"lon_bands": 2090, "geographic": 3561, "nils_weighted_chunks": 69234,
         "nils_weighted_metis": 1070, "nils_weighted_rcb": 1845,
         "nils_weighted_mtkahypar_km1": 945,

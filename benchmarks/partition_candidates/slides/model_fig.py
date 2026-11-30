@@ -12,9 +12,10 @@ root, out2, out3, jobs = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].spli
 HIGHLIGHT, NEUTRAL = "#4f5b1a", "#7d7d72"
 INK, MUTED, GRID, PLANE = "#1f1f1c", "#6b6b63", "#e4e4dc", "#b9c08f"
 
-S = {"lon_bands": 1.025, "geographic": 1.028, "nils_weighted_chunks": 1.033,
-     "nils_weighted_metis": 1.067, "nils_weighted_rcb": 1.077,
-     "nils_weighted_mtkahypar_km1": 1.090}
+# span: thousand edge updates per step (compute_span.py)
+S = {"lon_bands": 188.126, "geographic": 188.779,
+     "nils_weighted_chunks": 189.618, "nils_weighted_metis": 195.821,
+     "nils_weighted_rcb": 197.667, "nils_weighted_mtkahypar_km1": 200.140}
 HALO = {"lon_bands": 2090, "geographic": 3561, "nils_weighted_chunks": 69234,
         "nils_weighted_metis": 1070, "nils_weighted_rcb": 1845,
         "nils_weighted_mtkahypar_km1": 945}
@@ -37,8 +38,8 @@ X = np.array([[1, S[k], HALO[k]] for k in keys], dtype=float)
 pred = X @ np.array([a, b, c])
 rms = np.sqrt(np.mean((T - pred) ** 2))
 r2 = 1 - ((T - pred) ** 2).sum() / ((T - T.mean()) ** 2).sum()
-eq = (r"$\mathit{time}$ = " f"{a:.1f} ms + {b:.1f} ms × "
-      r"$\mathit{imbalance}$" f" + {c * 1e3:.2f} µs × " r"$\mathit{traffic}$"
+eq = (r"$\mathit{time}$ = " f"{a:.1f} ms + {b:.2f} µs × "
+      r"$\mathit{span}$" f" + {c * 1e3:.2f} µs × " r"$\mathit{traffic}$"
       f"     $R^2$ = {r2:.3f}, RMS error {rms:.1f} ms")
 print(eq)
 
@@ -64,7 +65,7 @@ def header(fig, title, sub):
 def footer(fig, first):
     fig.text(0.045, 0.085, first, fontsize=12.5, color=MUTED)
     fig.text(0.045, 0.055,
-             "imbalance and traffic (halo node copies of the busiest GPU per "
+             "span (edge updates on the critical path) and traffic (halo node copies of the busiest GPU per "
              "step) from the cost model; times: means of all measured steps.",
              fontsize=12.5, color=MUTED)
     fig.text(0.045, 0.025,
@@ -85,21 +86,21 @@ def check_fit(fig, axes):
 
 # ---- 2D: partial effects ------------------------------------------------
 fig = plt.figure(figsize=(16, 9), dpi=150)
-header(fig, "Imbalance plus halo traffic fits all six partitions",
+header(fig, "Span plus halo traffic fits all six partitions",
        eq)
 axS = fig.add_axes([0.075, 0.19, 0.4, 0.58])
 axH = fig.add_axes([0.56, 0.19, 0.4, 0.58], sharey=axS)
 
 # Left: time minus the halo term, against S
 yS = T - c * X[:, 2]
-xs = np.linspace(1.015, 1.1, 2)
+xs = np.linspace(186.3, 202.1, 2)
 axS.plot(xs, a + b * xs, color=HIGHLIGHT, linewidth=2, zorder=1)
-textS = {"lon_bands": (1.018, 248.0, "left"),
-         "geographic": (1.036, 236.6, "left"),
-         "nils_weighted_chunks": (1.045, 240.2, "left"),
-         "nils_weighted_metis": (1.066, 243.8, "right"),
-         "nils_weighted_rcb": (1.075, 256.0, "right"),
-         "nils_weighted_mtkahypar_km1": (1.093, 245.0, "right")}
+textS = {"lon_bands": (186.9, 248.0, "left"),
+         "geographic": (190.2, 236.6, "left"),
+         "nils_weighted_chunks": (191.8, 240.2, "left"),
+         "nils_weighted_metis": (195.7, 243.8, "right"),
+         "nils_weighted_rcb": (197.3, 256.0, "right"),
+         "nils_weighted_mtkahypar_km1": (200.6, 245.0, "right")}
 for k, x, y in zip(keys, X[:, 1], yS):
     col = HIGHLIGHT if k == "lon_bands" else NEUTRAL
     axS.scatter([x], [y], s=150, color=col, edgecolors="white", linewidths=2,
@@ -110,11 +111,11 @@ for k, x, y in zip(keys, X[:, 1], yS):
                  weight="bold" if k == "lon_bands" else "normal",
                  arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.8,
                                  shrinkA=2, shrinkB=6))
-axS.set_xlim(1.015, 1.1)
-axS.set_xlabel("Load imbalance S", color=MUTED, fontsize=15)
+axS.set_xlim(186.3, 202.1)
+axS.set_xlabel(r"$\mathit{span}$ (thousand edge updates per step)", color=MUTED, fontsize=15)
 axS.set_ylabel("Step time without the halo term (ms)", color=MUTED,
                fontsize=15)
-axS.set_title(f"Imbalance: {b * 0.01:.1f} ms per 0.01 of S", fontsize=17,
+axS.set_title(f"Span: {b:.2f} µs per edge update", fontsize=17,
               color=INK, loc="left", pad=12)
 
 # Right: time minus the imbalance term (relative to longitude bands' S)
@@ -154,10 +155,10 @@ fig.savefig(out2, dpi=150, facecolor="white")
 
 # ---- 3D: plane and points ----------------------------------------------
 fig = plt.figure(figsize=(16, 9), dpi=150)
-header(fig, "Imbalance and halo traffic explain 99% of the differences", eq)
+header(fig, "Span and halo traffic explain 99% of the differences", eq)
 ax = fig.add_axes([0.02, 0.1, 0.84, 0.76], projection="3d",
                   computed_zorder=False)
-sg, hg = np.meshgrid(np.linspace(1.02, 1.095, 20), np.linspace(0, 75, 20))
+sg, hg = np.meshgrid(np.linspace(187.2, 201.0, 20), np.linspace(0, 75, 20))
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 zg = a + b * sg + c * hg / MB_PER_COPY
 cmap = LinearSegmentedColormap.from_list("olive", ["#eef0e4", "#b9c08f",
@@ -172,10 +173,10 @@ cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
 cb.set_label("Model step time (ms)", color=MUTED, fontsize=14)
 cb.outline.set_visible(False)
 cb.ax.tick_params(colors=MUTED, labelsize=12)
-lab = {"lon_bands": (-0.002, 0, 3.0), "geographic": (0.006, 0, -4.5),
-       "nils_weighted_chunks": (0, 0, 3.0), "nils_weighted_metis": (0.001, 0, -4.5),
+lab = {"lon_bands": (-0.37, 0, 3.0), "geographic": (1.1, 0, -4.5),
+       "nils_weighted_chunks": (0, 0, 3.0), "nils_weighted_metis": (0.18, 0, -4.5),
        "nils_weighted_rcb": (0, 0, 3.5),
-       "nils_weighted_mtkahypar_km1": (0.004, 0, -6.0)}
+       "nils_weighted_mtkahypar_km1": (0.73, 0, -6.0)}
 for k, s_, h, t, p in zip(keys, X[:, 1], X[:, 2] * MB_PER_COPY, T, pred):
     col = HIGHLIGHT if k == "lon_bands" else "#4a4a43"
     ax.plot([s_, s_], [h, h], [p, t], color=col, linewidth=2, zorder=4)
@@ -186,11 +187,11 @@ for k, s_, h, t, p in zip(keys, X[:, 1], X[:, 2] * MB_PER_COPY, T, pred):
             fontsize=12.5, color=INK, ha="center", zorder=6,
             bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1.5),
             weight="normal")
-ax.set_xlabel(r"$\mathit{imbalance}$", color=MUTED, fontsize=14, labelpad=14)
+ax.set_xlabel(r"$\mathit{span}$ (thousand edge updates)", color=MUTED, fontsize=14, labelpad=14)
 ax.set_ylabel(r"$\mathit{traffic}$ (MB per step per sample)", color=MUTED, fontsize=14,
               labelpad=14)
 ax.set_zlabel("Step time (ms)", color=MUTED, fontsize=14, labelpad=10)
-ax.set_xlim(1.02, 1.095)
+ax.set_xlim(187.2, 201.0)
 ax.set_ylim(0, 75)
 ax.set_zlim(238, 282)
 ax.tick_params(colors=MUTED, labelsize=11)

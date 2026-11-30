@@ -1,4 +1,4 @@
-"""Slide figure: cost-model imbalance S vs measured step time (4 GPUs,
+"""Slide figure: cost-model span vs measured step time (4 GPUs,
 hidden 256, 1-degree hierarchical graph).
 Usage: python balance_fig.py <results_dir> <out.png> <jobs,comma,separated>"""
 import glob
@@ -12,10 +12,10 @@ root, out, jobs = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
 HIGHLIGHT, NEUTRAL = "#4f5b1a", "#7d7d72"
 INK, MUTED, GRID = "#1f1f1c", "#6b6b63", "#e4e4dc"
 
-# Cost model, k = 4, hidden-256 cost model (score_nils.py)
-S = {"lon_bands": 1.025, "geographic": 1.028, "nils_weighted_chunks": 1.033,
-     "nils_weighted_metis": 1.067, "nils_weighted_rcb": 1.077,
-     "nils_weighted_mtkahypar_km1": 1.090}
+# span (thousand edge updates per step), cost model, k = 4 (compute_span.py)
+S = {"lon_bands": 188.126, "geographic": 188.779,
+     "nils_weighted_chunks": 189.618, "nils_weighted_metis": 195.821,
+     "nils_weighted_rcb": 197.667, "nils_weighted_mtkahypar_km1": 200.140}
 HALO = {"lon_bands": 2090, "geographic": 3561, "nils_weighted_chunks": 69234,
         "nils_weighted_metis": 1070, "nils_weighted_rcb": 1845,
         "nils_weighted_mtkahypar_km1": 945}
@@ -38,14 +38,14 @@ med = {k: np.mean(v) for k, v in steps.items()}
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 15})
 fig = plt.figure(figsize=(16, 9), dpi=150)
 fig.patch.set_facecolor("white")
-fig.text(0.045, 0.93, "Imbalance alone doesn't predict training time",
+fig.text(0.045, 0.93, "Span alone doesn't predict training time",
          fontsize=30, weight="bold", color=INK)
 fig.text(0.045, 0.875,
-         "Imbalance from the cost model vs measured training step, 4 GPUs, hidden 256. "
+         "Span from the cost model vs measured training step, 4 GPUs, hidden 256. "
          "Lower left is better.", fontsize=17, color=MUTED)
 ax = fig.add_axes([0.09, 0.17, 0.86, 0.64])
 
-# Least-squares fits of mean step time on imbalance alone
+# Least-squares fits of mean step time on span alone
 def fit(keys):
     x = np.array([S[k] for k in keys])
     t = np.array([med[k] for k in keys])
@@ -56,21 +56,21 @@ def fit(keys):
 
 all6 = [k for k in S if k in med]
 low5 = [k for k in all6 if k != "nils_weighted_chunks"]
-xs = np.linspace(1.016, 1.100, 50)
+xs = np.linspace(186.5, 201.9, 50)
 for keys, style, label, ypos in (
         (all6, "-", "all six", 1.0955),
         (low5, "--", "without node-ID chunks", 1.0955)):
     slope, icpt, r2 = fit(keys)
     ax.plot(xs, icpt + slope * xs, style, color=MUTED, linewidth=1.5,
             zorder=1, label=f"linear fit, {label}:  $R^2$ = {r2:.2f}")
-    print(f"imbalance-only fit, {label}: R2 {r2:.3f}")
+    print(f"span-only fit, {label}: R2 {r2:.3f}")
 
 offsets = {"lon_bands": (0.0, -3.4, "center"),
-           "geographic": (0.0015, -1.0, "left"),
-           "nils_weighted_metis": (-0.0017, 0.0, "right"),
-           "nils_weighted_rcb": (-0.0017, 2.4, "right"),
-           "nils_weighted_mtkahypar_km1": (-0.0017, -2.0, "right"),
-           "nils_weighted_chunks": (0.0017, 0.0, "left")}
+           "geographic": (0.28, -1.0, "left"),
+           "nils_weighted_metis": (-0.31, 0.0, "right"),
+           "nils_weighted_rcb": (-0.31, 2.4, "right"),
+           "nils_weighted_mtkahypar_km1": (-0.31, -2.0, "right"),
+           "nils_weighted_chunks": (0.31, 0.0, "left")}
 for k in S:
     if k not in med:
         continue
@@ -87,16 +87,16 @@ for k in S:
 
 k = "nils_weighted_chunks"
 if k in med:
-    ax.text(S[k] + 0.0017, med[k] - 2.6,
+    ax.text(S[k] + 0.31, med[k] - 2.6,
             f"slow from halo traffic: {HALO[k]:,} node copies per step,\n"
             f"20–65× the others (≈ {HALO[k] * 256 * 4 / 1e6:.0f} MB per sample)",
             ha="left", va="top", fontsize=13, color=MUTED, linespacing=1.2)
 
-ax.set_xlim(1.015, 1.101)
+ax.set_xlim(186.3, 202.1)
 ax.set_ylim(238, 284)
 ax.legend(loc="upper right", frameon=False, fontsize=15, handlelength=2.5)
-ax.set_xlabel(r"$\mathit{imbalance}$ from the cost model "
-              "(1.00 = perfectly balanced)",
+ax.set_xlabel(r"$\mathit{span}$ from the cost model "
+              "(thousand edge updates per step; perfect balance: 183.6)",
               color=MUTED, fontsize=15)
 ax.set_ylabel("Mean time per training step (ms)", color=MUTED, fontsize=15)
 ax.grid(color=GRID, linewidth=1)
@@ -118,5 +118,5 @@ fig.text(0.045, 0.045,
 fig.savefig(out, dpi=150, facecolor="white")
 for k in sorted(med, key=med.get):
     pred = med["lon_bands"] * S[k] / S["lon_bands"]
-    print(f"{names[k]:18s} S {S[k]:.3f} median {med[k]:.1f} runs {len(run_means[k])} "
+    print(f"{names[k]:18s} span {S[k]:.1f} median {med[k]:.1f} runs {len(run_means[k])} "
           f"proportional {pred:.1f} -> {100 * (med[k] - med['lon_bands']) / (pred - med['lon_bands'] + 1e-9):.0f}% of it")

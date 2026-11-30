@@ -10,7 +10,7 @@ import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0].rsplit("\\", 1)[0])
-from oos_fig_data import HALO, IMB, NAMES  # noqa: E402
+from oos_fig_data import HALO, SPAN, NAMES  # noqa: E402
 
 root, out = sys.argv[1:3]
 fit_jobs, test_job, title = sys.argv[3].split(","), sys.argv[4], sys.argv[5]
@@ -32,11 +32,11 @@ def load(jobs):
 
 
 fit_t, test_t = load(fit_jobs), load([test_job])
-old = [k for k in IMB if not k.startswith("test_") and k in fit_t]
-new = [k for k in IMB if k.startswith("test_") and k in test_t]
-X = np.array([[1, IMB[k], HALO[k]] for k in old], float)
+old = [k for k in SPAN if not k.startswith("test_") and k in fit_t]
+new = [k for k in SPAN if k.startswith("test_") and k in test_t]
+X = np.array([[1, SPAN[k], HALO[k]] for k in old], float)
 coef, *_ = np.linalg.lstsq(X, np.array([fit_t[k] for k in old]), rcond=None)
-pred = {k: coef @ [1, IMB[k], HALO[k]] for k in IMB}
+pred = {k: coef @ [1, SPAN[k], HALO[k]] for k in SPAN}
 
 
 def r2(keys, meas):
@@ -58,8 +58,8 @@ fig = plt.figure(figsize=(16, 9), dpi=150)
 fig.patch.set_facecolor("white")
 fig.text(0.045, 0.93, title, fontsize=30, weight="bold", color=INK)
 fig.text(0.045, 0.875,
-         r"$\mathit{time}$ = " f"{coef[0]:.1f} ms + {coef[1]:.1f} ms × "
-         r"$\mathit{imbalance}$" f" + {coef[2] * 1e3:.2f} µs × "
+         r"$\mathit{time}$ = " f"{coef[0]:.1f} ms + {coef[1]:.2f} µs × "
+         r"$\mathit{span}$" f" + {coef[2] * 1e3:.2f} µs × "
          r"$\mathit{traffic}$" f",  fitted on 6 strategies ($R^2$ = {r2_old:.3f})",
          fontsize=17, color=MUTED)
 fig.text(0.045, 0.83,
@@ -68,7 +68,7 @@ fig.text(0.045, 0.83,
          fontsize=17, color=NEW)
 ax = fig.add_axes([0.0, 0.1, 0.84, 0.72], projection="3d",
                   computed_zorder=False)
-sg, hg = np.meshgrid(np.linspace(1.0, 1.21, 22), np.linspace(0, 75, 20))
+sg, hg = np.meshgrid(np.linspace(183.6, 222.0, 22), np.linspace(0, 75, 20))
 zg = coef[0] + coef[1] * sg + coef[2] * hg / MB
 zmin, zmax = 236, 292
 cmap = LinearSegmentedColormap.from_list("olive", ["#eef0e4", "#b9c08f",
@@ -85,16 +85,16 @@ cb.outline.set_visible(False)
 cb.ax.tick_params(colors=MUTED, labelsize=12)
 
 for k in old:
-    s_, h, t = IMB[k], HALO[k] * MB, fit_t[k]
+    s_, h, t = SPAN[k], HALO[k] * MB, fit_t[k]
     ax.plot([s_, s_], [h, h], [pred[k], t], color="#4a4a43", lw=1.5, zorder=4)
     ax.scatter([s_], [h], [t], s=70, color="#4a4a43", edgecolors="white",
                linewidths=1.2, depthshade=False, zorder=5)
-LAB = {"test_noise01": (-0.016, -4.5), "test_noise03": (-0.02, 0.0),
-       "test_noise10": (-0.016, 4.0), "test_noise30": (0, 3.5),
-       "test_skew10": (0.012, -5.5), "test_skew10_noise03": (0.0, 4.5),
+LAB = {"test_noise01": (-2.9, -4.5), "test_noise03": (-3.7, 0.0),
+       "test_noise10": (-2.9, 4.0), "test_noise30": (0, 3.5),
+       "test_skew10": (2.2, -5.5), "test_skew10_noise03": (0.0, 4.5),
        "test_skew20": (0, 3.5), "test_random": (0, 3.5)}
 for k in new:
-    s_, h, t = IMB[k], HALO[k] * MB, test_t[k]
+    s_, h, t = SPAN[k], HALO[k] * MB, test_t[k]
     ax.plot([s_, s_], [h, h], [pred[k], t], color=NEW, lw=2, zorder=4)
     ax.scatter([s_], [h], [t], s=120, marker="D", color=NEW,
                edgecolors="white", linewidths=1.5, depthshade=False, zorder=5)
@@ -107,11 +107,12 @@ ax.scatter([], [], [], s=120, marker="D", color=NEW,
            label="new partitions, not in the fit")
 ax.legend(loc="upper left", bbox_to_anchor=(0.06, 0.95), frameon=False,
           fontsize=14)
-ax.set_xlabel(r"$\mathit{imbalance}$", color=MUTED, fontsize=14, labelpad=14)
+ax.set_xlabel(r"$\mathit{span}$ (thousand edge updates)", color=MUTED,
+              fontsize=14, labelpad=14)
 ax.set_ylabel(r"$\mathit{traffic}$ (MB per step per sample)", color=MUTED,
               fontsize=14, labelpad=14)
 ax.set_zlabel("Step time (ms)", color=MUTED, fontsize=14, labelpad=10)
-ax.set_xlim(1.0, 1.21)
+ax.set_xlim(183.6, 222.0)
 ax.set_ylim(0, 75)
 ax.set_zlim(zmin, zmax)
 ax.tick_params(colors=MUTED, labelsize=11)

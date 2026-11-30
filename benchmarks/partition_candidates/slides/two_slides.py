@@ -64,7 +64,7 @@ def check(fig, ax):
 
 
 # ---- Slide 1: imbalance -------------------------------------------------
-fig, ax = page("Imbalance", "Every layer waits for its slowest GPU.")
+fig, ax = page("Span", "Every layer waits for its slowest GPU.")
 ax.text(0.7, 6.3, rf"${f('work')}{GL} = \#{w('edges')} + 0.75 \times "
         rf"\#{w('nodes')}$", fontsize=24, color=INK, va="center")
 ax.text(0.7, 5.5,
@@ -72,12 +72,11 @@ ax.text(0.7, 5.5,
         "#nodes: nodes on this gpu that the layer updates",
         fontsize=14, color=MUTED, va="center", linespacing=1.4)
 ax.text(0.7, 4.0,
-        rf"${f('imbalance')} = \dfrac{{{SUM}\ {f('passes')}{LY} \times "
-        rf"{MAX}\{{{f('work')}{GL}\}}}}"
-        rf"{{{SUM}\ {f('passes')}{LY} \times {MEAN}\{{{f('work')}{GL}\}}}}$",
-        fontsize=22, color=INK, va="center")
-ax.text(0.7, 2.55, "1.00 = perfectly balanced", fontsize=18, color=MUTED,
-        va="center")
+        rf"${f('span')} = {SUM}\ {f('passes')}{LY} \times "
+        rf"{MAX}\{{{f('work')}{GL}\}}$",
+        fontsize=24, color=INK, va="center")
+ax.text(0.7, 2.55, "edge updates per step on the slowest path", fontsize=18,
+        color=MUTED, va="center")
 
 # Diagram: work of four GPUs in one layer
 work = [3.0, 2.6, 3.6, 2.8]
