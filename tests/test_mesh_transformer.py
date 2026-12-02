@@ -1,6 +1,7 @@
 """Mesh attention variants and their local indexing in the Njord benchmark."""
 
 from copy import deepcopy
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,6 +10,7 @@ import torch
 
 from dphpc.pnemo.distributed_graph_efm import LocalLayer
 from dphpc.pnemo.workload import load_workload
+from dphpc.pnemo import bench
 from neural_lam.interaction_net import (
     FlexibleNet,
     GraphAttention,
@@ -17,6 +19,34 @@ from neural_lam.interaction_net import (
 )
 from neural_lam.models.graph_latent_encoder import GraphLatentEncoder
 from neural_lam.utils import make_gnn_seq
+
+
+def test_scaling_reference_uses_own_run_and_source(tmp_path, monkeypatch):
+    run = tmp_path / "experiment"
+    reference = run / "one-gpu"
+    reference.mkdir(parents=True)
+    monkeypatch.setenv("NJORD_RUN_DIR", str(run))
+    monkeypatch.setattr(bench, "RUN_DIR", run)
+    args = SimpleNamespace(
+        K=2, output=run / "two-gpu", reference_dir=reference,
+        k2_reference_dir=None, source_config=tmp_path / "data/config.yaml",
+        commit="abc", decoder_mesh_layer="graph_transformer",
+    )
+    metadata = dict(
+        K=1, git_commit=args.commit, decoder_mesh_layer=args.decoder_mesh_layer,
+        source_config=str(args.source_config),
+    )
+    path = reference / "metadata.json"
+    path.write_text(json.dumps(metadata))
+    bench.validate_references(args)
+
+    path.write_text(json.dumps(dict(metadata, source_config="/other/config.yaml")))
+    with pytest.raises(ValueError, match="Incompatible K=1 reference"):
+        bench.validate_references(args)
+
+    args.reference_dir = tmp_path / "another-experiment"
+    with pytest.raises(ValueError, match="must be inside"):
+        bench.validate_references(args)
 
 
 @pytest.mark.parametrize("batch_size", [1, 2])

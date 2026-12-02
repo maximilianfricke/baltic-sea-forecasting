@@ -35,6 +35,7 @@ def stage(output, tmpdir, config=CONFIG):
     report = dict(
         status="skipped",
         source=str(source),
+        source_config=str(config.resolve()),
         source_bytes=source_bytes,
         required_bytes_with_headroom=needed,
         config_path=str(config),
@@ -85,5 +86,6 @@ def stage(output, tmpdir, config=CONFIG):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--config-path", type=Path, default=CONFIG)
     args = parser.parse_args()
-    print(stage(args.output, os.environ.get("TMPDIR")))
+    print(stage(args.output, os.environ.get("TMPDIR"), args.config_path))

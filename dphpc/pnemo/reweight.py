@@ -1,4 +1,4 @@
-"""Rebuild Package E owner maps, audit them, and optionally write rank data."""
+"""Partition the configured Njord graph and optionally write its rank data."""
 
 import argparse
 import csv
@@ -129,20 +129,16 @@ def acceptable(values):
 
 
 def main():
-    import pymetis
-    import mtkahypar
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config-path", type=Path, default=CONFIG)
     parser.add_argument("--output", type=Path, default=DEFAULT.parent)
     parser.add_argument("--write-ranks", action="store_true")
     parser.add_argument(
-        "--variant", choices=("weighted", "unweighted"), help=argparse.SUPPRESS
+        "--variant", choices=("weighted", "unweighted"), help="Default: prepare both"
     )
     args = parser.parse_args()
     if args.variant is None:
-        # The published maps were prepared in separate processes. Mt-KaHyPar's
-        # runtime keeps state across calls even when set_seed(42) is repeated.
+        # Mt-KaHyPar keeps state across calls even when its seed is reset.
         for variant in ("unweighted", "weighted"):
             command = [
                 sys.executable,
@@ -159,6 +155,9 @@ def main():
                 command.append("--write-ranks")
             subprocess.run(command, check=True)
         return
+    import pymetis
+    import mtkahypar
+
     torch.set_num_threads(1)
     info = graph_data(args.config_path, GRAPH)
     _, sizes, relations, store, fingerprint = info
@@ -195,7 +194,6 @@ def main():
     offsets, neighbors = csr(edges, n)
     runtime = mtkahypar.initialize(1)
     maps, rows = {}, []
-    expected_root = Path(__file__).with_name("owners")
 
     def inherit(g0):
         return {
@@ -269,10 +267,6 @@ def main():
                             dtype=torch.long,
                         )
                     owners = inherit(g0)
-                expected = np.load(
-                    expected_root / variant / f"{method}-k{K}.npz"
-                )
-                assert expected["graph_fingerprint"].item() == fingerprint
                 for key, size in sizes.items():
                     owner = owners[key]
                     assert owner.shape == (size,) and bool(
@@ -281,14 +275,7 @@ def main():
                     counts = torch.bincount(owner, minlength=K).tolist()
                     assert min(counts) > 0
                     actual = owner.numpy().astype(np.uint8)
-                    reference = expected[key]
                     actual_hash = hashlib.sha256(actual.tobytes()).hexdigest()
-                    expected_hash = hashlib.sha256(
-                        reference.tobytes()
-                    ).hexdigest()
-                    assert (
-                        actual_hash == expected_hash
-                    ), f"{variant}/{method}/k{K}/{key}: rebuilt map differs from final job"
                     imbalance = max(counts) / (size / K)
                     limit = 1.05 if key == "grid" else 1.25
                     row = dict(
@@ -303,7 +290,7 @@ def main():
                     )
                     rows.append(row)
                     print(
-                        f"{variant:10} {method:16} K={K} {key:6} {row['counts']:26} {imbalance:.3f} {row['status']} HASH PASS",
+                        f"{variant:10} {method:16} K={K} {key:6} {row['counts']:26} {imbalance:.3f} {row['status']}",
                         flush=True,
                     )
                 if variant == "weighted" and method != "chunks":
@@ -373,6 +360,7 @@ def main():
         ocean.get_mask(surface=False, stacked=True, invert=True)[surface].copy()
     )
     template = dict(
+        source_config=str(args.config_path.resolve()),
         imbalance_tolerance=0.03,
         assignment="nearest G0 on unit sphere",
         graph=GRAPH,

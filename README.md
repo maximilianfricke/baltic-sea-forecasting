@@ -280,7 +280,7 @@ A few of the key ones are outlined below:
 * `--model`: Which model to train
 * `--graph`: Which graph to use with the model
 * `--processor_layers`: Number of GNN layers in the processor
-* `--model graph_transformer` trains the full node-only graph transformer. Use `--model graph_efm` for the Njord Interaction Network baseline. See the [PyG comparison runs](README_E.md#pyg-mesh-comparison-on-the-transformer-branch).
+* `--model graph_transformer` trains the full node-only graph transformer. Use `--model graph_efm` for the Njord Interaction Network baseline. See [running the Transformer on your own data](README_E.md).
 * `--ar_steps_train`: Number of time steps to unroll when computing the loss
 * `--ar_steps_eval`: Number of time steps to unroll during validation
 * `--kl_beta` / `--crps_weight`: Graph-EFM loss weights (see below)

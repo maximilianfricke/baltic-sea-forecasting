@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-from .partitions import DEFAULT, METHODS, graph_data, load_owners
+from .partitions import CONFIG, DEFAULT, METHODS, graph_data, load_owners
 from dphpc.third_party.physicsnemo.distributed_graph import (
     edge_index_to_csc,
     partition_graph_with_id_mapping,
@@ -31,13 +31,25 @@ def partition_metrics(partition):
     )
 
 
-def write_metrics(output, K=None, root=DEFAULT, methods=METHODS):
+def write_metrics(
+    output, K=None, root=DEFAULT, methods=METHODS, config=CONFIG,
+    source_config=None,
+):
     torch.set_num_threads(1)
-    info = graph_data()
+    info = graph_data(config)
     rows = []
     for size in ((K,) if K else (2, 4)):
-        for method in methods:
-            owners, _ = load_owners(root, method, size, info)
+        for method in (("original",) if size == 1 else methods):
+            if size == 1:
+                owners = {
+                    key: torch.zeros(n, dtype=torch.long)
+                    for key, n in info[1].items()
+                }
+            else:
+                owners, _ = load_owners(
+                    root, method, size, info,
+                    source_config=source_config or config,
+                )
             balance = {
                 key: float(torch.bincount(value, minlength=size).max())
                 / (len(value) / size)

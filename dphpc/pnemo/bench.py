@@ -25,7 +25,9 @@ from torch.utils.data import DataLoader, default_collate
 from neural_lam.models.graph_efm import GraphEFM
 
 from .distributed_graph_efm import DistributedGraphEFM
-from .partitions import CONFIG, DEFAULT, GRAPH, METHODS, graph_data, load_owners
+from .partitions import (
+    CONFIG, DEFAULT, GRAPH, METHODS, RUN_DIR, graph_data, load_owners,
+)
 from .static_metrics import partition_metrics
 from .workload import load_workload
 from .rank_dataset import RankDataset
@@ -313,17 +315,12 @@ def worker(args):
     torch.distributions.Distribution.set_default_validate_args(False)
     os.environ.pop("CUBLAS_WORKSPACE_CONFIG", None)
     assert not torch.are_deterministic_algorithms_enabled()
-    if args.stage == "balance":
-        args.reference_commit = json.loads(
-            (args.reference_dir / "reference-loss-h64.json").read_text()
-        )["commit"]
     rank = int(os.environ["RANK"])
     initial_affinity = sorted(os.sched_getaffinity(0))
     phase_start = time.perf_counter()
     device = torch.device("cuda", int(os.environ["LOCAL_RANK"]))
     torch.cuda.set_device(device)
     torch.set_num_threads(1)
-    assert torch.cuda.get_device_capability(device) == (6, 1), "Use GTX 1080 Ti"
     dist.init_process_group("nccl", timeout=timedelta(minutes=3))
     assert dist.get_world_size() == args.K
     dist.barrier()
@@ -363,7 +360,8 @@ def worker(args):
             load_edge_features=not template.node_only,
         )
         owners, shards = load_owners(
-            args.partitions_dir, args.partitioner, args.K, info
+            args.partitions_dir, args.partitioner, args.K, info,
+            source_config=args.source_config,
         )
         source = RankDataset(
             args, config, shards[rank], len(info[3].get_xy("state", True))
@@ -475,6 +473,7 @@ def worker(args):
         batch_indices=[0, 1],
         commit=args.commit,
         config_sha256=hashlib.sha256(args.config_path.read_bytes()).hexdigest(),
+        source_config=str(args.source_config),
     )
     if rank == 0 and args.K == 1 and not reference_file.exists():
         reference_file.parent.mkdir(parents=True, exist_ok=True)
@@ -491,11 +490,8 @@ def worker(args):
         )
     dist.barrier()
     reference = json.loads(reference_file.read_text())
-    reference.setdefault("decoder_mesh_layer", "interaction")
     assert all(
-        reference[key] == value
-        for key, value in signature.items()
-        if key != "commit" or args.stage != "balance"
+        reference.get(key) == value for key, value in signature.items()
     ), "Mismatched K=1 loss reference"
     args.reference_commit = reference["commit"]
     expected_loss = reference["check_loss"]
@@ -817,6 +813,24 @@ def summarize_job(output, reference_dir=None, k2_reference_dir=None):
     return result
 
 
+def validate_references(args):
+    for size, ref_dir in ((1, args.reference_dir), (2, args.k2_reference_dir)):
+        if ref_dir is None or (args.K == size == 1 and ref_dir == args.output):
+            continue
+        if "NJORD_RUN_DIR" in os.environ and not ref_dir.is_relative_to(
+            RUN_DIR
+        ):
+            raise ValueError(f"Reference directory must be inside {RUN_DIR}")
+        ref_meta = json.loads((ref_dir / "metadata.json").read_text())
+        if (
+            ref_meta["K"] != size
+            or ref_meta["git_commit"] != args.commit
+            or ref_meta.get("decoder_mesh_layer") != args.decoder_mesh_layer
+            or ref_meta.get("source_config") != str(args.source_config)
+        ):
+            raise ValueError(f"Incompatible K={size} reference in {ref_dir}")
+
+
 def driver(args):
     dirty = subprocess.check_output(
         ["git", "status", "--porcelain", "dphpc/", "neural_lam/"], text=True
@@ -835,49 +849,26 @@ def driver(args):
         raise ValueError(
             "Pass the completed K=1 job directory as --reference-dir"
         )
+    if args.K == 1 and args.reference_dir not in (None, args.output):
+        raise ValueError("K=1 generates its reference in its own job directory")
     args.reference_dir = (args.reference_dir or args.output).resolve()
-    for ref_dir in (args.reference_dir, args.k2_reference_dir):
-        if ref_dir and ref_dir != args.output:
-            ref_meta = json.loads((ref_dir / "metadata.json").read_text())
-            if ref_meta.get("decoder_mesh_layer", "interaction") != (
-                args.decoder_mesh_layer
-            ):
-                raise ValueError(
-                    f"Mesh variant differs in reference directory {ref_dir}"
-                )
+    staging = json.loads((args.output / "staging.json").read_text())
+    if args.config_path.resolve() != Path(staging["config_path"]).resolve():
+        raise ValueError("Benchmark configuration differs from the staged input")
+    args.source_config = Path(staging["source_config"]).resolve()
+    validate_references(args)
     if args.stage == "balance":
         if args.partitions_dir.name != "1deg-unweighted":
             raise ValueError(
                 "Balance stage requires --partitions-dir partitions/1deg-unweighted"
             )
-        reference = json.loads(
-            (args.reference_dir / "reference-loss-h64.json").read_text()
-        )
-        args.reference_commit = reference["commit"]
-        # This experiment reuses the old K=1 reference intentionally. Its numerical
-        # model, adapter, input normalization and library implementation must match.
-        subprocess.run(
-            [
-                "git",
-                "diff",
-                "--exit-code",
-                args.reference_commit,
-                "HEAD",
-                "--",
-                "neural_lam/",
-                "dphpc/pnemo/distributed_graph_efm.py",
-                "dphpc/pnemo/workload.py",
-                "dphpc/pnemo/rank_dataset.py",
-                "dphpc/third_party/",
-            ],
-            check=True,
-        )
     metadata = dict(
         stage=args.stage,
         decoder_mesh_layer=args.decoder_mesh_layer,
         K=args.K,
         hostname=socket.gethostname(),
         git_commit=args.commit,
+        gpu_names=[torch.cuda.get_device_name(i) for i in range(args.K)],
         torch=torch.__version__,
         cuda=torch.version.cuda,
         nccl=torch.cuda.nccl.version(),
@@ -893,6 +884,7 @@ def driver(args):
         batch_size=2,
         ar_steps=4,
         config=str(args.config_path),
+        source_config=str(args.source_config),
         partitions=str(args.partitions_dir),
         reference_commit=getattr(args, "reference_commit", args.commit),
         case_order=plan,
@@ -900,7 +892,7 @@ def driver(args):
         k2_reference_dir=(
             str(args.k2_reference_dir) if args.k2_reference_dir else None
         ),
-        staging=json.loads((args.output / "staging.json").read_text()),
+        staging=staging,
         ci_method="percentile bootstrap: launches and four-step blocks, 4000 resamples",
     )
     (args.output / "metadata.json").write_text(
@@ -909,16 +901,6 @@ def driver(args):
     shutil.copyfile(args.config_path, args.output / "config.yaml")
     for command, name in [
         (["hostname"], "hostname.txt"),
-        (["nvidia-smi", "-q"], "nvidia-smi.txt"),
-        (["nvidia-smi", "topo", "-m"], "topology.txt"),
-        (
-            [
-                "nvidia-smi",
-                "--query-gpu=index,uuid,name,pci.bus_id,driver_version",
-                "--format=csv",
-            ],
-            "gpus.csv",
-        ),
         (
             ["scontrol", "show", "job", str(os.environ.get("SLURM_JOB_ID"))],
             "slurm.txt",
@@ -934,10 +916,11 @@ def driver(args):
     static_path = args.output / "partition_metrics.csv"
     write_metrics(
         static_path,
-        K=args.K if args.K > 1 else None,
+        K=args.K,
         root=args.partitions_dir,
-        methods=tuple(dict.fromkeys(c["partitioner"] for c in plan))
-        if args.K > 1 else METHODS,
+        methods=tuple(dict.fromkeys(c["partitioner"] for c in plan)),
+        config=args.config_path,
+        source_config=args.source_config,
     )
     statics = list(csv.DictReader(static_path.open()))
     wide = (
@@ -989,6 +972,8 @@ def driver(args):
             str(args.output),
             "--config-path",
             str(args.config_path),
+            "--source-config",
+            str(args.source_config),
             "--reference-dir",
             str(args.reference_dir),
             "--partitions-dir",
@@ -1121,6 +1106,7 @@ def main():
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--config-path", type=Path, default=CONFIG)
+    parser.add_argument("--source-config", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--partitions-dir", type=Path, default=DEFAULT)
     args = parser.parse_args()
     args.partitions_dir = args.partitions_dir.resolve()
@@ -1175,6 +1161,7 @@ def main():
     ).strip()
     if args.worker:
         args.reference_dir = (args.reference_dir or args.output).resolve()
+        args.source_config = args.source_config or args.config_path.resolve()
     try:
         worker(args) if args.worker else driver(args)
     except torch.OutOfMemoryError:

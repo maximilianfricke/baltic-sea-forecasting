@@ -14,7 +14,9 @@ from torch.utils.data import DataLoader
 from neural_lam.models.graph_efm import GraphEFM
 
 from .distributed_graph_efm import DistributedGraphEFM
-from .partitions import DEFAULT, CONFIG, GRAPH, METHODS, graph_data, load_owners
+from .partitions import (
+    CONFIG, DEFAULT, GRAPH, METHODS, RUN_DIR, graph_data, load_owners,
+)
 from .workload import load_workload
 
 
@@ -305,7 +307,7 @@ def main():
     p.add_argument(
         "--output",
         type=Path,
-        default=Path("dphpc/pnemo/results/equivalence.json"),
+        default=RUN_DIR / "equivalence.json",
     )
     p.add_argument("--config-path", type=Path, default=CONFIG)
     p.add_argument("--graph", default=GRAPH)
@@ -361,7 +363,10 @@ def main():
                     for key, size in info[1].items()
                 }
             else:
-                owners, _ = load_owners(args.partitions, method, K, info)
+                owners, _ = load_owners(
+                    args.partitions, method, K, info,
+                    source_config=args.config_path,
+                )
             for node_set, mapping in owners.items():
                 ratio = float(
                     torch.bincount(mapping, minlength=K).max()

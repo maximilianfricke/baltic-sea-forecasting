@@ -4,12 +4,11 @@
 #SBATCH --ntasks=1
 #SBATCH --mem=24G
 #SBATCH --time=00:20:00
-#SBATCH --output=dphpc/pnemo/results/equivalence-%j.log
 set -euo pipefail
-cd "${SLURM_SUBMIT_DIR:?Submit from the PhysicsNeMo worktree}"
-. /etc/profile.d/modules.sh
-module add cuda/12.9
-PYTHON="/scratch/users/$USER/venvs/njord-pascal/bin/python"
+cd "${SLURM_SUBMIT_DIR:?Submit from the Transformer checkout}"
+: "${NJORD_DATA_ROOT:?Set NJORD_DATA_ROOT to your dataset directory}"
+: "${NJORD_RUN_DIR:?Set NJORD_RUN_DIR to your experiment directory}"
+PYTHON="${NJORD_VENV:-$PWD/.venv}/bin/python"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export DASK_SCHEDULER=synchronous MLFLOW_DISABLE_AGENT_HINT=1
@@ -21,9 +20,10 @@ shift
 import sys,torch
 K=int(sys.argv[1])
 assert torch.cuda.is_available() and torch.cuda.device_count()==K
-assert all(torch.cuda.get_device_capability(i)==(6,1) for i in range(K)), 'Use GTX 1080 Ti'
 PY
-# This must pass before a benchmark command can be added to a future job.
 "$PYTHON" -m torch.distributed.run --standalone --nproc_per_node="$K" \
     -m dphpc.pnemo.checks --backend nccl --hidden-dim 64 --processor-layers 2 \
-    --batch-size 2 --output "dphpc/pnemo/results/equivalence-k${K}-job${SLURM_JOB_ID}.json" "$@"
+    --batch-size 2 --mesh-variant graph_transformer "$@" \
+    --config-path "$NJORD_DATA_ROOT/global_ocean_1.yaml" \
+    --partitions "$NJORD_RUN_DIR/partitions/1deg" \
+    --output "$NJORD_RUN_DIR/equivalence-k${K}-job${SLURM_JOB_ID}.json"

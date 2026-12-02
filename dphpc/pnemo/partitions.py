@@ -3,6 +3,7 @@
 import argparse
 import csv
 import hashlib
+import os
 from pathlib import Path
 
 import numpy as np
@@ -12,10 +13,13 @@ from neural_lam.config import load_config_and_datastores
 from neural_lam.utils import load_graph
 
 METHODS = ("chunks", "rcb", "metis", "mtkahypar_km1")
-DEFAULT = Path(__file__).resolve().parents[2] / "partitions/1deg"
-CONFIG = Path(
-    "/scratch/users/nrottstegge/njord-data/sample_data/global_ocean_1.yaml"
-)
+REPO = Path(__file__).resolve().parents[2]
+RUN_DIR = Path(
+    os.environ.get("NJORD_RUN_DIR", REPO / "output/transformer")
+).resolve()
+DEFAULT = RUN_DIR / "partitions/1deg"
+DATA_ROOT = Path(os.environ.get("NJORD_DATA_ROOT", REPO / "data")).resolve()
+CONFIG = DATA_ROOT / "global_ocean_1.yaml"
 GRAPH = "global_hierarchical_graph"
 
 
@@ -69,7 +73,7 @@ def graph_data(config=CONFIG, name=GRAPH, *, load_edge_features=True):
     return graph, sizes, relations, store, digest.hexdigest()
 
 
-def load_owners(root, method, K, info):
+def load_owners(root, method, K, info, *, source_config=None):
     graph, sizes, relations, store, fingerprint = info
     owners = {
         key: torch.full((size,), -1, dtype=torch.long)
@@ -83,6 +87,12 @@ def load_owners(root, method, K, info):
             weights_only=True,
             mmap=True,
         )
+        if source_config is not None and shard.get("source_config") != str(
+            Path(source_config).resolve()
+        ):
+            raise ValueError(
+                f"Rank {rank} was not prepared from {source_config}"
+            )
         assert (shard["partitioner"], shard["K"], shard["rank"]) == (
             method,
             K,
