@@ -548,24 +548,40 @@ class IdentityModule(nn.Module):
         return args
 
 
-def make_gnn_seq(edge_index, num_gnn_layers, hidden_layers, hidden_dim):
+def make_gnn_seq(
+    edge_index,
+    num_gnn_layers,
+    hidden_layers,
+    hidden_dim,
+    mesh_layer="interaction",
+):
     """
     Make a sequential GNN module propagating both node and edge representations
     """
     if num_gnn_layers == 0:
         # If no layers, return identity
         return IdentityModule()
+    if mesh_layer == "interaction":
+        layers = [
+            interaction_net.InteractionNet(
+                edge_index, hidden_dim, hidden_layers=hidden_layers
+            )
+            for _ in range(num_gnn_layers)
+        ]
+    elif mesh_layer == "transformer":
+        layers = [
+            interaction_net.MeshTransformer(edge_index, hidden_dim)
+            for _ in range(num_gnn_layers)
+        ]
+    else:
+        raise ValueError(f"Unknown mesh layer: {mesh_layer}")
     return pyg.nn.Sequential(
         "mesh_rep, edge_rep",
         [
             (
-                interaction_net.InteractionNet(
-                    edge_index,
-                    hidden_dim,
-                    hidden_layers=hidden_layers,
-                ),
+                layer,
                 "mesh_rep, mesh_rep, edge_rep -> mesh_rep, edge_rep",
             )
-            for _ in range(num_gnn_layers)
+            for layer in layers
         ],
     )

@@ -8,7 +8,7 @@ import torch.distributed as dist
 from torch.utils.checkpoint import set_checkpoint_early_stop
 
 from neural_lam import utils
-from neural_lam.interaction_net import FlexibleNet
+from neural_lam.interaction_net import InteractionNet
 from dphpc.third_party.physicsnemo.distributed_graph import (
     DistributedGraph,
     edge_index_to_csc,
@@ -60,12 +60,9 @@ class LocalLayer(nn.Module):
         self.relation = relation
         self.net.num_rec = len(relation.destination_ids)
         edges = relation.graph.local_graph.edge_index.clone()
-        if not isinstance(layer, FlexibleNet):
-            edges[
-                0
-            ] += (
-                self.net.num_rec
-            )  # Original InteractionNet's [receivers,senders] convention.
+        if isinstance(layer, InteractionNet):
+            # InteractionNet concatenates receivers and senders before gather.
+            edges[0] += self.net.num_rec
         self.net.edge_index = edges
 
     def forward(self, send, receive, edge, emb=None):

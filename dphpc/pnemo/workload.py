@@ -15,6 +15,7 @@ def make_model_args(args):
         crps_alpha=0.95,
         crps_weight=0.0,
         encoder_processor_layers=1,
+        decoder_mesh_layer=getattr(args, "decoder_mesh_layer", "interaction"),
         ensemble_size=5,
         epochs=100,
         grad_checkpointing=True,

@@ -280,6 +280,7 @@ A few of the key ones are outlined below:
 * `--model`: Which model to train
 * `--graph`: Which graph to use with the model
 * `--processor_layers`: Number of GNN layers in the processor
+* `--decoder_mesh_layer` selects `interaction` (default) or `transformer` for the GraphEFM decoder. See the [PyG comparison runs](README_E.md#pyg-decoder-comparison-on-the-transformer-branch).
 * `--ar_steps_train`: Number of time steps to unroll when computing the loss
 * `--ar_steps_eval`: Number of time steps to unroll during validation
 * `--kl_beta` / `--crps_weight`: Graph-EFM loss weights (see below)

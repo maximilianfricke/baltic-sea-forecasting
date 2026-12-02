@@ -299,6 +299,7 @@ class GraphEFM(ARProbModel):
             )
 
         # Enc. + Dec.
+        decoder_mesh_layer = getattr(args, "decoder_mesh_layer", "interaction")
         if self.hierarchical_graph:
             # Encoder
             self.encoder = HiGraphLatentEncoder(
@@ -333,6 +334,7 @@ class GraphEFM(ARProbModel):
                 output_std=bool(args.output_std),
                 num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
                 num_interior_nodes=self.num_interior_nodes,
+                mesh_layer=decoder_mesh_layer,
             )
         else:
             self.encoder = GraphLatentEncoder(
@@ -362,6 +364,7 @@ class GraphEFM(ARProbModel):
                 hidden_dim_mesh_nodes=hidden_dim_mesh_nodes,
                 hidden_dim_edge=hidden_dim_edge,
                 num_interior_nodes=self.num_interior_nodes,
+                mesh_layer=decoder_mesh_layer,
             )
 
     @property

@@ -159,6 +159,12 @@ def main(input_args=None):
         "decoder) (default: 3)",
     )
     parser.add_argument(
+        "--decoder_mesh_layer",
+        choices=("interaction", "transformer"),
+        default="interaction",
+        help="GraphEFM decoder mesh operator. Transformer uses four heads.",
+    )
+    parser.add_argument(
         "--encoder_processor_layers",
         type=int,
         default=1,
@@ -628,6 +634,10 @@ def main(input_args=None):
     )
 
     args = parser.parse_args(input_args)
+    if args.decoder_mesh_layer == "transformer" and args.model != "graph_efm":
+        parser.error(
+            "--decoder_mesh_layer transformer requires --model graph_efm"
+        )
     args.var_leads_metrics_watch = {
         int(k): v for k, v in json.loads(args.var_leads_metrics_watch).items()
     }

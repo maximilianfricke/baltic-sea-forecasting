@@ -34,6 +34,7 @@ BASE_FIELDS = [
     "K",
     "partitioner",
     "hidden_dim",
+    "decoder_mesh_layer",
     "checkpointing",
     "live_loader",
     "repeat",
@@ -270,6 +271,7 @@ def identity(args):
         K=args.K,
         partitioner=args.partitioner,
         hidden_dim=args.hidden_dim,
+        decoder_mesh_layer=args.decoder_mesh_layer,
         checkpointing=args.checkpointing,
         live_loader=int(args.live_loader),
         repeat=args.repeat,
@@ -460,6 +462,7 @@ def worker(args):
     )
     signature = dict(
         hidden_dim=args.hidden_dim,
+        decoder_mesh_layer=args.decoder_mesh_layer,
         parameters=args.parameters,
         seed=args.seed,
         check_seed=1042,
@@ -482,6 +485,7 @@ def worker(args):
         )
     dist.barrier()
     reference = json.loads(reference_file.read_text())
+    reference.setdefault("decoder_mesh_layer", "interaction")
     assert all(
         reference[key] == value
         for key, value in signature.items()
@@ -698,6 +702,7 @@ def summarize_job(output, reference_dir=None, k2_reference_dir=None):
                 int(row["hidden_dim"]),
                 row["checkpointing"],
                 int(row["live_loader"]),
+                row.get("decoder_mesh_layer", "interaction"),
             )
             result.setdefault(key, []).append(row)
         stats = {}
@@ -741,7 +746,7 @@ def summarize_job(output, reference_dir=None, k2_reference_dir=None):
     )
     result = []
     for key, (rows, valid, metrics) in current.items():
-        K, method, hidden, checkpointing, live = key
+        K, method, hidden, checkpointing, live, mesh_layer = key
         row = {
             name: rows[0][name]
             for name in (
@@ -757,6 +762,7 @@ def summarize_job(output, reference_dir=None, k2_reference_dir=None):
             )
         }
         row["partitions_dir"] = rows[0].get("partitions_dir", str(DEFAULT))
+        row["decoder_mesh_layer"] = mesh_layer
         row["reference_commit"] = rows[0].get(
             "reference_commit", rows[0]["commit"]
         )
@@ -783,9 +789,9 @@ def summarize_job(output, reference_dir=None, k2_reference_dir=None):
         row["baseline_K"] = 2 if hidden == 256 else 1
         row["baseline_checkpointing"] = "on"
         basekey = (
-            (2, "mtkahypar_km1", 256, "on", live)
+            (2, "mtkahypar_km1", 256, "on", live, mesh_layer)
             if hidden == 256
-            else (1, "original", hidden, "on", live)
+            else (1, "original", hidden, "on", live, mesh_layer)
         )
         base = (k2 if hidden == 256 else baseline).get(basekey)
         for metric in ("e2e_ms", "gpu_ms"):
@@ -807,11 +813,11 @@ def summarize_job(output, reference_dir=None, k2_reference_dir=None):
 
 def driver(args):
     dirty = subprocess.check_output(
-        ["git", "status", "--porcelain", "dphpc/"], text=True
+        ["git", "status", "--porcelain", "dphpc/", "neural_lam/"], text=True
     )
     if dirty.strip():
         raise RuntimeError(
-            "Commit all dphpc/ changes before benchmarking:\n" + dirty
+            "Commit benchmark and model changes before benchmarking:\n" + dirty
         )
     plan = cases(args.K, args.stage)
     if not plan:
@@ -824,6 +830,15 @@ def driver(args):
             "Pass the completed K=1 job directory as --reference-dir"
         )
     args.reference_dir = (args.reference_dir or args.output).resolve()
+    for ref_dir in (args.reference_dir, args.k2_reference_dir):
+        if ref_dir and ref_dir != args.output:
+            ref_meta = json.loads((ref_dir / "metadata.json").read_text())
+            if ref_meta.get("decoder_mesh_layer", "interaction") != (
+                args.decoder_mesh_layer
+            ):
+                raise ValueError(
+                    f"Decoder mesh layer differs in reference directory {ref_dir}"
+                )
     if args.stage == "balance":
         if args.partitions_dir.name != "1deg-unweighted":
             raise ValueError(
@@ -853,6 +868,7 @@ def driver(args):
         )
     metadata = dict(
         stage=args.stage,
+        decoder_mesh_layer=args.decoder_mesh_layer,
         K=args.K,
         hostname=socket.gethostname(),
         git_commit=args.commit,
@@ -971,6 +987,8 @@ def driver(args):
             str(args.reference_dir),
             "--partitions-dir",
             str(args.partitions_dir),
+            "--decoder-mesh-layer",
+            args.decoder_mesh_layer,
             "--seed",
             str(args.seed),
         ]
@@ -1072,6 +1090,11 @@ def driver(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--decoder-mesh-layer",
+        choices=("interaction", "transformer"),
+        default="interaction",
+    )
     parser.add_argument("--K", type=int, choices=(1, 2, 4))
     parser.add_argument("--output", type=Path)
     parser.add_argument(
@@ -1112,6 +1135,7 @@ def main():
                         + json.dumps(
                             dict(
                                 c,
+                                decoder_mesh_layer=args.decoder_mesh_layer,
                                 partitions_dir=str(args.partitions_dir),
                                 case_id=case_name(
                                     argparse.Namespace(

@@ -28,6 +28,7 @@ class GraphLatentDecoder(BaseGraphLatentDecoder):
         hidden_dim_mesh_nodes=None,
         hidden_dim_edge=None,
         num_interior_nodes=None,
+        mesh_layer="interaction",
     ):
         super().__init__(
             hidden_dim,
@@ -73,6 +74,7 @@ class GraphLatentDecoder(BaseGraphLatentDecoder):
             processor_layers,
             hidden_layers,
             hidden_dim,
+            mesh_layer=mesh_layer,
         )
 
         self.post_mesh_proj = nn.Sequential(

@@ -291,6 +291,11 @@ def check_case(
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "--decoder-mesh-layer",
+        choices=("interaction", "transformer"),
+        default="interaction",
+    )
     p.add_argument("--backend", choices=["gloo", "nccl"], default="gloo")
     p.add_argument("--partitions", type=Path, default=DEFAULT)
     p.add_argument(
@@ -378,6 +383,7 @@ def main():
                 json.dumps(
                     dict(
                         status="passed",
+                        decoder_mesh_layer=args.decoder_mesh_layer,
                         backend=args.backend,
                         ranks=gathered,
                     ),
@@ -406,6 +412,7 @@ def main():
                 json.dumps(
                     dict(
                         status="unsupported",
+                        decoder_mesh_layer=args.decoder_mesh_layer,
                         backend="gloo",
                         reason=message,
                         nccl_equivalence_required=True,

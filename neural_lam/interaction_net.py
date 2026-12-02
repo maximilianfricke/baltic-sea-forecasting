@@ -1,3 +1,5 @@
+from math import prod
+
 # Third-party
 import torch
 import torch_geometric as pyg
@@ -5,6 +7,43 @@ from torch import nn
 
 # Local
 from . import utils
+
+
+class MeshTransformer(nn.Module):
+    """One-hop, node-only attention on the directed mesh edges."""
+
+    def __init__(self, edge_index, hidden_dim):
+        super().__init__()
+        heads = 4
+        if hidden_dim % heads:
+            raise ValueError(
+                "Decoder transformer hidden_dim must be divisible by 4"
+            )
+        self.register_buffer("edge_index", edge_index, persistent=False)
+        self.attention = pyg.nn.TransformerConv(
+            hidden_dim, hidden_dim // heads, heads=heads, root_weight=True
+        )
+        # A shared key bias shifts every logit for a receiver by the same
+        # amount. Softmax cancels it; its FP32 gradient is only roundoff.
+        self.attention.lin_key.bias = None
+
+    def forward(self, send_rep, rec_rep, edge_rep, emb=None):
+        # PyG treats disconnected copies as one graph. On a partition, local
+        # senders (including halos) and owned receivers may differ in count.
+        batch_size = prod(rec_rep.shape[:-2])
+        edges = self.edge_index
+        if batch_size != 1:
+            sample = torch.arange(batch_size, device=edges.device)
+            offsets = torch.stack(
+                (sample * send_rep.size(-2), sample * rec_rep.size(-2))
+            )
+            edges = (edges[:, None, :] + offsets[:, :, None]).flatten(1)
+        nodes = (
+            send_rep.reshape(-1, send_rep.size(-1)),
+            rec_rep.reshape(-1, rec_rep.size(-1)),
+        )
+        updated = self.attention(nodes, edges).reshape_as(rec_rep)
+        return updated, edge_rep
 
 
 class InteractionNet(pyg.nn.MessagePassing):

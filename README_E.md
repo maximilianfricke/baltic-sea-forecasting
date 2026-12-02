@@ -1,7 +1,7 @@
 # Package E reproduction
 
-Branch `nils-pnemo`, based on `global-model` at `76b30d7`. Original model files
-are unchanged. Raw measurements and generated figures belong outside git in
+The original reproduction on branch `nils-pnemo` uses the model from
+`global-model` at `76b30d7`. Raw measurements and generated figures belong outside git in
 `package-e-results` (extract `package-e-results.tar.gz` there).
 
 Environment: Python 3.12, torch 2.14.1+cu126, CUDA 12.6, NCCL 2.29.3,
@@ -37,7 +37,8 @@ Submit `bench.sbatch 2 balance` and `4 balance`, each with
 `--partitions-dir partitions/1deg-unweighted --reference-dir <K1-full-directory>`.
 Use `--nodelist=studgpu-node02` for the original placement. Outputs are
 `dphpc/pnemo/results/bench-<stage>-k<K>-job<JOBID>`.
-The driver requires committed `dphpc/`; full-run loss references must come
+On the Transformer branch the driver checks for committed benchmark and model
+code (`dphpc/` and `neural_lam/`). Full-run loss references must come
 from the same commit. Commit before submission and leave files untouched.
 
 CPU analysis of the archived final measurements:
@@ -74,3 +75,38 @@ K=1 checkpoint early stop is on; K>1 fully recomputes. Retain outliers.
 One separate profiler step supplies the compute bound; NCCL includes waiting.
 One loader worker/rank, 2 CPUs/GPU. No overlap optimization, no prediction
 for 0.25-degree graphs, other GPUs, multi-node runs or full training.
+
+## PyG decoder comparison on the Transformer branch
+
+Both architectures use the same GraphEFM workload, partitions, PhysicsNeMo
+halo exchange and timing code from `nils-pnemo` (`69939c9`). The default
+`interaction` selects Nils' decoder. Select `transformer` for four-head
+PyG `TransformerConv` on the existing directed edges within each decoder
+mesh level. Each node attends to its incoming neighbors and has a learned
+projection of its own features. The layer passes edge features through.
+Encoder, prior, grid/mesh transfers and transfers between levels use the
+original layers. For regular Njord training, add
+`--model graph_efm --decoder_mesh_layer transformer` to the training command.
+
+Preview Nils' one-GPU schedule locally:
+
+```bash
+python -m dphpc.pnemo.bench --dry-run --K 1 --stage full --decoder-mesh-layer transformer
+```
+
+With the rank data and cluster environment from the reproduction steps above,
+run the numerical checks and then collect the one-GPU Transformer reference:
+
+```bash
+sbatch --account=dphpc_4gpu --gpus=1080ti:2 dphpc/pnemo/equivalence.sbatch 2 --decoder-mesh-layer transformer
+sbatch --account=dphpc_4gpu --gpus=1080ti:4 dphpc/pnemo/equivalence.sbatch 4 --decoder-mesh-layer transformer
+# After the checks pass:
+sbatch --account=dphpc --gpus=1080ti:1 --time=00:30:00 dphpc/pnemo/bench.sbatch 1 full --decoder-mesh-layer transformer
+```
+
+For two and four GPUs use the same option and the Transformer job directories
+as references, following the order above. For a paired comparison, run the
+same schedule with `--decoder-mesh-layer interaction` and its own references.
+Compare step time and peak memory at matching width, GPU count, partitioner,
+checkpointing and loader mode. The CSV includes the operator and parameter
+count. Each architecture's speedup uses its own reference.
