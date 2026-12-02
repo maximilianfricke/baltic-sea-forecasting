@@ -9,7 +9,13 @@ import torch
 
 from dphpc.pnemo.distributed_graph_efm import LocalLayer
 from dphpc.pnemo.workload import load_workload
-from neural_lam.interaction_net import InteractionNet, MeshTransformer
+from neural_lam.interaction_net import (
+    FlexibleNet,
+    GraphAttention,
+    InteractionNet,
+    MeshTransformer,
+    SingleSourceTransfer,
+)
 from neural_lam.models.graph_latent_encoder import GraphLatentEncoder
 from neural_lam.utils import make_gnn_seq
 
@@ -58,6 +64,73 @@ def test_key_bias_cancels_in_attention_softmax():
     expected = biased(nodes, edges)
     actual, _ = layer(nodes, nodes, None)
     torch.testing.assert_close(actual, expected)
+
+
+def test_bipartite_attention_with_partitioned_edge_features():
+    torch.manual_seed(42)
+    src = torch.tensor([4, 1, 3])
+    dst = torch.tensor([2, 0, 3])
+    local_edges = torch.tensor([[1, 2, 1, 0], [1, 0, 0, 1]])
+    global_edges = torch.stack((src[local_edges[0]], dst[local_edges[1]]))
+    op = GraphAttention(global_edges, 6, 7, 8, 3)
+    graph = SimpleNamespace(
+        local_graph=SimpleNamespace(edge_index=local_edges),
+        get_src_node_features_in_local_graph=lambda x: x.index_select(0, src),
+    )
+    local = LocalLayer(op, SimpleNamespace(graph=graph, destination_ids=dst))
+    send = torch.randn(2, 5, 6, requires_grad=True)
+    receive = torch.randn(2, 4, 7, requires_grad=True)
+    features = torch.randn(2, 4, 3, requires_grad=True)
+    expected = torch.stack(
+        [
+            op.attention((s, r), global_edges, e)[dst]
+            for s, r, e in zip(send, receive, features)
+        ]
+    )
+    actual = local(send, receive[:, dst], features)
+    torch.testing.assert_close(actual, expected)
+    probe = torch.randn_like(actual)
+    inputs = (send, receive, features)
+    grads = torch.autograd.grad((actual * probe).sum(), inputs)
+    refs = torch.autograd.grad((expected * probe).sum(), inputs)
+    for observed, reference in zip(grads, refs):
+        torch.testing.assert_close(observed, reference)
+    assert grads[-1].abs().sum() > 0
+
+
+def test_single_source_transfer_matches_pyg_outputs_and_gradients():
+    # Receiver IDs are unsorted and one receiver has no incoming edge.
+    torch.manual_seed(42)
+    edges = torch.tensor([[1, 2, 1], [3, 0, 2]])
+    fast = SingleSourceTransfer(edges, 5, 7, 8, 3)
+    pyg = GraphAttention(edges, 5, 7, 8, 3).attention
+    for projection, reference in (
+        (fast.value, pyg.lin_value),
+        (fast.root, pyg.lin_skip),
+        (fast.edge, pyg.lin_edge),
+    ):
+        reference.load_state_dict(projection.state_dict())
+    send = torch.randn(2, 3, 5, requires_grad=True)
+    rec = torch.randn(2, 4, 7, requires_grad=True)
+    features = torch.randn(2, 3, 3, requires_grad=True)
+    actual = fast(send, rec, features)
+    expected = torch.stack(
+        [pyg((s, r), edges, e) for s, r, e in zip(send, rec, features)]
+    )
+    torch.testing.assert_close(actual, expected)
+    probe = torch.randn_like(expected)
+    inputs = (send, rec, features)
+    refs = (
+        *pyg.lin_value.parameters(),
+        *pyg.lin_edge.parameters(),
+        *pyg.lin_skip.parameters(),
+    )
+    grad = torch.autograd.grad(
+        (actual * probe).sum(), (*inputs, *fast.parameters())
+    )
+    ref = torch.autograd.grad((expected * probe).sum(), (*inputs, *refs))
+    for observed, reference in zip(grad, ref):
+        torch.testing.assert_close(observed, reference)
 
 
 def test_empty_mesh_uses_root_projection():
@@ -117,6 +190,7 @@ def test_single_level_mesh_encoder_and_prior_gradients(dist):
         ("interaction", (0, 0, 0)),
         ("transformer", (0, 0, 6)),
         ("transformer_all_mesh", (2, 2, 6)),
+        ("graph_transformer", (4, 4, 10)),
     ],
 )
 def test_benchmark_mesh_variant_reaches_all_components(variant, expected):
@@ -136,10 +210,23 @@ def test_benchmark_mesh_variant_reaches_all_components(variant, expected):
     )
     _, model, _ = load_workload(args, include_global_dataset=False)
     counts = tuple(
-        sum(isinstance(layer, MeshTransformer) for layer in part.modules())
+        sum(
+            isinstance(layer, (GraphAttention, SingleSourceTransfer))
+            for layer in part.modules()
+        )
         for part in (model.encoder, model.prior_model, model.decoder)
     )
     assert counts == expected
     assert hasattr(model, "m2m_embedders") == (
         variant != "transformer_all_mesh"
     )
+    if variant == "graph_transformer":
+        assert isinstance(model.decoder.mesh_down_gnns[0], SingleSourceTransfer)
+        assert all(
+            not isinstance(layer, (InteractionNet, FlexibleNet))
+            for layer in model.modules()
+        )
+        assert all(
+            layer.attention.lin_edge is not None
+            for layer in model.modules() if isinstance(layer, GraphAttention)
+        )

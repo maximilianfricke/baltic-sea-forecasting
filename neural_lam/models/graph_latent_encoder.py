@@ -3,7 +3,6 @@ from torch import nn
 
 # First-party
 from neural_lam import utils
-from neural_lam.interaction_net import FlexibleNet
 from neural_lam.models.base_latent_encoder import BaseLatentEncoder
 
 
@@ -48,7 +47,8 @@ class GraphLatentEncoder(BaseLatentEncoder):
             num_grid_con_mesh_nodes = int(g2m_edge_index[1].max().item() + 1)
 
         # GNN from grid to mesh
-        self.g2m_gnn = FlexibleNet(
+        self.g2m_gnn = utils.make_grid_mesh_layer(
+            mesh_layer,
             edge_index=g2m_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_mesh_nodes,

@@ -3,7 +3,6 @@ from torch import nn
 
 # First-party
 from neural_lam import utils
-from neural_lam.interaction_net import FlexibleNet
 from neural_lam.models.base_graph_latent_decoder import BaseGraphLatentDecoder
 
 
@@ -52,7 +51,8 @@ class GraphLatentDecoder(BaseGraphLatentDecoder):
             num_interior_nodes = int(m2g_edge_index[1].max().item() + 1)
 
         # GNN from grid to mesh
-        self.g2m_gnn = FlexibleNet(
+        self.g2m_gnn = utils.make_grid_mesh_layer(
+            mesh_layer,
             edge_index=g2m_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim,
@@ -83,7 +83,8 @@ class GraphLatentDecoder(BaseGraphLatentDecoder):
         )
 
         # GNN from mesh to grid
-        self.m2g_gnn = FlexibleNet(
+        self.m2g_gnn = utils.make_grid_mesh_layer(
+            mesh_layer,
             edge_index=m2g_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_grid,

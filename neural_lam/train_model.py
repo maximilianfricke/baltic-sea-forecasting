@@ -21,6 +21,7 @@ MODELS = {
     "graphcast": GraphCast,
     "graph_fm": GraphFM,
     "graph_efm": GraphEFM,
+    "graph_transformer": GraphEFM,
     "graph_crps": GraphCRPS,
     "graph_det": GraphDET,
     "EDM": EDM,
@@ -44,7 +45,8 @@ def main(input_args=None):
         "--model",
         type=str,
         default="graphcast",
-        help="Model architecture to train/evaluate (default: graphcast)",
+        help="Model architecture to train/evaluate. graph_transformer selects "
+        "the full edge-aware GraphEFM transformer (default: graphcast).",
     )
     parser.add_argument(
         "--seed", type=int, default=42, help="random seed (default: 42)"
@@ -163,10 +165,10 @@ def main(input_args=None):
         "--decoder_mesh_layer",
         dest="decoder_mesh_layer",
         choices=GraphEFM.mesh_variants,
-        default="interaction",
-        help="GraphEFM same-level mesh layers: InteractionNet, decoder-only "
-        "attention (transformer), or attention in encoder, prior and decoder "
-        "(transformer_all_mesh).",
+        default=None,
+        help="GraphEFM graph operators. Use graph_transformer for edge-aware "
+        "attention on all graph relations, interaction for the baseline, or "
+        "transformer / transformer_all_mesh for the same-level experiments.",
     )
     parser.add_argument(
         "--encoder_processor_layers",
@@ -638,7 +640,15 @@ def main(input_args=None):
     )
 
     args = parser.parse_args(input_args)
-    if args.decoder_mesh_layer != "interaction" and args.model != "graph_efm":
+    if args.model == "graph_transformer":
+        if args.decoder_mesh_layer not in (None, "graph_transformer"):
+            parser.error(
+                "--model graph_transformer requires the full graph variant"
+            )
+        args.decoder_mesh_layer = "graph_transformer"
+    elif args.decoder_mesh_layer is None:
+        args.decoder_mesh_layer = "interaction"
+    elif args.decoder_mesh_layer != "interaction" and args.model != "graph_efm":
         parser.error("Mesh attention requires --model graph_efm")
     args.var_leads_metrics_watch = {
         int(k): v for k, v in json.loads(args.var_leads_metrics_watch).items()

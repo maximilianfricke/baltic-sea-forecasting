@@ -26,11 +26,12 @@ class GraphEFM(ARProbModel):
     Graph-based Ensemble Forecasting Model
     """
 
-    # Same-level operators for (encoder and learned prior, decoder).
+    # Graph operators for (encoder and learned prior, decoder).
     mesh_variants = {
         "interaction": ("interaction", "interaction"),
         "transformer": ("interaction", "transformer"),
         "transformer_all_mesh": ("transformer", "transformer"),
+        "graph_transformer": ("graph_transformer", "graph_transformer"),
     }
 
     def __init__(
@@ -65,7 +66,7 @@ class GraphEFM(ARProbModel):
         variant = getattr(args, "decoder_mesh_layer", "interaction")
         mesh_layers = self.mesh_variants[variant]
         encoder_mesh_layer, decoder_mesh_layer = mesh_layers
-        use_mesh_edge_features = "interaction" in mesh_layers
+        use_mesh_edge_features = variant != "transformer_all_mesh"
 
         # Load graph with static features
         graph_dir_path = datastore.root_path / "graphs" / args.graph
@@ -216,7 +217,7 @@ class GraphEFM(ARProbModel):
                 ]
             )
 
-            # Only InteractionNet consumes embeddings of same-level edges.
+            # Both the baseline and the full transformer consume edge features.
             self.embedd_m2m = use_mesh_edge_features and (
                 max(
                     args.prior_processor_layers,

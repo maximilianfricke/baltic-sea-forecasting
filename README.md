@@ -280,7 +280,7 @@ A few of the key ones are outlined below:
 * `--model`: Which model to train
 * `--graph`: Which graph to use with the model
 * `--processor_layers`: Number of GNN layers in the processor
-* `--mesh_variant` selects the GraphEFM same-level mesh layers. Use `interaction` for the baseline, `transformer` for decoder attention, or `transformer_all_mesh` for encoder, learned prior and decoder attention. See the [PyG comparison runs](README_E.md#pyg-mesh-comparison-on-the-transformer-branch).
+* `--model graph_transformer` trains the full edge-aware graph transformer. Use `--model graph_efm` for the Njord Interaction Network baseline. See the [PyG comparison runs](README_E.md#pyg-mesh-comparison-on-the-transformer-branch).
 * `--ar_steps_train`: Number of time steps to unroll when computing the loss
 * `--ar_steps_eval`: Number of time steps to unroll during validation
 * `--kl_beta` / `--crps_weight`: Graph-EFM loss weights (see below)

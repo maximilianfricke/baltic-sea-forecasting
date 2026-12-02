@@ -4,7 +4,6 @@ from torch import nn
 # First-party
 from neural_lam import utils
 from neural_lam.interaction_net import (
-    FlexibleNet,
     InteractionNet,
     PropagationNet,
 )
@@ -47,7 +46,8 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
         )
 
         # GNN from grid to mesh
-        self.g2m_gnn = FlexibleNet(
+        self.g2m_gnn = utils.make_grid_mesh_layer(
+            mesh_layer,
             edge_index=g2m_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_mesh_nodes,
@@ -58,7 +58,8 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
             aggr="mean",
         )
         # GNN from mesh to grid
-        self.m2g_gnn = FlexibleNet(
+        self.m2g_gnn = utils.make_grid_mesh_layer(
+            mesh_layer,
             edge_index=m2g_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_grid,
@@ -72,12 +73,9 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
         # GNNs going up through mesh levels
         self.mesh_up_gnns = nn.ModuleList(
             [
-                # Note: We keep these as InteractionNets
-                InteractionNet(
-                    edge_index,
-                    hidden_dim,
-                    hidden_layers=hidden_layers,
-                    update_edges=False,
+                utils.make_hierarchy_layer(
+                    mesh_layer, InteractionNet, edge_index,
+                    hidden_dim, hidden_layers,
                 )
                 for edge_index in mesh_up_edge_index
             ]
@@ -85,11 +83,9 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
         # GNNs going down through mesh levels
         self.mesh_down_gnns = nn.ModuleList(
             [
-                PropagationNet(
-                    edge_index,
-                    hidden_dim,
-                    hidden_layers=hidden_layers,
-                    update_edges=False,
+                utils.make_hierarchy_layer(
+                    mesh_layer, PropagationNet, edge_index,
+                    hidden_dim, hidden_layers,
                 )
                 for edge_index in mesh_down_edge_index
             ]

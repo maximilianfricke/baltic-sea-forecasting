@@ -3,7 +3,7 @@ from torch import nn
 
 # First-party
 from neural_lam import utils
-from neural_lam.interaction_net import FlexibleNet, PropagationNet
+from neural_lam.interaction_net import PropagationNet
 from neural_lam.models.base_latent_encoder import BaseLatentEncoder
 
 
@@ -40,7 +40,8 @@ class HiGraphLatentEncoder(BaseLatentEncoder):
             f"hidden_dim_grid: {hidden_dim_grid}"
         )
         # GNN from grid to mesh
-        self.g2m_gnn = FlexibleNet(
+        self.g2m_gnn = utils.make_grid_mesh_layer(
+            mesh_layer,
             edge_index=g2m_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_mesh_nodes,
@@ -54,11 +55,9 @@ class HiGraphLatentEncoder(BaseLatentEncoder):
         # GNNs going up through mesh levels
         self.mesh_up_gnns = nn.ModuleList(
             [
-                PropagationNet(
-                    edge_index,
-                    hidden_dim,
-                    hidden_layers=hidden_layers,
-                    update_edges=False,
+                utils.make_hierarchy_layer(
+                    mesh_layer, PropagationNet, edge_index,
+                    hidden_dim, hidden_layers,
                 )
                 for edge_index in mesh_up_edge_index
             ]

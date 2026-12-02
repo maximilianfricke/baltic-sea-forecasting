@@ -548,6 +548,57 @@ class IdentityModule(nn.Module):
         return args
 
 
+def make_grid_mesh_layer(
+    mesh_layer,
+    *,
+    edge_index,
+    send_node_dim,
+    rec_node_dim,
+    edge_dim,
+    hidden_layers,
+    num_rec,
+    propagation,
+    aggr,
+):
+    if mesh_layer == "graph_transformer":
+        return interaction_net.GraphAttention(
+            edge_index,
+            send_node_dim,
+            rec_node_dim,
+            send_node_dim if propagation else rec_node_dim,
+            edge_dim,
+        )
+    return interaction_net.FlexibleNet(
+        edge_index,
+        send_node_dim,
+        rec_node_dim,
+        edge_dim,
+        hidden_layers=hidden_layers,
+        num_rec=num_rec,
+        propagation=propagation,
+        aggr=aggr,
+    )
+
+
+def make_hierarchy_layer(
+    mesh_layer, baseline, edge_index, hidden_dim, hidden_layers
+):
+    if mesh_layer == "graph_transformer":
+        # Select once on the global relation so every rank has the same model.
+        single_source = edge_index[1].unique().numel() == edge_index.size(1)
+        operator = (
+            interaction_net.SingleSourceTransfer
+            if single_source
+            else interaction_net.GraphAttention
+        )
+        return operator(
+            edge_index, hidden_dim, hidden_dim, hidden_dim, hidden_dim
+        )
+    return baseline(
+        edge_index, hidden_dim, hidden_layers=hidden_layers, update_edges=False
+    )
+
+
 def make_gnn_seq(
     edge_index,
     num_gnn_layers,
@@ -568,9 +619,10 @@ def make_gnn_seq(
             )
             for _ in range(num_gnn_layers)
         ]
-    elif mesh_layer == "transformer":
+    elif mesh_layer in ("transformer", "graph_transformer"):
+        edge_dim = hidden_dim if mesh_layer == "graph_transformer" else None
         layers = [
-            interaction_net.MeshTransformer(edge_index, hidden_dim)
+            interaction_net.MeshTransformer(edge_index, hidden_dim, edge_dim)
             for _ in range(num_gnn_layers)
         ]
     else:

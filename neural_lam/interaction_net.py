@@ -9,19 +9,24 @@ from torch import nn
 from . import utils
 
 
-class MeshTransformer(nn.Module):
-    """One-hop, node-only attention on the directed mesh edges."""
+class GraphAttention(nn.Module):
+    """Batched PyG attention on a directed relation, including halo senders."""
 
-    def __init__(self, edge_index, hidden_dim):
+    def __init__(self, edge_index, send_dim, rec_dim, out_dim, edge_dim):
         super().__init__()
         heads = 4
-        if hidden_dim % heads:
+        if out_dim % heads:
             raise ValueError(
-                "Mesh transformer hidden_dim must be divisible by 4"
+                "Graph attention output width must be divisible by 4"
             )
+        self.out_dim = out_dim
         self.register_buffer("edge_index", edge_index, persistent=False)
         self.attention = pyg.nn.TransformerConv(
-            hidden_dim, hidden_dim // heads, heads=heads, root_weight=True
+            (send_dim, rec_dim),
+            out_dim // heads,
+            heads=heads,
+            edge_dim=edge_dim,
+            root_weight=True,
         )
         # A shared key bias shifts every logit for a receiver by the same
         # amount. Softmax cancels it; its FP32 gradient is only roundoff.
@@ -42,8 +47,44 @@ class MeshTransformer(nn.Module):
             send_rep.reshape(-1, send_rep.size(-1)),
             rec_rep.reshape(-1, rec_rep.size(-1)),
         )
-        updated = self.attention(nodes, edges).reshape_as(rec_rep)
-        return updated, edge_rep
+        edge_attr = None
+        if self.attention.edge_dim is not None:
+            edge_attr = edge_rep.expand(
+                *rec_rep.shape[:-2], -1, -1
+            ).reshape(-1, self.attention.edge_dim)
+        updated = self.attention(nodes, edges, edge_attr)
+        return updated.reshape(*rec_rep.shape[:-1], self.out_dim)
+
+
+class MeshTransformer(GraphAttention):
+    """Same-level processor with Njord's node-and-edge return convention."""
+
+    def __init__(self, edge_index, hidden_dim, edge_dim=None):
+        super().__init__(
+            edge_index, hidden_dim, hidden_dim, hidden_dim, edge_dim
+        )
+
+    def forward(self, send_rep, rec_rep, edge_rep, emb=None):
+        return super().forward(send_rep, rec_rep, edge_rep), edge_rep
+
+
+class SingleSourceTransfer(nn.Module):
+    """Edge-aware attention when each receiver has at most one incoming edge."""
+
+    def __init__(self, edge_index, send_dim, rec_dim, out_dim, edge_dim):
+        super().__init__()
+        self.register_buffer("edge_index", edge_index, persistent=False)
+        self.value = nn.Linear(send_dim, out_dim)
+        self.edge = nn.Linear(edge_dim, out_dim, bias=False)
+        self.root = nn.Linear(rec_dim, out_dim)
+
+    def forward(self, send_rep, rec_rep, edge_rep, emb=None):
+        src, dst = self.edge_index
+        values = self.value(send_rep).index_select(-2, src)
+        values = values + self.edge(edge_rep)
+        root = self.root(rec_rep)
+        # Receivers without a sender get just their root projection.
+        return root.index_add(-2, dst, values)
 
 
 class InteractionNet(pyg.nn.MessagePassing):

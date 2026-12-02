@@ -78,47 +78,48 @@ for 0.25-degree graphs, other GPUs, multi-node runs or full training.
 
 ## PyG mesh comparison on the Transformer branch
 
-All three variants use the GraphEFM workload, partitions, PhysicsNeMo halo
-exchange and timing code from `nils-pnemo` (`69939c9`). Counts below use
-the 1-degree hierarchical graph and the benchmark layer counts at width 64.
+Compare the full graph transformer with Nils' Interaction Network under the
+same GraphEFM workload, partitions, PhysicsNeMo halo exchange and timing code
+from `nils-pnemo` (`69939c9`). On the 1-degree benchmark graph at width 64:
 
-| `--mesh-variant` | Encoder attention layers | Learned prior attention layers | Decoder attention layers | Total model parameters |
-| --- | ---: | ---: | ---: | ---: |
-| `interaction` (A, default) | 0 | 0 | 0 | 645,020 |
-| `transformer` (B) | 0 | 0 | 6 | 569,372 |
-| `transformer_all_mesh` (C) | 2 | 2 | 6 | 509,724 |
+| Model | Training option | Benchmark option | Parameters |
+| --- | --- | --- | ---: |
+| Full graph transformer | `--model graph_transformer` | `--mesh-variant graph_transformer` | 483,548 |
+| Njord baseline | `--model graph_efm` | `--mesh-variant interaction` (default) | 645,020 |
 
-Each attention layer uses four-head PyG `TransformerConv` on the incoming
-edges within one mesh level. Attention scores use node features. C can omit
-the learned embeddings of same-level edge features because all their consumers
-use node-only attention. Grid/mesh transfers and transfers between mesh levels
-use the original layers and edge features. Training uses the posterior encoder.
-A forecast samples from the prior and runs the decoder.
+The full model replaces every graph message-passing layer in the posterior
+encoder (4), learned prior (4) and decoder (10). It uses four-head PyG
+`TransformerConv` with embedded edge features on grid-to-mesh, same-level
+mesh, fine-to-coarse mesh and mesh-to-grid edges. Each fine node on this
+graph has one incoming coarse-to-fine edge, giving its sender attention
+weight one. This transfer computes the projected sender, edge and receiver
+terms directly. Hierarchy relations with multiple senders use regular
+attention. The latent distributions and forecast objective match the baseline.
 
-For regular Njord training, add `--model graph_efm --mesh_variant transformer_all_mesh`.
-The earlier flags `--decoder_mesh_layer` (training) and `--decoder-mesh-layer`
-(benchmark and checks) are aliases. Checkpoints, JSON and CSV retain the key
-`decoder_mesh_layer` for all three distinct variant values.
+For reproducing earlier partial experiments, `--mesh-variant transformer`
+selects decoder-only attention and `transformer_all_mesh` selects same-level
+attention throughout. Their original flags and checkpoint layouts remain
+supported. Benchmark JSON and CSV record the variant in `decoder_mesh_layer`.
 
 Preview Nils' one-GPU schedule locally:
 
 ```bash
-python -m dphpc.pnemo.bench --dry-run --K 1 --stage full --mesh-variant transformer_all_mesh
+python -m dphpc.pnemo.bench --dry-run --K 1 --stage full --mesh-variant graph_transformer
 ```
 
 With the rank data and cluster environment from the reproduction steps above,
 run the numerical checks and then collect the one-GPU Transformer reference:
 
 ```bash
-sbatch --account=dphpc_4gpu --gpus=1080ti:2 dphpc/pnemo/equivalence.sbatch 2 --mesh-variant transformer_all_mesh
-sbatch --account=dphpc_4gpu --gpus=1080ti:4 dphpc/pnemo/equivalence.sbatch 4 --mesh-variant transformer_all_mesh
+sbatch --account=dphpc_4gpu --gpus=1080ti:2 dphpc/pnemo/equivalence.sbatch 2 --mesh-variant graph_transformer
+sbatch --account=dphpc_4gpu --gpus=1080ti:4 dphpc/pnemo/equivalence.sbatch 4 --mesh-variant graph_transformer
 # After the checks pass:
-sbatch --account=dphpc --gpus=1080ti:1 --time=00:30:00 dphpc/pnemo/bench.sbatch 1 full --mesh-variant transformer_all_mesh
+sbatch --account=dphpc --gpus=1080ti:1 --time=00:30:00 dphpc/pnemo/bench.sbatch 1 full --mesh-variant graph_transformer
 ```
 
 For two and four GPUs use the same option and job directories from the same
-variant as references, following the order above. Repeat the schedule with
-`--mesh-variant interaction` and `--mesh-variant transformer` to compare A/B/C.
+variant as references, following the order above. Run the same schedule with
+`--mesh-variant interaction` for the baseline.
 Compare step time and peak memory at matching width, GPU count, partitioner,
 checkpointing and loader mode. The CSV includes the operator and parameter
 count. Each architecture's speedup uses its own reference.
