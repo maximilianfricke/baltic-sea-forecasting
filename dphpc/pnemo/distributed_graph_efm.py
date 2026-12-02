@@ -126,12 +126,13 @@ class DistributedGraphEFM(nn.Module):
             setattr(model, name, value.index_select(0, grid.cpu()))
         model.num_grid_nodes = model.num_total_grid_nodes = len(grid)
         model.interior_mask = model.interior_mask[grid.cpu().numpy()]
-        model.g2m_features = self.relations["g2m"].edge_features(
-            model.g2m_features
-        )
-        model.m2g_features = self.relations["m2g"].edge_features(
-            model.m2g_features
-        )
+        if not model.node_only:
+            model.g2m_features = self.relations["g2m"].edge_features(
+                model.g2m_features
+            )
+            model.m2g_features = self.relations["m2g"].edge_features(
+                model.m2g_features
+            )
         count = len(owners) - 1
         if model.hierarchical_graph:
             model.mesh_static_features = utils.BufferList(
@@ -141,33 +142,37 @@ class DistributedGraphEFM(nn.Module):
                 ],
                 persistent=False,
             )
-            for attr, prefix in [
-                ("m2m_features", "m2m_"),
-                ("mesh_up_features", "up_"),
-                ("mesh_down_features", "down_"),
-            ]:
-                setattr(
-                    model,
-                    attr,
-                    utils.BufferList(
-                        [
-                            self.relations[f"{prefix}{i}"].edge_features(
-                                features
-                            )
-                            for i, features in enumerate(getattr(model, attr))
-                        ],
-                        persistent=False,
-                    ),
-                )
+            if not model.node_only:
+                for attr, prefix in [
+                    ("m2m_features", "m2m_"),
+                    ("mesh_up_features", "up_"),
+                    ("mesh_down_features", "down_"),
+                ]:
+                    setattr(
+                        model,
+                        attr,
+                        utils.BufferList(
+                            [
+                                self.relations[f"{prefix}{i}"].edge_features(
+                                    features
+                                )
+                                for i, features in enumerate(
+                                    getattr(model, attr)
+                                )
+                            ],
+                            persistent=False,
+                        ),
+                    )
         else:
             model.mesh_static_features = (
                 model.mesh_static_features.index_select(
                     0, self.nodes["mesh_0"].cpu()
                 )
             )
-            model.m2m_features = self.relations["m2m_0"].edge_features(
-                model.m2m_features
-            )
+            if not model.node_only:
+                model.m2m_features = self.relations["m2m_0"].edge_features(
+                    model.m2m_features
+                )
 
         def sequence(sequence, relation):
             for name, layer in list(sequence.named_children()):

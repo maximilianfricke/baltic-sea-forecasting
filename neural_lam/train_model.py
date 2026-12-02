@@ -46,7 +46,7 @@ def main(input_args=None):
         type=str,
         default="graphcast",
         help="Model architecture to train/evaluate. graph_transformer selects "
-        "the full edge-aware GraphEFM transformer (default: graphcast).",
+        "the full node-only GraphEFM transformer (default: graphcast).",
     )
     parser.add_argument(
         "--seed", type=int, default=42, help="random seed (default: 42)"
@@ -166,7 +166,7 @@ def main(input_args=None):
         dest="decoder_mesh_layer",
         choices=GraphEFM.mesh_variants,
         default=None,
-        help="GraphEFM graph operators. Use graph_transformer for edge-aware "
+        help="GraphEFM graph operators. Use graph_transformer for node-only "
         "attention on all graph relations, interaction for the baseline, or "
         "transformer / transformer_all_mesh for the same-level experiments.",
     )

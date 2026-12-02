@@ -14,7 +14,6 @@ from neural_lam.interaction_net import (
     GraphAttention,
     InteractionNet,
     MeshTransformer,
-    SingleSourceTransfer,
 )
 from neural_lam.models.graph_latent_encoder import GraphLatentEncoder
 from neural_lam.utils import make_gnn_seq
@@ -66,13 +65,13 @@ def test_key_bias_cancels_in_attention_softmax():
     torch.testing.assert_close(actual, expected)
 
 
-def test_bipartite_attention_with_partitioned_edge_features():
+def test_bipartite_partition_uses_only_nodes_and_adjacency():
     torch.manual_seed(42)
     src = torch.tensor([4, 1, 3])
     dst = torch.tensor([2, 0, 3])
     local_edges = torch.tensor([[1, 2, 1, 0], [1, 0, 0, 1]])
     global_edges = torch.stack((src[local_edges[0]], dst[local_edges[1]]))
-    op = GraphAttention(global_edges, 6, 7, 8, 3)
+    op = GraphAttention(global_edges, 6, 7, 8)
     graph = SimpleNamespace(
         local_graph=SimpleNamespace(edge_index=local_edges),
         get_src_node_features_in_local_graph=lambda x: x.index_select(0, src),
@@ -80,55 +79,49 @@ def test_bipartite_attention_with_partitioned_edge_features():
     local = LocalLayer(op, SimpleNamespace(graph=graph, destination_ids=dst))
     send = torch.randn(2, 5, 6, requires_grad=True)
     receive = torch.randn(2, 4, 7, requires_grad=True)
-    features = torch.randn(2, 4, 3, requires_grad=True)
     expected = torch.stack(
-        [
-            op.attention((s, r), global_edges, e)[dst]
-            for s, r, e in zip(send, receive, features)
-        ]
+        [op.attention((s, r), global_edges)[dst] for s, r in zip(send, receive)]
     )
-    actual = local(send, receive[:, dst], features)
+    actual = local(send, receive[:, dst], None)
+    unused = torch.full((2, 4, 3), float("nan"))
+    torch.testing.assert_close(local(send, receive[:, dst], unused), actual)
     torch.testing.assert_close(actual, expected)
     probe = torch.randn_like(actual)
-    inputs = (send, receive, features)
-    grads = torch.autograd.grad((actual * probe).sum(), inputs)
-    refs = torch.autograd.grad((expected * probe).sum(), inputs)
+    grads = torch.autograd.grad((actual * probe).sum(), (send, receive))
+    refs = torch.autograd.grad((expected * probe).sum(), (send, receive))
     for observed, reference in zip(grads, refs):
         torch.testing.assert_close(observed, reference)
-    assert grads[-1].abs().sum() > 0
 
 
-def test_single_source_transfer_matches_pyg_outputs_and_gradients():
-    # Receiver IDs are unsorted and one receiver has no incoming edge.
+def test_graph_attention_matches_slide_four_equation_and_gradients():
+    # Receivers have one, zero, or several neighbors, in unsorted edge order.
     torch.manual_seed(42)
-    edges = torch.tensor([[1, 2, 1], [3, 0, 2]])
-    fast = SingleSourceTransfer(edges, 5, 7, 8, 3)
-    pyg = GraphAttention(edges, 5, 7, 8, 3).attention
-    for projection, reference in (
-        (fast.value, pyg.lin_value),
-        (fast.root, pyg.lin_skip),
-        (fast.edge, pyg.lin_edge),
-    ):
-        reference.load_state_dict(projection.state_dict())
+    edges = torch.tensor([[1, 2, 1, 0], [3, 0, 2, 0]])
+    op = GraphAttention(edges, 5, 7, 8)
+    conv = op.attention
     send = torch.randn(2, 3, 5, requires_grad=True)
     rec = torch.randn(2, 4, 7, requires_grad=True)
-    features = torch.randn(2, 3, 3, requires_grad=True)
-    actual = fast(send, rec, features)
-    expected = torch.stack(
-        [pyg((s, r), edges, e) for s, r, e in zip(send, rec, features)]
-    )
+    q = conv.lin_query(rec).unflatten(-1, (4, 2))
+    k = conv.lin_key(send).unflatten(-1, (4, 2))
+    v = conv.lin_value(send).unflatten(-1, (4, 2))
+    expected = []
+    for i in range(rec.size(1)):
+        neighbors = edges[0, edges[1] == i]
+        logits = (q[:, i : i + 1] * k[:, neighbors]).sum(-1) / (2**0.5)
+        weights = logits.softmax(dim=1)
+        messages = (weights.unsqueeze(-1) * v[:, neighbors]).sum(dim=1)
+        expected.append(conv.lin_skip(rec[:, i]) + messages.flatten(1))
+    expected = torch.stack(expected, dim=1)
+    actual = op(send, rec)
     torch.testing.assert_close(actual, expected)
-    probe = torch.randn_like(expected)
-    inputs = (send, rec, features)
-    refs = (
-        *pyg.lin_value.parameters(),
-        *pyg.lin_edge.parameters(),
-        *pyg.lin_skip.parameters(),
+    torch.testing.assert_close(actual[:, 1], conv.lin_skip(rec[:, 1]))
+    torch.testing.assert_close(
+        actual[:, 3], conv.lin_skip(rec[:, 3]) + conv.lin_value(send[:, 1])
     )
-    grad = torch.autograd.grad(
-        (actual * probe).sum(), (*inputs, *fast.parameters())
-    )
-    ref = torch.autograd.grad((expected * probe).sum(), (*inputs, *refs))
+    probe = torch.randn_like(actual)
+    inputs = (send, rec, *op.parameters())
+    grad = torch.autograd.grad((actual * probe).sum(), inputs)
+    ref = torch.autograd.grad((expected * probe).sum(), inputs)
     for observed, reference in zip(grad, ref):
         torch.testing.assert_close(observed, reference)
 
@@ -210,23 +203,24 @@ def test_benchmark_mesh_variant_reaches_all_components(variant, expected):
     )
     _, model, _ = load_workload(args, include_global_dataset=False)
     counts = tuple(
-        sum(
-            isinstance(layer, (GraphAttention, SingleSourceTransfer))
-            for layer in part.modules()
-        )
+        sum(isinstance(layer, GraphAttention) for layer in part.modules())
         for part in (model.encoder, model.prior_model, model.decoder)
     )
     assert counts == expected
     assert hasattr(model, "m2m_embedders") == (
-        variant != "transformer_all_mesh"
+        variant in ("interaction", "transformer")
     )
     if variant == "graph_transformer":
-        assert isinstance(model.decoder.mesh_down_gnns[0], SingleSourceTransfer)
         assert all(
             not isinstance(layer, (InteractionNet, FlexibleNet))
             for layer in model.modules()
         )
-        assert all(
-            layer.attention.lin_edge is not None
-            for layer in model.modules() if isinstance(layer, GraphAttention)
-        )
+        for attr in ("g2m", "m2g", "m2m", "mesh_up", "mesh_down"):
+            assert not hasattr(model, f"{attr}_features")
+            assert not hasattr(model, f"{attr}_embedder")
+            assert not hasattr(model, f"{attr}_embedders")
+        for layer in model.modules():
+            if isinstance(layer, GraphAttention):
+                assert layer.attention.lin_edge is None
+                for name in ("lin_key", "lin_query", "lin_value", "lin_skip"):
+                    assert getattr(layer.attention, name).bias is None

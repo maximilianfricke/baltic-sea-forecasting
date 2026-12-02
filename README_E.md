@@ -84,17 +84,24 @@ from `nils-pnemo` (`69939c9`). On the 1-degree benchmark graph at width 64:
 
 | Model | Training option | Benchmark option | Parameters |
 | --- | --- | --- | ---: |
-| Full graph transformer | `--model graph_transformer` | `--mesh-variant graph_transformer` | 483,548 |
+| Full graph transformer | `--model graph_transformer` | `--mesh-variant graph_transformer` | 386,972 |
 | Njord baseline | `--model graph_efm` | `--mesh-variant interaction` (default) | 645,020 |
 
-The full model replaces every graph message-passing layer in the posterior
-encoder (4), learned prior (4) and decoder (10). It uses four-head PyG
-`TransformerConv` with embedded edge features on grid-to-mesh, same-level
-mesh, fine-to-coarse mesh and mesh-to-grid edges. Each fine node on this
-graph has one incoming coarse-to-fine edge, giving its sender attention
-weight one. This transfer computes the projected sender, edge and receiver
-terms directly. Hierarchy relations with multiple senders use regular
-attention. The latent distributions and forecast objective match the baseline.
+The full model applies the node-only attention from kickoff slide 4 to all
+18 graph layers in this setup, with four in the posterior encoder, four in the
+learned prior and ten in the decoder. Grid-to-mesh, within-mesh,
+fine-to-coarse, coarse-to-fine and mesh-to-grid all use the same four-head
+PyTorch Geometric `TransformerConv`. The receiver supplies the query and
+root term. Neighboring senders supply keys and values. The edge index defines
+each receiver's neighborhood. The model reads node features and adjacency
+only. On this graph each fine node has one incoming coarse-to-fine edge,
+so its coarse sender receives attention weight one.
+
+Nils' vendored NVIDIA PhysicsNeMo implementation provides the distributed
+graph and differentiable halo exchange. Both models use the same partition
+ownership, latent distributions, forecast objective and benchmark driver.
+Checkpoints of the earlier full model with edge features can be used with
+commit `7be5f1e`. Train the node-only model with fresh weights.
 
 For reproducing earlier partial experiments, `--mesh-variant transformer`
 selects decoder-only attention and `transformer_all_mesh` selects same-level

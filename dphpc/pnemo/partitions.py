@@ -19,10 +19,13 @@ CONFIG = Path(
 GRAPH = "global_hierarchical_graph"
 
 
-def graph_data(config=CONFIG, name=GRAPH):
+def graph_data(config=CONFIG, name=GRAPH, *, load_edge_features=True):
     _, store, *_ = load_config_and_datastores(str(config))
     hierarchical, graph = load_graph(
-        store.root_path / "graphs" / name, store, "cpu"
+        store.root_path / "graphs" / name,
+        store,
+        "cpu",
+        load_edge_features=load_edge_features,
     )
     mesh = (
         list(graph["mesh_static_features"])

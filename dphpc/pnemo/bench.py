@@ -357,7 +357,11 @@ def worker(args):
         template.log_dict = lambda *a, **kw: None
         net, relations = template.to(device), {}
     else:
-        info = graph_data(args.config_path, args.graph)
+        info = graph_data(
+            args.config_path,
+            args.graph,
+            load_edge_features=not template.node_only,
+        )
         owners, shards = load_owners(
             args.partitions_dir, args.partitioner, args.K, info
         )

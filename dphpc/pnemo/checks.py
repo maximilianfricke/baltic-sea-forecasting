@@ -337,9 +337,13 @@ def main():
     dist.init_process_group(args.backend, timeout=timedelta(minutes=10))
     reports = []
     try:
-        info = graph_data(args.config_path, args.graph)
         torch.manual_seed(args.seed)
         source, template, config = load_workload(args)
+        info = graph_data(
+            args.config_path,
+            args.graph,
+            load_edge_features=not template.node_only,
+        )
         batch = tuple(
             t.to(device)
             for t in next(
