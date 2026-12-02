@@ -22,6 +22,8 @@ from torch.profiler import ProfilerActivity, profile
 from torch.utils.checkpoint import set_checkpoint_early_stop
 from torch.utils.data import DataLoader, default_collate
 
+from neural_lam.models.graph_efm import GraphEFM
+
 from .distributed_graph_efm import DistributedGraphEFM
 from .partitions import CONFIG, DEFAULT, GRAPH, METHODS, graph_data, load_owners
 from .static_metrics import partition_metrics
@@ -837,7 +839,7 @@ def driver(args):
                 args.decoder_mesh_layer
             ):
                 raise ValueError(
-                    f"Decoder mesh layer differs in reference directory {ref_dir}"
+                    f"Mesh variant differs in reference directory {ref_dir}"
                 )
     if args.stage == "balance":
         if args.partitions_dir.name != "1deg-unweighted":
@@ -987,7 +989,7 @@ def driver(args):
             str(args.reference_dir),
             "--partitions-dir",
             str(args.partitions_dir),
-            "--decoder-mesh-layer",
+            "--mesh-variant",
             args.decoder_mesh_layer,
             "--seed",
             str(args.seed),
@@ -1091,8 +1093,10 @@ def driver(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--mesh-variant",
         "--decoder-mesh-layer",
-        choices=("interaction", "transformer"),
+        dest="decoder_mesh_layer",
+        choices=GraphEFM.mesh_variants,
         default="interaction",
     )
     parser.add_argument("--K", type=int, choices=(1, 2, 4))

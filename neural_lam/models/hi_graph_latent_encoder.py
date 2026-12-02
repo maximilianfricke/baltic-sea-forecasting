@@ -28,6 +28,7 @@ class HiGraphLatentEncoder(BaseLatentEncoder):
         hidden_layers=1,
         output_dist="isotropic",
         num_grid_con_mesh_nodes=None,
+        mesh_layer="interaction",
     ):
         super().__init__(
             latent_dim,
@@ -68,7 +69,11 @@ class HiGraphLatentEncoder(BaseLatentEncoder):
         self.intra_level_gnns = nn.ModuleList(
             [
                 utils.make_gnn_seq(
-                    edge_index, intra_level_layers, hidden_layers, hidden_dim
+                    edge_index,
+                    intra_level_layers,
+                    hidden_layers,
+                    hidden_dim,
+                    mesh_layer=mesh_layer,
                 )
                 for edge_index in m2m_edge_index
             ]

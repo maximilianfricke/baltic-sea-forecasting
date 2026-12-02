@@ -1,13 +1,16 @@
-"""Decoder-only attention, including the local indexing used by Package E."""
+"""Mesh attention variants and their local indexing in the Njord benchmark."""
 
 from copy import deepcopy
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 import torch
 
 from dphpc.pnemo.distributed_graph_efm import LocalLayer
+from dphpc.pnemo.workload import load_workload
 from neural_lam.interaction_net import InteractionNet, MeshTransformer
+from neural_lam.models.graph_latent_encoder import GraphLatentEncoder
 from neural_lam.utils import make_gnn_seq
 
 
@@ -80,3 +83,63 @@ def test_decoder_layer_choice_and_legacy_state_dict():
     assert out.shape == nodes.shape and returned is edge_features
     with pytest.raises(ValueError, match="divisible by 4"):
         make_gnn_seq(edges, 2, 1, 7, mesh_layer="transformer")
+
+
+@pytest.mark.parametrize("dist", ["diagonal", "isotropic"])
+def test_single_level_mesh_encoder_and_prior_gradients(dist):
+    # Every receiver has two neighbors, so attention weights affect the loss.
+    torch.manual_seed(42)
+    edges = torch.tensor([[0, 1, 1, 2, 2, 0], [0, 0, 1, 1, 2, 2]])
+    encoder = GraphLatentEncoder(
+        latent_dim=4,
+        g2m_edge_index=edges,
+        m2m_edge_index=edges,
+        hidden_dim=8,
+        processor_layers=1,
+        output_dist=dist,
+        mesh_layer="transformer",
+    )
+    graph_emb = dict(
+        mesh=torch.randn(2, 3, 8), g2m=torch.randn(2, 6, 8), m2m=None
+    )
+    params = encoder.compute_dist_params(torch.randn(2, 3, 8), graph_emb)
+    assert params.shape == (2, 3, encoder.output_dim)
+    params.square().mean().backward()
+    (layer,) = encoder.processor.children()
+    for p in layer.attention.parameters():
+        assert p.grad is not None and torch.isfinite(p.grad).all()
+    assert layer.attention.lin_query.weight.grad.abs().sum() > 0
+
+
+@pytest.mark.parametrize(
+    ("variant", "expected"),
+    [
+        ("interaction", (0, 0, 0)),
+        ("transformer", (0, 0, 6)),
+        ("transformer_all_mesh", (2, 2, 6)),
+    ],
+)
+def test_benchmark_mesh_variant_reaches_all_components(variant, expected):
+    config = Path(__file__).resolve().parents[1] / "data/global_ocean_1.yaml"
+    if not config.is_file():
+        pytest.skip("The optional Njord 1-degree sample dataset is absent")
+    args = SimpleNamespace(
+        config_path=config,
+        graph="global_hierarchical_graph",
+        seed=42,
+        hidden_dim=8,
+        processor_layers=2,
+        batch_size=2,
+        ar_steps=4,
+        lr=0.001,
+        decoder_mesh_layer=variant,
+    )
+    _, model, _ = load_workload(args, include_global_dataset=False)
+    counts = tuple(
+        sum(isinstance(layer, MeshTransformer) for layer in part.modules())
+        for part in (model.encoder, model.prior_model, model.decoder)
+    )
+    assert counts == expected
+    assert hasattr(model, "m2m_embedders") == (
+        variant != "transformer_all_mesh"
+    )

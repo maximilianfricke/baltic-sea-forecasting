@@ -159,10 +159,14 @@ def main(input_args=None):
         "decoder) (default: 3)",
     )
     parser.add_argument(
+        "--mesh_variant",
         "--decoder_mesh_layer",
-        choices=("interaction", "transformer"),
+        dest="decoder_mesh_layer",
+        choices=GraphEFM.mesh_variants,
         default="interaction",
-        help="GraphEFM decoder mesh operator. Transformer uses four heads.",
+        help="GraphEFM same-level mesh layers: InteractionNet, decoder-only "
+        "attention (transformer), or attention in encoder, prior and decoder "
+        "(transformer_all_mesh).",
     )
     parser.add_argument(
         "--encoder_processor_layers",
@@ -634,10 +638,8 @@ def main(input_args=None):
     )
 
     args = parser.parse_args(input_args)
-    if args.decoder_mesh_layer == "transformer" and args.model != "graph_efm":
-        parser.error(
-            "--decoder_mesh_layer transformer requires --model graph_efm"
-        )
+    if args.decoder_mesh_layer != "interaction" and args.model != "graph_efm":
+        parser.error("Mesh attention requires --model graph_efm")
     args.var_leads_metrics_watch = {
         int(k): v for k, v in json.loads(args.var_leads_metrics_watch).items()
     }

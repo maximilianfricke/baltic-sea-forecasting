@@ -11,6 +11,8 @@ import torch
 import torch.distributed as dist
 from torch.utils.data import DataLoader
 
+from neural_lam.models.graph_efm import GraphEFM
+
 from .distributed_graph_efm import DistributedGraphEFM
 from .partitions import DEFAULT, CONFIG, GRAPH, METHODS, graph_data, load_owners
 from .workload import load_workload
@@ -292,8 +294,10 @@ def check_case(
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
+        "--mesh-variant",
         "--decoder-mesh-layer",
-        choices=("interaction", "transformer"),
+        dest="decoder_mesh_layer",
+        choices=GraphEFM.mesh_variants,
         default="interaction",
     )
     p.add_argument("--backend", choices=["gloo", "nccl"], default="gloo")

@@ -17,7 +17,7 @@ class MeshTransformer(nn.Module):
         heads = 4
         if hidden_dim % heads:
             raise ValueError(
-                "Decoder transformer hidden_dim must be divisible by 4"
+                "Mesh transformer hidden_dim must be divisible by 4"
             )
         self.register_buffer("edge_index", edge_index, persistent=False)
         self.attention = pyg.nn.TransformerConv(

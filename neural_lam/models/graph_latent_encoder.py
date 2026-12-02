@@ -26,6 +26,7 @@ class GraphLatentEncoder(BaseLatentEncoder):
         hidden_dim_mesh_nodes=None,
         hidden_dim_edge=None,
         num_grid_con_mesh_nodes=None,
+        mesh_layer="interaction",
     ):
         super().__init__(
             latent_dim,
@@ -69,6 +70,7 @@ class GraphLatentEncoder(BaseLatentEncoder):
             processor_layers,
             hidden_layers,
             hidden_dim,
+            mesh_layer=mesh_layer,
         )
 
         self.latent_param_map = utils.make_mlp(

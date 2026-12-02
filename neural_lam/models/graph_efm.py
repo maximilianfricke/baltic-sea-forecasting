@@ -26,6 +26,13 @@ class GraphEFM(ARProbModel):
     Graph-based Ensemble Forecasting Model
     """
 
+    # Same-level operators for (encoder and learned prior, decoder).
+    mesh_variants = {
+        "interaction": ("interaction", "interaction"),
+        "transformer": ("interaction", "transformer"),
+        "transformer_all_mesh": ("transformer", "transformer"),
+    }
+
     def __init__(
         self,
         args,
@@ -54,6 +61,11 @@ class GraphEFM(ARProbModel):
         self.kl_beta = args.kl_beta
         self.crps_weight = args.crps_weight
         self.num_latents_plot = args.num_latents_plot
+        # Existing training checkpoints store this option as decoder_mesh_layer.
+        variant = getattr(args, "decoder_mesh_layer", "interaction")
+        mesh_layers = self.mesh_variants[variant]
+        encoder_mesh_layer, decoder_mesh_layer = mesh_layers
+        use_mesh_edge_features = "interaction" in mesh_layers
 
         # Load graph with static features
         graph_dir_path = datastore.root_path / "graphs" / args.graph
@@ -204,8 +216,8 @@ class GraphEFM(ARProbModel):
                 ]
             )
 
-            # If not using any processor layers, no need to embed m2m
-            self.embedd_m2m = (
+            # Only InteractionNet consumes embeddings of same-level edges.
+            self.embedd_m2m = use_mesh_edge_features and (
                 max(
                     args.prior_processor_layers,
                     args.encoder_processor_layers,
@@ -238,8 +250,10 @@ class GraphEFM(ARProbModel):
                 [mesh_dim] + mesh_embedder_blueprint
             )
             # m2m edge dim must equal processor hidden_dim
-            self.m2m_embedder = utils.make_mlp(
-                [m2m_dim] + self.mlp_blueprint_end
+            self.m2m_embedder = (
+                utils.make_mlp([m2m_dim] + self.mlp_blueprint_end)
+                if use_mesh_edge_features
+                else nn.Identity()
             )
 
         latent_dim = (
@@ -276,6 +290,7 @@ class GraphEFM(ARProbModel):
                     hidden_layers=args.hidden_layers,
                     output_dist=args.prior_dist,
                     num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
+                    mesh_layer=encoder_mesh_layer,
                 )
             else:
                 self.prior_model = GraphLatentEncoder(
@@ -290,6 +305,7 @@ class GraphEFM(ARProbModel):
                     hidden_dim_mesh_nodes=hidden_dim_mesh_nodes,
                     hidden_dim_edge=hidden_dim_edge,
                     num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
+                    mesh_layer=encoder_mesh_layer,
                 )
         else:
             self.prior_model = ConstantLatentEncoder(
@@ -299,7 +315,6 @@ class GraphEFM(ARProbModel):
             )
 
         # Enc. + Dec.
-        decoder_mesh_layer = getattr(args, "decoder_mesh_layer", "interaction")
         if self.hierarchical_graph:
             # Encoder
             self.encoder = HiGraphLatentEncoder(
@@ -315,6 +330,7 @@ class GraphEFM(ARProbModel):
                 hidden_layers=args.hidden_layers,
                 output_dist="diagonal",
                 num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
+                mesh_layer=encoder_mesh_layer,
             )
             # Decoder
             self.decoder = HiGraphLatentDecoder(
@@ -349,6 +365,7 @@ class GraphEFM(ARProbModel):
                 hidden_dim_mesh_nodes=hidden_dim_mesh_nodes,
                 hidden_dim_edge=hidden_dim_edge,
                 num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
+                mesh_layer=encoder_mesh_layer,
             )
             self.decoder = GraphLatentDecoder(
                 self.g2m_edge_index,
