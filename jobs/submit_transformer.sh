@@ -106,11 +106,10 @@ predecessor=
 k1=${K1_JOB:-}
 if [[ -n $k1 ]]; then
     [[ $k1 =~ ^[0-9]+$ ]] || die "K1_JOB must be a numeric Slurm job ID."
-    active_name=$(squeue --noheader --jobs="$k1" --user="$USER" --format=%j) || active_name=
-    if [[ $active_name == "$job_name-full-1g" ]]; then
+    if [[ ! -s "$NJORD_RUN_DIR/bench-full-k1-job$k1/summary.csv" ]]; then
+        active_name=$(squeue --noheader --jobs="$k1" --user="$USER" --format=%j)
+        [[ $active_name == "$job_name-full-1g" ]] || die "No active $job_name 1-GPU job or completed reference found for $k1."
         predecessor=$k1
-    elif [[ ! -s "$NJORD_RUN_DIR/bench-full-k1-job$k1/summary.csv" ]]; then
-        die "No active $job_name 1-GPU job or completed reference found for $k1."
     fi
 fi
 series=$(mktemp "$NJORD_RUN_DIR/series-XXXXXXXX")
@@ -137,3 +136,5 @@ k2_dir="$NJORD_RUN_DIR/bench-full-k2-job$predecessor"
 queue_job 4 check
 queue_job 4 full --reference-dir "$k1_dir" --k2-reference-dir "$k2_dir"
 echo "Check later: sacct -X -j $(cut -f3 "$series" | paste -sd, -) --format=JobID,JobName%24,State,Elapsed,ExitCode"
+printf 'Read results: cut -d, -f2-6,13-16 %q %q %q | column -t -s,\n' \
+    "$k1_dir/summary.csv" "$k2_dir/summary.csv" "$NJORD_RUN_DIR/bench-full-k4-job$predecessor/summary.csv"
