@@ -7,7 +7,7 @@ Njord dataset with the ocean and atmosphere MDP YAMLs, their Zarr stores and
 
 ## Student-cluster setup
 
-`jobs/submit_transformer.sh` submits one job from the repository root.
+`jobs/submit_transformer.sh` submits individual jobs or the full series.
 It uses the checkout's `.venv`, loads `cuda/12.6.3`, and requests two CPUs
 per GTX 1080 Ti. One GPU uses the `dphpc` account, two or four use `dphpc_4gpu`.
 It reads the January sequence repeated for timing from
@@ -89,9 +89,23 @@ checkpointing on and off at H64 with cached batches and Mt-KaHyPar.
 
 ## Interaction Network
 
-Append `interaction` to the usual command. Submit each job after the previous
-one has passed. The jobs read the same data and partitions as the Transformer
+Append `interaction` to the usual command. The jobs read the same data and partitions as the Transformer
 and write their own results and references under `$NJORD_RUN_DIR/interaction`.
+
+To queue the whole series at once:
+
+```bash
+bash jobs/submit_transformer.sh all full interaction
+```
+
+If you already submitted the single-GPU run, set `K1_JOB` to its job ID
+on that command. Slurm sequences the checks and benchmarks via `afterok`.
+Keep the cluster checkout at the reference run's commit until the series
+finishes. The launcher saves the five job IDs and prints a `sacct` command
+that works after logging out. Each full job writes its own `summary.csv`
+and `raw_steps.csv`; each check writes its equivalence JSON.
+
+To submit individual jobs:
 
 ```bash
 bash jobs/submit_transformer.sh 1 full interaction

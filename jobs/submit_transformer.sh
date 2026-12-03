@@ -3,32 +3,34 @@
 set -euo pipefail
 
 die() { echo "$*" >&2; exit 1; }
-[[ $# == 2 || $# == 3 ]] || die "Usage: bash jobs/submit_transformer.sh 1|2|4 full|check [graph_transformer|interaction]"
-gpus=$1
+[[ $# == 2 || $# == 3 ]] || die "Usage: bash jobs/submit_transformer.sh 1|2|4|all full|check [graph_transformer|interaction]"
+selection=$1
 phase=$2
-case "$gpus" in
-    1) account=dphpc ;;
-    2|4) account=dphpc_4gpu ;;
-    *) die "Expected 1, 2 or 4 GPUs." ;;
+case "$selection" in
+    1|2|4|all) ;;
+    *) die "Expected 1, 2, 4 or all." ;;
 esac
 case "$phase" in
-    full) job=(dphpc/pnemo/bench.sbatch "$gpus" full) ;;
-    check)
-        [[ $gpus != 1 ]] || die "The distributed equivalence check takes 2 or 4 GPUs. Use '1 full' for the reference."
-        job=(dphpc/pnemo/equivalence.sbatch "$gpus") ;;
+    full) ;;
+    check) [[ $selection == 2 || $selection == 4 ]] || die "The distributed check takes 2 or 4 GPUs." ;;
     *) die "Expected 'full' (benchmark) or 'check' (distributed equivalence)." ;;
 esac
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# A launcher read from stdin leaves the benchmark checkout at its original commit.
+if [[ -n ${BASH_SOURCE[0]:-} ]]; then
+    cd "$(dirname "${BASH_SOURCE[0]}")/.."
+else
+    cd "$(git rev-parse --show-toplevel)"
+fi
 export NJORD_DATA_ROOT="${NJORD_DATA_ROOT:-/scratch/users/$USER/baltic-sea-forecasting-data/physical_repeat_16}"
 export NJORD_RUN_DIR="${NJORD_RUN_DIR:-/scratch/users/$USER/transformer-ar4-1deg}"
 export NJORD_PARTITIONS_DIR="$NJORD_RUN_DIR/partitions/1deg"
-case "${3-graph_transformer}" in
+model=${3-graph_transformer}
+case "$model" in
     graph_transformer) job_name=transformer ;;
     interaction)
         job_name=interaction
         NJORD_RUN_DIR="$NJORD_RUN_DIR/interaction"
-        job+=(--mesh-variant interaction)
         ;;
     *) die "Expected graph_transformer or interaction." ;;
 esac
@@ -55,16 +57,8 @@ reference_dir() {
     dirname "${summaries[0]}"
 }
 
-if [[ $gpus != 1 ]]; then
+if [[ $selection != 1 ]]; then
     [[ -d "$NJORD_PARTITIONS_DIR" ]] || die "Missing weighted partitions at $NJORD_PARTITIONS_DIR (see README_E.md)."
-    if [[ $phase == full ]]; then
-        k1_dir=$(reference_dir 1 "${K1_JOB:-}")
-        job+=(--reference-dir "$k1_dir")
-        if [[ $gpus == 4 ]]; then
-            k2_dir=$(reference_dir 2 "${K2_JOB:-}")
-            job+=(--k2-reference-dir "$k2_dir")
-        fi
-    fi
 fi
 
 if ! type module >/dev/null 2>&1; then
@@ -73,6 +67,73 @@ fi
 module load "${NJORD_CUDA_MODULE:-cuda/12.6.3}"
 mkdir -p "$NJORD_RUN_DIR"
 echo "Run directory: $NJORD_RUN_DIR"
-exec sbatch --account="$account" --gpus="1080ti:$gpus" --cpus-per-task="$((2 * gpus))" \
-    --job-name="$job_name-$phase-${gpus}g" --output="$NJORD_RUN_DIR/slurm-%j.log" \
-    --export=ALL "${job[@]}"
+submit_job() {
+    local gpus=$1 stage=$2 account=dphpc
+    shift 2
+    [[ $gpus == 1 ]] || account=dphpc_4gpu
+    local -a job options
+    options=(--account="$account" --gpus="1080ti:$gpus" --cpus-per-task="$((2 * gpus))"
+             --job-name="$job_name-$stage-${gpus}g" --output="$NJORD_RUN_DIR/slurm-%j.log" --export=ALL)
+    if [[ $selection == all ]]; then
+        options+=(--parsable)
+        if [[ -n $predecessor ]]; then
+            options+=(--dependency="afterok:$predecessor" --kill-on-invalid-dep=yes)
+        fi
+    fi
+    if [[ $stage == full ]]; then
+        job=(dphpc/pnemo/bench.sbatch "$gpus" full)
+    else
+        job=(dphpc/pnemo/equivalence.sbatch "$gpus")
+    fi
+    sbatch "${options[@]}" "${job[@]}" --mesh-variant "$model" "$@"
+}
+
+if [[ $selection != all ]]; then
+    set --
+    if [[ $selection != 1 && $phase == full ]]; then
+        k1_dir=$(reference_dir 1 "${K1_JOB:-}")
+        set -- --reference-dir "$k1_dir"
+        if [[ $selection == 4 ]]; then
+            k2_dir=$(reference_dir 2 "${K2_JOB:-}")
+            set -- "$@" --k2-reference-dir "$k2_dir"
+        fi
+    fi
+    submit_job "$selection" "$phase" "$@"
+    exit
+fi
+
+predecessor=
+k1=${K1_JOB:-}
+if [[ -n $k1 ]]; then
+    [[ $k1 =~ ^[0-9]+$ ]] || die "K1_JOB must be a numeric Slurm job ID."
+    active_name=$(squeue --noheader --jobs="$k1" --user="$USER" --format=%j) || active_name=
+    if [[ $active_name == "$job_name-full-1g" ]]; then
+        predecessor=$k1
+    elif [[ ! -s "$NJORD_RUN_DIR/bench-full-k1-job$k1/summary.csv" ]]; then
+        die "No active $job_name 1-GPU job or completed reference found for $k1."
+    fi
+fi
+series=$(mktemp "$NJORD_RUN_DIR/series-XXXXXXXX")
+echo "Series job list (GPU count, stage, job ID): $series"
+queue_job() {
+    local reply id
+    reply=$(submit_job "$@") || die "Submission failed for $1 GPU(s), $2. Accepted jobs are listed in $series. $reply"
+    id=$(awk -F ';' '$1 ~ /^[0-9]+$/ {print $1}' <<< "$reply")
+    [[ $id =~ ^[0-9]+$ ]] || die "Unexpected sbatch reply for $1 GPU(s), $2: $reply. Check squeue before retrying."
+    predecessor=$id
+    printf '%s\t%s\t%s\n' "$1" "$2" "$id" | tee -a "$series"
+}
+
+if [[ -n $k1 ]]; then
+    printf '1\tfull\t%s\n' "$k1" | tee -a "$series"
+else
+    queue_job 1 full
+    k1=$predecessor
+fi
+k1_dir="$NJORD_RUN_DIR/bench-full-k1-job$k1"
+queue_job 2 check
+queue_job 2 full --reference-dir "$k1_dir"
+k2_dir="$NJORD_RUN_DIR/bench-full-k2-job$predecessor"
+queue_job 4 check
+queue_job 4 full --reference-dir "$k1_dir" --k2-reference-dir "$k2_dir"
+echo "Check later: sacct -X -j $(cut -f3 "$series" | paste -sd, -) --format=JobID,JobName%24,State,Elapsed,ExitCode"
