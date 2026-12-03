@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Submit one Transformer job to the ETH student cluster.
+# Submit one graph-model benchmark or equivalence check to the ETH student cluster.
 set -euo pipefail
 
 die() { echo "$*" >&2; exit 1; }
-[[ $# == 2 ]] || die "Usage: bash jobs/submit_transformer.sh 1|2|4 full|check"
+[[ $# == 2 || $# == 3 ]] || die "Usage: bash jobs/submit_transformer.sh 1|2|4 full|check [graph_transformer|interaction]"
 gpus=$1
 phase=$2
 case "$gpus" in
@@ -22,6 +22,16 @@ esac
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export NJORD_DATA_ROOT="${NJORD_DATA_ROOT:-/scratch/users/$USER/baltic-sea-forecasting-data/physical_repeat_16}"
 export NJORD_RUN_DIR="${NJORD_RUN_DIR:-/scratch/users/$USER/transformer-ar4-1deg}"
+export NJORD_PARTITIONS_DIR="$NJORD_RUN_DIR/partitions/1deg"
+case "${3-graph_transformer}" in
+    graph_transformer) job_name=transformer ;;
+    interaction)
+        job_name=interaction
+        NJORD_RUN_DIR="$NJORD_RUN_DIR/interaction"
+        job+=(--mesh-variant interaction)
+        ;;
+    *) die "Expected graph_transformer or interaction." ;;
+esac
 export NJORD_VENV="${NJORD_VENV:-$PWD/.venv}"
 [[ -x "$NJORD_VENV/bin/python" ]] || die "Missing Python: $NJORD_VENV/bin/python"
 for input in global_ocean_1.yaml graphs/global_hierarchical_graph/mesh_features.pt; do
@@ -46,7 +56,7 @@ reference_dir() {
 }
 
 if [[ $gpus != 1 ]]; then
-    [[ -d "$NJORD_RUN_DIR/partitions/1deg" ]] || die "Prepare the weighted partitions in $NJORD_RUN_DIR first (see README_E.md)."
+    [[ -d "$NJORD_PARTITIONS_DIR" ]] || die "Missing weighted partitions at $NJORD_PARTITIONS_DIR (see README_E.md)."
     if [[ $phase == full ]]; then
         k1_dir=$(reference_dir 1 "${K1_JOB:-}")
         job+=(--reference-dir "$k1_dir")
@@ -64,5 +74,5 @@ module load "${NJORD_CUDA_MODULE:-cuda/12.6.3}"
 mkdir -p "$NJORD_RUN_DIR"
 echo "Run directory: $NJORD_RUN_DIR"
 exec sbatch --account="$account" --gpus="1080ti:$gpus" --cpus-per-task="$((2 * gpus))" \
-    --job-name="transformer-$phase-${gpus}g" --output="$NJORD_RUN_DIR/slurm-%j.log" \
+    --job-name="$job_name-$phase-${gpus}g" --output="$NJORD_RUN_DIR/slurm-%j.log" \
     --export=ALL "${job[@]}"

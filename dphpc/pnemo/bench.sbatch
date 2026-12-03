@@ -28,7 +28,7 @@ assert torch.cuda.is_available() and torch.cuda.device_count() == K
 PY
 NJORD_BENCH_CONFIG="$("$PYTHON" -m dphpc.pnemo.stage_data --output "$RESULTS" \
     --config-path "$NJORD_DATA_ROOT/global_ocean_1.yaml")"
-PARTITIONS="$NJORD_RUN_DIR/partitions/1deg"
+PARTITIONS="${NJORD_PARTITIONS_DIR:-$NJORD_RUN_DIR/partitions/1deg}"
 if [[ "$STAGE" == balance ]]; then PARTITIONS+="-unweighted"; fi
 "$PYTHON" -m dphpc.pnemo.bench --mesh-variant graph_transformer "$@" \
     --K "$K" --stage "$STAGE" --output "$RESULTS" \

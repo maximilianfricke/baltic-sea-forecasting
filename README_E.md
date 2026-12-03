@@ -75,7 +75,7 @@ The benchmark verifies the reference commit, architecture and data source.
 
 ## Model and workload
 
-Both submission scripts select `graph_transformer`. Its 18 graph layers at
+The default model is `graph_transformer`. Its 18 graph layers at
 the benchmark settings use node-only PyG `TransformerConv` with four heads
 for grid-to-mesh, within-mesh, cross-level and mesh-to-grid operations.
 The edge list defines the neighborhood. PhysicsNeMo handles the halo exchange
@@ -83,7 +83,20 @@ between GPU ranks. Each rank trains on its own slice of your dataset.
 
 The benchmark uses batch size 2, four autoregressive steps, two decoder
 processor layers, seed 42, five warm-up steps and 20 measured steps per
-case. The sweep includes H64, H128 and H256 cases. For a separate Interaction
-Network baseline, use a fresh run directory and pass `--mesh-variant interaction`
-directly to `dphpc/pnemo/bench.sbatch` and `dphpc/pnemo/equivalence.sbatch`
-when submitting them with `sbatch`.
+case. Both models use the same sweep. One GPU times H64 and H128 and generates
+the H256 loss reference. Two and four GPUs time all three widths, including
+checkpointing on and off at H64 with cached batches and Mt-KaHyPar.
+
+## Interaction Network
+
+Append `interaction` to the usual command. Submit each job after the previous
+one has passed. The jobs read the same data and partitions as the Transformer
+and write their own results and references under `$NJORD_RUN_DIR/interaction`.
+
+```bash
+bash jobs/submit_transformer.sh 1 full interaction
+bash jobs/submit_transformer.sh 2 check interaction
+bash jobs/submit_transformer.sh 2 full interaction
+bash jobs/submit_transformer.sh 4 check interaction
+bash jobs/submit_transformer.sh 4 full interaction
+```

@@ -25,5 +25,5 @@ PY
     -m dphpc.pnemo.checks --backend nccl --hidden-dim 64 --processor-layers 2 \
     --batch-size 2 --mesh-variant graph_transformer "$@" \
     --config-path "$NJORD_DATA_ROOT/global_ocean_1.yaml" \
-    --partitions "$NJORD_RUN_DIR/partitions/1deg" \
+    --partitions "${NJORD_PARTITIONS_DIR:-$NJORD_RUN_DIR/partitions/1deg}" \
     --output "$NJORD_RUN_DIR/equivalence-k${K}-job${SLURM_JOB_ID}.json"
