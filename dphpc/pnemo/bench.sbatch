@@ -15,12 +15,19 @@ export TORCH_NCCL_ASYNC_ERROR_HANDLING=1
 K="${1:?Pass 1, 2 or 4}"
 [[ "$K" == 1 || "$K" == 2 || "$K" == 4 ]]
 STAGE="${2:-full}"
-[[ "$STAGE" == full || "$STAGE" == balance ]]
+[[ "$STAGE" == full || "$STAGE" == balance || ( "$STAGE" == compare && "$K" == 4 ) ]]
 # Additional arguments (including --reference-dir) go directly to the driver.
 shift "$(( $# >= 2 ? 2 : 1 ))"
 RESULTS="$NJORD_RUN_DIR/bench-${STAGE}-k${K}-job${SLURM_JOB_ID}"
 mkdir "$RESULTS"
 exec >"$RESULTS/job.log" 2>&1
+if [[ "$STAGE" == compare ]]; then
+    # Capture the Slurm batch process's allowed CPUs before importing CUDA or torch.
+    [[ "${SLURM_CPUS_PER_TASK:?}" == 8 ]]
+    NJORD_SHARED_CPU_IDS=$("$PYTHON" -m dphpc.pnemo.shared_cpus)
+    export NJORD_SHARED_CPU_IDS
+    echo "Shared CPUs for all four ranks and their loaders: $NJORD_SHARED_CPU_IDS"
+fi
 "$PYTHON" - "$K" <<'PY'
 import sys, torch
 K = int(sys.argv[1])

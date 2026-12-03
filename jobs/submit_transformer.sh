@@ -3,7 +3,7 @@
 set -euo pipefail
 
 die() { echo "$*" >&2; exit 1; }
-[[ $# == 2 || $# == 3 ]] || die "Usage: bash jobs/submit_transformer.sh 1|2|4|all full|check [graph_transformer|interaction]"
+[[ $# == 2 || $# == 3 ]] || die "Usage: bash jobs/submit_transformer.sh 1|2|4|all full|check [graph_transformer|interaction], or 4 compare"
 selection=$1
 phase=$2
 case "$selection" in
@@ -12,8 +12,9 @@ case "$selection" in
 esac
 case "$phase" in
     full) ;;
+    compare) [[ $selection == 4 && $# == 2 ]] || die "Use '4 compare' for both H64 models on four GPUs." ;;
     check) [[ $selection == 2 || $selection == 4 ]] || die "The distributed check takes 2 or 4 GPUs." ;;
-    *) die "Expected 'full' (benchmark) or 'check' (distributed equivalence)." ;;
+    *) die "Expected 'full', 'check' or 'compare'." ;;
 esac
 
 # A launcher read from stdin leaves the benchmark checkout at its original commit.
@@ -80,7 +81,10 @@ submit_job() {
             options+=(--dependency="afterok:$predecessor" --kill-on-invalid-dep=yes)
         fi
     fi
-    if [[ $stage == full ]]; then
+    if [[ $stage == compare ]]; then
+        sbatch "${options[@]}" dphpc/pnemo/bench.sbatch 4 compare
+        return
+    elif [[ $stage == full ]]; then
         job=(dphpc/pnemo/bench.sbatch "$gpus" full)
     else
         job=(dphpc/pnemo/equivalence.sbatch "$gpus")

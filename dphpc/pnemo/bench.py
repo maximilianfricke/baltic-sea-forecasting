@@ -3,6 +3,7 @@
 import argparse
 import csv
 from datetime import timedelta
+from functools import partial
 import hashlib
 import itertools
 import math
@@ -31,6 +32,7 @@ from .partitions import (
 from .static_metrics import partition_metrics
 from .workload import load_workload
 from .rank_dataset import RankDataset
+from .shared_cpus import SharedRankCPUs, init_shared_worker, write_affinity_table
 
 BASE_FIELDS = [
     "job_id",
@@ -102,7 +104,7 @@ def collate_owned(samples):
     return tuple(default_collate(samples))
 
 
-def make_loader(source, seed, sampler):
+def make_loader(source, seed, sampler, worker_init_fn=None):
     return DataLoader(
         source,
         batch_size=2,
@@ -113,6 +115,7 @@ def make_loader(source, seed, sampler):
         pin_memory=True,
         multiprocessing_context="spawn",
         collate_fn=collate_owned,
+        worker_init_fn=worker_init_fn,
         generator=torch.Generator().manual_seed(seed + 1),
     )
 
@@ -195,6 +198,21 @@ def kernel_summary(trace):
 
 
 def cases(K, stage="full"):
+    if stage == "compare":
+        if K != 4:
+            return []
+        pairs = [
+            (model, live) for live in (False, True)
+            for model in ("graph_transformer", "interaction")
+        ]
+        return [
+            dict(
+                partitioner="mtkahypar_km1", hidden_dim=64, checkpointing="on",
+                live_loader=live, decoder_mesh_layer=model, repeat=r, repeats=2,
+            )
+            for r, order in enumerate((pairs, list(reversed(pairs))))
+            for model, live in order
+        ]
     if stage == "balance":
         specs = (
             [(m, 64, "on", False, 3) for m in ("metis", "mtkahypar_km1")]
@@ -262,7 +280,10 @@ def median_summary(launch_steps, seed=42):
 
 
 def case_name(args):
-    return (
+    prefix = ""
+    if getattr(args, "stage", None) == "compare":
+        prefix = f"{args.decoder_mesh_layer}-"
+    return prefix + (
         f"{getattr(args, 'partitions_dir', DEFAULT).name}-{args.partitioner}-h{args.hidden_dim}-{args.checkpointing}-"
         f"{'live' if args.live_loader else 'cached'}-r{args.repeat}"
     )
@@ -317,6 +338,11 @@ def worker(args):
     assert not torch.are_deterministic_algorithms_enabled()
     rank = int(os.environ["RANK"])
     initial_affinity = sorted(os.sched_getaffinity(0))
+    case_dir = args.output / "cases" / case_name(args)
+    case_dir.mkdir(parents=True, exist_ok=True)
+    shared = SharedRankCPUs(case_dir, rank) if args.stage == "compare" else None
+    if shared:
+        shared.restore("startup")
     phase_start = time.perf_counter()
     device = torch.device("cuda", int(os.environ["LOCAL_RANK"]))
     torch.cuda.set_device(device)
@@ -328,8 +354,8 @@ def worker(args):
         device
     )  # Include lazy NCCL initialization in init_s.
     phases = {name: "" for name in PHASES}
-    case_dir = args.output / "cases" / case_name(args)
-    case_dir.mkdir(parents=True, exist_ok=True)
+    if shared:
+        shared.restore("after_nccl_init")
 
     check_state = {}
 
@@ -382,12 +408,21 @@ def worker(args):
             "Four distinct batch2 batches require at least eight samples"
         )
     batch_count = 1 if args.reference_only else (26 if args.live_loader else 4)
+    worker_init = None
+    if shared:
+        shared.restore("before_loader")
+        worker_init = partial(
+            init_shared_worker, cpus=shared.cpus, directory=case_dir, rank=rank
+        )
     loader = make_loader(
         source,
         args.seed,
         sampler=[i % 8 for i in range(2 * batch_count)],
+        worker_init_fn=worker_init,
     )
     loader_iterator = iter(loader)
+    if shared:
+        shared.restore("after_loader_start")
     if args.live_loader and not args.reference_only:
         first = next(loader_iterator)
         iterator = itertools.chain((first,), loader_iterator)
@@ -400,6 +435,9 @@ def worker(args):
             cached_batches.append(next(loader_iterator))
             cached_load_ms.append((time.perf_counter() - load_start) * 1000)
         first = cached_batches[0]
+    if shared:
+        shared.check("after_first_batches", worker_alive=True)
+    if cached_batches is not None:
         del loader_iterator, loader
     phase("preload_s", phase_start)
     rank_metadata = dict(
@@ -553,6 +591,11 @@ def worker(args):
     dist.barrier()
     torch.cuda.synchronize(device)
     phase("warmup_s", phase_start)
+    if shared:
+        shared.restore("after_warmup")
+        shared.check("before_measurement", worker_alive=args.live_loader)
+        dist.barrier()
+        torch.cuda.synchronize(device)
     phase_start = time.perf_counter()
     torch.cuda.reset_peak_memory_stats(device)
     copy_start, copy_end, gpu_start, gpu_end = [
@@ -614,6 +657,8 @@ def worker(args):
             del batch, cpu
     peak = torch.cuda.max_memory_allocated(device) / 2**20
     phase("timed_s", phase_start)
+    if shared:
+        shared.check("after_measurement", worker_alive=args.live_loader)
     values = torch.tensor(measurements, dtype=torch.float64, device=device)
     dist.all_reduce(values, op=dist.ReduceOp.MAX)
     medians = torch.quantile(values, 0.5, dim=0).cpu().tolist()
@@ -845,7 +890,10 @@ def driver(args):
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / "bench.csv").exists():
         raise FileExistsError("Use a fresh job directory")
-    if args.K != 1 and args.reference_dir is None:
+    paired = args.stage == "compare"
+    if paired and (args.reference_dir or args.k2_reference_dir):
+        raise ValueError("The comparison generates its own model-specific loss references")
+    if args.K != 1 and args.reference_dir is None and not paired:
         raise ValueError(
             "Pass the completed K=1 job directory as --reference-dir"
         )
@@ -856,7 +904,8 @@ def driver(args):
     if args.config_path.resolve() != Path(staging["config_path"]).resolve():
         raise ValueError("Benchmark configuration differs from the staged input")
     args.source_config = Path(staging["source_config"]).resolve()
-    validate_references(args)
+    if not paired:
+        validate_references(args)
     if args.stage == "balance":
         if args.partitions_dir.name != "1deg-unweighted":
             raise ValueError(
@@ -864,7 +913,7 @@ def driver(args):
             )
     metadata = dict(
         stage=args.stage,
-        decoder_mesh_layer=args.decoder_mesh_layer,
+        decoder_mesh_layer="both" if paired else args.decoder_mesh_layer,
         K=args.K,
         hostname=socket.gethostname(),
         git_commit=args.commit,
@@ -895,6 +944,10 @@ def driver(args):
         staging=staging,
         ci_method="percentile bootstrap: launches and four-step blocks, 4000 resamples",
     )
+    if paired:
+        metadata["shared_cpu_ids"] = list(map(int, os.environ["NJORD_SHARED_CPU_IDS"].split(",")))
+        metadata["cpu_policy"] = "shared Slurm pool for all ranks and loader workers"
+        metadata["reference_dir"] = str(args.output / "references")
     (args.output / "metadata.json").write_text(
         json.dumps(metadata, indent=2) + "\n"
     )
@@ -959,13 +1012,15 @@ def driver(args):
         writer.writeheader()
         writer.writerows(statics)
 
-    def worker_command(case, reference_only=False):
+    def worker_command(case, reference_only=False, k=None):
+        model = case.get("decoder_mesh_layer", args.decoder_mesh_layer)
+        ref_dir = args.output / "references" / model if paired else args.reference_dir
         extra = [
             "-m",
             "dphpc.pnemo.bench",
             "--worker",
             "--K",
-            str(args.K),
+            str(args.K if k is None else k),
             "--stage",
             args.stage,
             "--output",
@@ -975,11 +1030,11 @@ def driver(args):
             "--source-config",
             str(args.source_config),
             "--reference-dir",
-            str(args.reference_dir),
+            str(ref_dir),
             "--partitions-dir",
             str(args.partitions_dir),
             "--mesh-variant",
-            args.decoder_mesh_layer,
+            model,
             "--seed",
             str(args.seed),
         ]
@@ -996,6 +1051,14 @@ def driver(args):
         if reference_only:
             extra += ["--reference-only"]
         return extra
+
+    if paired:
+        for model in ("graph_transformer", "interaction"):
+            ref = dict(plan[0], decoder_mesh_layer=model, partitioner="original", repeats=1)
+            log = args.output / f"reference-{model}.log"
+            status = launch(argparse.Namespace(K=1), worker_command(ref, True, k=1), log)
+            if status != "ok":
+                raise RuntimeError(f"Could not generate {model} K=1 loss reference; see {log}")
 
     # H256 has no K=1 performance case, but still needs the same-H K=1 loss.
     if args.K == 1 and args.stage == "full":
@@ -1021,6 +1084,8 @@ def driver(args):
         folder.mkdir(parents=True, exist_ok=True)
         print(f"CASE {case_name(args)} repeats={args.repeats}", flush=True)
         status = launch(args, worker_command(case), folder / "worker.log")
+        if paired and status != "ok":
+            raise RuntimeError(f"Incomplete paired benchmark; see {folder / 'worker.log'}")
         if status == "oom":
             progress = (
                 json.loads((folder / "phases.json").read_text())
@@ -1066,12 +1131,14 @@ def driver(args):
             )
     rows = list(csv.DictReader((args.output / "bench.csv").open()))
     assert len(rows) == len(plan) and {r["case_id"] for r in rows} == {
-        case_name(argparse.Namespace(**c, partitions_dir=args.partitions_dir))
+        case_name(argparse.Namespace(**c, stage=args.stage, partitions_dir=args.partitions_dir))
         for c in plan
     }
     if not (args.output / "raw_steps.csv").exists():
         with (args.output / "raw_steps.csv").open("w", newline="") as handle:
             csv.DictWriter(handle, fieldnames=RAW_FIELDS).writeheader()
+    if paired:
+        write_affinity_table(args.output, rows)
     summarize_job(args.output, args.reference_dir, args.k2_reference_dir)
     print(
         f"Complete: {len(rows)} launch rows, {args.output/'summary.csv'}",
@@ -1091,7 +1158,7 @@ def main():
     parser.add_argument("--K", type=int, choices=(1, 2, 4))
     parser.add_argument("--output", type=Path)
     parser.add_argument(
-        "--stage", choices=("full", "balance"), default="full"
+        "--stage", choices=("full", "balance", "compare"), default="full"
     )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--worker", action="store_true")
@@ -1121,7 +1188,7 @@ def main():
                     continue
                 plan = cases(K, stage)
                 print(
-                    f"{stage} K={K}: expected launch rows={len(plan)}, raw rows={20*K*len(plan)}, summary rows={len({(c['partitioner'],c['hidden_dim'],c['checkpointing'],c['live_loader']) for c in plan})}"
+                    f"{stage} K={K}: expected launch rows={len(plan)}, raw rows={20*K*len(plan)}, summary rows={len({(c['partitioner'],c['hidden_dim'],c['checkpointing'],c['live_loader'],c.get('decoder_mesh_layer')) for c in plan})}"
                 )
                 for c in plan:
                     print(
@@ -1129,11 +1196,11 @@ def main():
                         + json.dumps(
                             dict(
                                 c,
-                                decoder_mesh_layer=args.decoder_mesh_layer,
+                                decoder_mesh_layer=c.get("decoder_mesh_layer", args.decoder_mesh_layer),
                                 partitions_dir=str(args.partitions_dir),
                                 case_id=case_name(
                                     argparse.Namespace(
-                                        **c, partitions_dir=args.partitions_dir
+                                        **c, stage=stage, partitions_dir=args.partitions_dir
                                     )
                                 ),
                             )

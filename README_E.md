@@ -73,6 +73,29 @@ When multiple completed references of the same GPU count exist in the run
 directory, set `K1_JOB` or `K2_JOB` to the intended Slurm job ID.
 The benchmark verifies the reference commit, architecture and data source.
 
+### Compare both H64 models in one four-GPU allocation
+
+```bash
+bash jobs/submit_transformer.sh 4 compare
+```
+
+This job uses the existing weighted Mt-KaHyPar rank files, AR4, batch size 2,
+checkpointing on, one loader worker per rank and prefetch factor 2. It checks
+each model against its own fresh single-GPU loss. Both models then run cached
+and live on the same four GPUs, twice per combination, in reverse order on
+the second pass. Each launch has five warm-up and twenty measured steps.
+
+All four ranks and their loader workers share the eight logical CPUs in the
+Slurm allocation. Each worker reports its own initial and applied mask. The
+parent reads back the worker's mask by PID after fetching data and, for live
+loading, at both ends of the timed loop. Cached workers exit after preloading.
+A mask mismatch aborts the comparison. These checks cover the main threads
+of the rank and worker processes.
+
+Under the run directory, `bench-compare-k4-job<job ID>/` holds `job.log`,
+`summary.csv` (one row per model and input mode), `raw_steps.csv` and
+`affinity.csv` (observed masks by case, rank, role, PID and phase).
+
 ## Model and workload
 
 The default model is `graph_transformer`. Its 18 graph layers at
