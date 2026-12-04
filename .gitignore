@@ -97,3 +97,4 @@ sample_data/
 # Polyscope / ImGui window state written by neural_lam.graph_viewer
 .polyscope.ini
 imgui.ini
+*.out

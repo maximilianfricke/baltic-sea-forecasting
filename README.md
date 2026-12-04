@@ -502,6 +502,45 @@ srun -ul python -m neural_lam.train_model \
 
 When using on a system without SLURM, where all GPU's are visible, it is possible to select a subset of GPU's to use for training with the `devices` cli argument, e.g. `--devices 0 1` to use the first 2 GPU's.
 
+### Graph-parallel training and inference (PhysicsNeMo)
+[`neural_lam/graph_parallel.py`](neural_lam/graph_parallel.py) splits one Graph-EFM (Njord) forecast over several GPUs. Each GPU owns part of the grid and of every mesh level, plus all edges into its nodes. Each GNN layer (grid-to-mesh, mesh processor/up/down, mesh-to-grid) fetches the sender features it needs from other GPUs through PhysicsNeMo's `DistributedGraph` (`pip install nvidia-physicsnemo`, `>=2.3`). Results match the original model up to floating-point round-off.
+
+**Run** with [`training_scripts/graph_parallel_run.sbatch`](training_scripts/graph_parallel_run.sbatch). Create the environment once with `bash setup_env.sh`, which installs the exact versions in [`requirements.lock`](requirements.lock) to `/scratch/users/$USER/venvs/njord-pascal`. The script works on one node; set the switches as environment variables:
+```bash
+IMPL=original sbatch --gpus=1 training_scripts/graph_parallel_run.sbatch
+IMPL=parallel RES=0.25 PERIOD=1m AR=1 HIDDEN=128 PARTITION=lon_bands CKPT=0 \
+    sbatch --gpus=4 training_scripts/graph_parallel_run.sbatch
+```
+| Switch | Values (default first) | Meaning |
+|---|---|---|
+| `--gpus` | `4`, any | number of GPUs (sbatch option) |
+| `IMPL` | `parallel`, `original` | graph-parallel or original model (original: 1 GPU) |
+| `MODE` | `train`, `forecast` | training step or inference rollout |
+| `RES` | `1`, `0.25` | dataset resolution in degrees (`GRAPH` overrides the graph) |
+| `PERIOD` | `1w`, e.g. `3d`, `2w`, `6m` | how many forecast start times of the train split to use (`m` = 30 days) |
+| `AR` | `4`, `1` | autoregressive steps |
+| `HIDDEN` | `64`, any | hidden size |
+| `BATCH` | `2`, any | batch size (incomplete last batch is dropped) |
+| `PRELOAD` | `1`, `0` | `1`: whole period loaded onto the GPU before the loop; `0`: stream from disk |
+| `PARTITION` | `rcb`, `lon_bands`, `owners.npz` | partitioning strategy, or own rank arrays saved with `np.savez(path, grid=..., mesh_0=..., mesh_1=...)` (other keys are ignored) |
+| `CKPT` | `1`, `0` | gradient checkpointing |
+| `EPOCHS` | `1`, any | passes over the period |
+
+Further `train_model` arguments can be appended, e.g. `sbatch ... graph_parallel_run.sbatch --processor_layers 4 --lr 1e-4`. Without Slurm, run the same script with `bash`; `GPUS` defaults to all visible GPUs.
+The loop in [`neural_lam/graph_parallel_run.py`](neural_lam/graph_parallel_run.py) has no timing code. Instrument it with your own timers or `torch.profiler`. Communication happens in three places: the halo exchange before each GNN layer, one all-reduce of the loss per step, and `all_reduce_gradients`.
+
+**Use in your own loop.** Run one process per GPU (`torchrun`). Every rank needs the same weights, the same full batch and the same seed:
+```python
+model = graph_parallel.distribute(model, owners)  # owners: rank per node, [grid, mesh 0, ...]
+loss = model.training_step(batch)                 # global batch in, global loss out
+loss.backward()
+graph_parallel.all_reduce_gradients(model)        # sum of the per-rank gradient shares
+forecast = graph_parallel.gather_grid(model, model.unroll_prediction(*inputs)[0])
+```
+Each GPU computes the loss and KL on its own nodes only. They are sums over nodes, so one all-reduce gives the exact global loss. Random noise (latent and observation) is drawn for all nodes, as on one GPU, and each GPU keeps its own rows. The runner copies only the owned grid nodes of each batch to the GPU. Forecasts stay on owned nodes until `gather_grid`. The runner turns off the argument checks of `torch.distributions` for both implementations, because they force a CPU–GPU sync in every step. Parameter names are unchanged, so checkpoints work with the original model. Hierarchical and flat graphs are supported. Not supported yet: `--crps_weight > 0` (a mean over the grid), `--learn_prior 0`, boundary or `--use_atmosphere_g2m` nodes, and the Lightning `Trainer`.
+
+**Check** correctness against the original single-GPU model in about 15 minutes: `sbatch training_scripts/graph_parallel_check.sbatch`, optionally with the switches above (e.g. `AR=1 HIDDEN=128 sbatch --gpus=2 ...`). It first compares loss, every gradient and a forecast in float64 and float32. It then runs the pipeline as original on 1 GPU and as parallel on all GPUs, compares the loss of every step, and ends with `OK` or `FAILED`.
+
 ## Evaluate Models
 Evaluation is also done using `python -m neural_lam.train_model --config_path <config-path>`, but using the `--eval` option.
 Use `--eval val` to evaluate the model on the validation set and `--eval test` to evaluate on test data.
