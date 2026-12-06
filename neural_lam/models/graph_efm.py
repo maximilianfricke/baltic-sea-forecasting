@@ -54,12 +54,15 @@ class GraphEFM(ARProbModel):
         self.kl_beta = args.kl_beta
         self.crps_weight = args.crps_weight
         self.num_latents_plot = args.num_latents_plot
+        self.node_only = getattr(args, "model", "graph_efm") == "graph_transformer"
+        mesh_layer = "graph_transformer" if self.node_only else "interaction"
 
         # Load graph with static features
         graph_dir_path = datastore.root_path / "graphs" / args.graph
         self.hierarchical_graph, graph_ldict = utils.load_graph(
             graph_dir_path=graph_dir_path,
             datastore=datastore,
+            load_edge_features=not self.node_only,
         )
         for name, attr_value in graph_ldict.items():
             # NOTE: It would be good to rescale mesh node position features in
@@ -99,11 +102,8 @@ class GraphEFM(ARProbModel):
             f"hidden_dim_edge={hidden_dim_edge}, hidden_dim={args.hidden_dim}"
         )
 
-        # interior_dim from data + static
-        self.g2m_edges, g2m_dim = self.g2m_features.shape
-        self.m2g_edges, m2g_dim = self.m2g_features.shape
-
-        print(f"g2m_dim.shape: {g2m_dim}, m2g_dim.shape: {m2g_dim}")
+        self.g2m_edges = self.g2m_edge_index.shape[1]
+        self.m2g_edges = self.m2g_edge_index.shape[1]
 
         # Define sub-models
         # Feature embedders for grid
@@ -146,12 +146,15 @@ class GraphEFM(ARProbModel):
             )
 
         # Embedders for mesh
-        self.g2m_embedder = utils.make_mlp(
-            [g2m_dim] + self.edge_mlp_blueprint_end
-        )
-        self.m2g_embedder = utils.make_mlp(
-            [m2g_dim] + self.edge_mlp_blueprint_end
-        )
+        if not self.node_only:
+            g2m_dim = self.g2m_features.shape[1]
+            m2g_dim = self.m2g_features.shape[1]
+            self.g2m_embedder = utils.make_mlp(
+                [g2m_dim] + self.edge_mlp_blueprint_end
+            )
+            self.m2g_embedder = utils.make_mlp(
+                [m2g_dim] + self.edge_mlp_blueprint_end
+            )
 
         if self.hierarchical_graph:
             # Print some useful info
@@ -161,24 +164,21 @@ class GraphEFM(ARProbModel):
             ]
             num_levels = len(self.mesh_static_features)
             for level_index, level_mesh_size in enumerate(level_mesh_sizes):
-                same_level_edges = self.m2m_features[level_index].shape[0]
+                same_level_edges = self.m2m_edge_index[level_index].shape[1]
                 print(
                     f"level {level_index} - {level_mesh_size} nodes, "
                     f"{same_level_edges} same-level edges"
                 )
 
                 if level_index < (num_levels - 1):
-                    up_edges = self.mesh_up_features[level_index].shape[0]
-                    down_edges = self.mesh_down_features[level_index].shape[0]
+                    up_edges = self.mesh_up_edge_index[level_index].shape[1]
+                    down_edges = self.mesh_down_edge_index[level_index].shape[1]
                     print(f"  {level_index}<->{level_index + 1}")
                     print(f" - {up_edges} up edges, {down_edges} down edges")
 
             # Embedders
             # Assume all levels have same static feature dimensionality
             mesh_dim = self.mesh_static_features[0].shape[1]
-            m2m_dim = self.m2m_features[0].shape[1]
-            mesh_up_dim = self.mesh_up_features[0].shape[1]
-            mesh_down_dim = self.mesh_down_features[0].shape[1]
 
             # Separate mesh node embedders for each level
             mesh_embedder_blueprint_0 = [hidden_dim_mesh_nodes] * (
@@ -191,21 +191,25 @@ class GraphEFM(ARProbModel):
                     for _ in range(num_levels - 1)
                 ]
             )
-            self.mesh_up_embedders = nn.ModuleList(
-                [
-                    utils.make_mlp([mesh_up_dim] + self.mlp_blueprint_end)
-                    for _ in range(num_levels - 1)
-                ]
-            )
-            self.mesh_down_embedders = nn.ModuleList(
-                [
-                    utils.make_mlp([mesh_down_dim] + self.mlp_blueprint_end)
-                    for _ in range(num_levels - 1)
-                ]
-            )
+            if not self.node_only:
+                mesh_up_dim = self.mesh_up_features[0].shape[1]
+                mesh_down_dim = self.mesh_down_features[0].shape[1]
+                self.mesh_up_embedders = nn.ModuleList(
+                    [
+                        utils.make_mlp([mesh_up_dim] + self.mlp_blueprint_end)
+                        for _ in range(num_levels - 1)
+                    ]
+                )
+                self.mesh_down_embedders = nn.ModuleList(
+                    [
+                        utils.make_mlp(
+                            [mesh_down_dim] + self.mlp_blueprint_end
+                        )
+                        for _ in range(num_levels - 1)
+                    ]
+                )
 
-            # If not using any processor layers, no need to embed m2m
-            self.embedd_m2m = (
+            self.embedd_m2m = not self.node_only and (
                 max(
                     args.prior_processor_layers,
                     args.encoder_processor_layers,
@@ -214,6 +218,7 @@ class GraphEFM(ARProbModel):
                 > 0
             )
             if self.embedd_m2m:
+                m2m_dim = self.m2m_features[0].shape[1]
                 self.m2m_embedders = torch.nn.ModuleList(
                     [
                         utils.make_mlp([m2m_dim] + self.mlp_blueprint_end)
@@ -227,20 +232,21 @@ class GraphEFM(ARProbModel):
                 "Loaded non-hierarchical graph with structure:\n"
                 f"  mesh nodes: {num_mesh}\n"
                 f"  g2m edges: {self.g2m_edges}, m2g edges: {self.m2g_edges}, "
-                f"m2m edges: {self.m2m_features.shape[0]}"
+                f"m2m edges: {self.m2m_edge_index.shape[1]}"
             )
             mesh_dim = self.mesh_static_features.shape[1]
-            m2m_dim = self.m2m_features.shape[1]
             mesh_embedder_blueprint = [hidden_dim_mesh_nodes] * (
                 args.hidden_layers + 1
             )
             self.mesh_embedder = utils.make_mlp(
                 [mesh_dim] + mesh_embedder_blueprint
             )
-            # m2m edge dim must equal processor hidden_dim
-            self.m2m_embedder = utils.make_mlp(
-                [m2m_dim] + self.mlp_blueprint_end
-            )
+            if not self.node_only:
+                m2m_dim = self.m2m_features.shape[1]
+                # m2m edge dim must equal processor hidden_dim
+                self.m2m_embedder = utils.make_mlp(
+                    [m2m_dim] + self.mlp_blueprint_end
+                )
 
         latent_dim = (
             args.latent_dim if args.latent_dim is not None else args.hidden_dim
@@ -276,6 +282,7 @@ class GraphEFM(ARProbModel):
                     hidden_layers=args.hidden_layers,
                     output_dist=args.prior_dist,
                     num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
+                    mesh_layer=mesh_layer,
                 )
             else:
                 self.prior_model = GraphLatentEncoder(
@@ -290,6 +297,7 @@ class GraphEFM(ARProbModel):
                     hidden_dim_mesh_nodes=hidden_dim_mesh_nodes,
                     hidden_dim_edge=hidden_dim_edge,
                     num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
+                    mesh_layer=mesh_layer,
                 )
         else:
             self.prior_model = ConstantLatentEncoder(
@@ -314,6 +322,7 @@ class GraphEFM(ARProbModel):
                 hidden_layers=args.hidden_layers,
                 output_dist="diagonal",
                 num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
+                mesh_layer=mesh_layer,
             )
             # Decoder
             self.decoder = HiGraphLatentDecoder(
@@ -333,6 +342,7 @@ class GraphEFM(ARProbModel):
                 output_std=bool(args.output_std),
                 num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
                 num_interior_nodes=self.num_interior_nodes,
+                mesh_layer=mesh_layer,
             )
         else:
             self.encoder = GraphLatentEncoder(
@@ -347,6 +357,7 @@ class GraphEFM(ARProbModel):
                 hidden_dim_mesh_nodes=hidden_dim_mesh_nodes,
                 hidden_dim_edge=hidden_dim_edge,
                 num_grid_con_mesh_nodes=self.num_grid_con_mesh_nodes,
+                mesh_layer=mesh_layer,
             )
             self.decoder = GraphLatentDecoder(
                 self.g2m_edge_index,
@@ -362,6 +373,7 @@ class GraphEFM(ARProbModel):
                 hidden_dim_mesh_nodes=hidden_dim_mesh_nodes,
                 hidden_dim_edge=hidden_dim_edge,
                 num_interior_nodes=self.num_interior_nodes,
+                mesh_layer=mesh_layer,
             )
 
     @property
@@ -578,16 +590,7 @@ class GraphEFM(ARProbModel):
             interior_emb, boundary_forcing, atmosphere_forcing
         )
 
-        # Graph embedding
-        graph_emb = {
-            "g2m": self.expand_to_batch(
-                self.g2m_embedder(self.g2m_features), batch_size
-            ),  # (B, M_g2m, d_h)
-            "m2g": self.expand_to_batch(
-                self.m2g_embedder(self.m2g_features), batch_size
-            ),  # (B, M_m2g, d_h)
-        }
-
+        graph_emb = {}
         if self.hierarchical_graph:
             graph_emb["mesh"] = [
                 self.expand_to_batch(emb(node_static_features), batch_size)
@@ -596,7 +599,30 @@ class GraphEFM(ARProbModel):
                     self.mesh_static_features,
                 )
             ]  # each (B, num_mesh_nodes[l], d_h)
+        else:
+            graph_emb["mesh"] = self.expand_to_batch(
+                self.mesh_embedder(self.mesh_static_features), batch_size
+            )  # (B, num_mesh_nodes, d_h)
 
+        if self.node_only:
+            # Shared processors take one edge argument per mesh level.
+            graph_emb.update(g2m=None, m2g=None, m2m=None)
+            if self.hierarchical_graph:
+                levels = len(self.mesh_embedders)
+                graph_emb.update(
+                    m2m=[None] * levels,
+                    mesh_up=[None] * (levels - 1),
+                    mesh_down=[None] * (levels - 1),
+                )
+            return full_grid_emb, interior_emb, graph_emb
+
+        graph_emb["g2m"] = self.expand_to_batch(
+            self.g2m_embedder(self.g2m_features), batch_size
+        )
+        graph_emb["m2g"] = self.expand_to_batch(
+            self.m2g_embedder(self.m2g_features), batch_size
+        )
+        if self.hierarchical_graph:
             if self.embedd_m2m:
                 graph_emb["m2m"] = [
                     self.expand_to_batch(emb(edge_feat), batch_size)
@@ -621,9 +647,6 @@ class GraphEFM(ARProbModel):
                 )
             ]
         else:
-            graph_emb["mesh"] = self.expand_to_batch(
-                self.mesh_embedder(self.mesh_static_features), batch_size
-            )  # (B, num_mesh_nodes, d_h)
             graph_emb["m2m"] = self.expand_to_batch(
                 self.m2m_embedder(self.m2m_features), batch_size
             )  # (B, M_m2m, d_h)

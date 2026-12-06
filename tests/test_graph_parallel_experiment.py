@@ -1,0 +1,187 @@
+"""Experiment selection and main's shared time-window loader."""
+
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+import yaml
+
+from neural_lam.experiment_config import launch_experiments, read_experiment
+from neural_lam.graph_parallel_run import get_loader, get_owners, parse_args
+
+
+RUN_YAML = Path(__file__).resolve().parents[1] / "training_scripts/experiments/base.yaml"
+
+
+@pytest.mark.parametrize("selection", ["single", "all"])
+@pytest.mark.parametrize("module", ["neural_lam.graph_parallel_run", "tests.graph_parallel_check"])
+def test_launches_selected_cases_sequentially(tmp_path, monkeypatch, selection, module):
+    path = tmp_path / "my experiment.yaml"
+    settings = yaml.safe_load(RUN_YAML.read_text())
+    settings["run"]["combinations"] = selection
+    settings["run"]["epochs"] = 2
+    settings["model"]["architecture"] = "graph_transformer"
+    settings["parallel"].update(halo_backend="p2p", partition="lon_bands")
+    path.write_text(yaml.safe_dump(settings))
+    cases = []
+
+    def run_case(command, *, check):
+        assert check
+        assert Path(command[1]).name == "cpu_affinity.py"
+        assert command[2:4] == ["4", module]
+        run, train = parse_args(command[4:])
+        assert run.partition == "lon_bands"
+        assert run.period == "3d"
+        assert train[train.index("--epochs") + 1] == "2"
+        cases.append((run.architecture, run.halo_backend))
+        # An edit while the job runs must not affect subsequent cases.
+        path.write_text("invalidated: true")
+
+    monkeypatch.setattr(subprocess, "run", run_case)
+    launch_experiments(path, "4", module, ["--period", "3d"])
+    if selection == "single":
+        assert cases == [("graph_transformer", "p2p")]
+    else:
+        assert cases == [
+            ("interaction_network", "physicsnemo"), ("interaction_network", "p2p"),
+            ("graph_transformer", "physicsnemo"), ("graph_transformer", "p2p"),
+        ]
+
+
+def test_failure_stops_the_remaining_cases(tmp_path, monkeypatch):
+    path = tmp_path / "run.yaml"
+    path.write_text("run: {combinations: all}")
+    calls = []
+
+    def fail_second(command, *, check):
+        calls.append(command)
+        if len(calls) == 2:
+            raise subprocess.CalledProcessError(17, command)
+
+    monkeypatch.setattr(subprocess, "run", fail_second)
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        launch_experiments(path, "4", "neural_lam.graph_parallel_run", [])
+    assert error.value.returncode == 17
+    assert len(calls) == 2
+
+
+def test_invalid_selection_fails_before_launch(tmp_path):
+    path = tmp_path / "run.yaml"
+    path.write_text("run: {combinations: everything}")
+    with pytest.raises(ValueError, match="run.combinations"):
+        launch_experiments(path, "4", "tests.graph_parallel_check", [])
+
+
+@pytest.mark.parametrize("architecture", ["interaction_network", "graph_transformer"])
+@pytest.mark.parametrize("backend", ["physicsnemo", "p2p"])
+@pytest.mark.parametrize("method", ["rcb", "lon_bands"])
+def test_one_yaml_selects_independent_run_options(tmp_path, architecture, backend, method):
+    settings = yaml.safe_load(RUN_YAML.read_text())
+    data_path = str(tmp_path / "ocean samples" / "january.yaml")
+    settings["data"]["config_path"] = data_path
+    settings["model"].update(
+        architecture=architecture, hidden_dim=128, hidden_dim_grid=64,
+        hidden_dim_mesh_nodes=96, hidden_dim_edge=32, processor_layers=5,
+        encoder_processor_layers=2, prior_processor_layers=3,
+    )
+    settings["parallel"].update(halo_backend=backend, partition=method)
+    settings["run"].update(ar_steps=2, seed=7, epochs=3, grad_checkpointing=False)
+    path = tmp_path / "run.yaml"
+    path.write_text(yaml.safe_dump(settings))
+
+    run, train = parse_args(["--experiment", str(path)])
+    assert (run.architecture, run.halo_backend, run.partition) == (architecture, backend, method)
+    assert "--no-grad_checkpointing" in train
+    expected = {
+        "--config_path": data_path, "--hidden_dim": "128", "--hidden_dim_grid": "64",
+        "--hidden_dim_mesh_nodes": "96", "--hidden_dim_edge": "32", "--processor_layers": "5",
+        "--encoder_processor_layers": "2", "--prior_processor_layers": "3",
+        "--ar_steps_train": "2", "--ar_steps_eval": "2", "--seed": "7", "--epochs": "3",
+    }
+    for flag, value in expected.items():
+        assert train[train.index(flag) + 1] == value
+
+
+def test_base_is_relative_and_only_effective_paths_are_expanded(tmp_path, monkeypatch):
+    monkeypatch.delenv("MISSING_BASE_PATH", raising=False)
+    (tmp_path / "base.yaml").write_text(
+        'data: {config_path: "${MISSING_BASE_PATH}/unused.yaml"}\n'
+        'run: {ar_steps: 4, grad_checkpointing: true}\n'
+    )
+    preset = tmp_path / "child.yaml"
+    preset.write_text(
+        "base: base.yaml\ndata: {config_path: local.yaml}\n"
+        "run: {grad_checkpointing: false}\n"
+    )
+    _, args = parse_args(["--experiment", str(preset)])
+    assert args == ["--config_path", "local.yaml", "--ar_steps_train", "4",
+                    "--ar_steps_eval", "4", "--no-grad_checkpointing"]
+    (tmp_path / "base.yaml").write_text("base: child.yaml\n")
+    with pytest.raises(ValueError, match="Circular experiment base"):
+        read_experiment(preset)
+
+
+def test_yaml_expands_personal_input_and_cli_overrides(tmp_path, monkeypatch):
+    path = tmp_path / "experiment.yaml"
+    path.write_text(
+        'data: {config_path: "${NJORD_DATA_ROOT}/global_ocean_1.yaml", '
+        'loading: global_then_slice, preload: true}\n'
+        'model: {architecture: graph_transformer, hidden_dim: 8}\n'
+        'parallel: {halo_backend: p2p, partition: {method: lon_bands}}\n'
+        'run: {ar_steps: 4, grad_checkpointing: true}\n'
+    )
+    monkeypatch.setenv("NJORD_DATA_ROOT", str(tmp_path))
+    run, train = parse_args([
+        "--experiment", str(path), "--halo-backend", "physicsnemo", "--no-preload"
+    ])
+    assert (run.architecture, run.halo_backend, run.partition, run.preload) == (
+        "graph_transformer", "physicsnemo", "lon_bands", False
+    )
+    assert train == [
+        "--config_path", str(tmp_path / "global_ocean_1.yaml"),
+        "--hidden_dim", "8", "--ar_steps_train", "4", "--ar_steps_eval", "4",
+        "--grad_checkpointing",
+    ]
+    monkeypatch.delenv("NJORD_DATA_ROOT")
+    with pytest.raises(SystemExit):
+        parse_args(["--experiment", str(path)])
+
+
+def test_owner_file_selected_from_yaml(tmp_path):
+    path = tmp_path / "owners.npz"
+    np.savez(path, grid=[0, 1, 1], mesh_0=[1, 0], K=2)
+    config = tmp_path / "experiment.yaml"
+    config.write_text(f"parallel: {{partition: {{method: owners_file, path: {path}}}}}")
+    run, _ = parse_args(["--experiment", str(config)])
+    assert [a.tolist() for a in get_owners(run.partition, None, 2)] == [[0, 1, 1], [1, 0]]
+    with pytest.raises(ValueError, match="GPU count"):
+        get_owners(run.partition, None, 4)
+
+
+def test_default_run_uses_main_model_and_finite_ordered_window():
+    run, _ = parse_args([])
+    assert (run.architecture, run.halo_backend, run.partition) == (
+        "interaction_network", "physicsnemo", "rcb"
+    )
+
+    class Dataset(torch.utils.data.Dataset):
+        datastore = SimpleNamespace(step_length=24)
+
+        def __getitem__(self, index):
+            return index
+
+        def __len__(self):
+            return 20
+
+    data = SimpleNamespace(
+        train_dataset=Dataset(), setup=lambda stage: None,
+        multiprocessing_context=None,
+    )
+    loader = get_loader(data, SimpleNamespace(batch_size=2, num_workers=0), "1w")
+    assert [b.tolist() for b in loader] == [[0, 1], [2, 3], [4, 5]]
+    data.multiprocessing_context = "spawn"
+    loader = get_loader(data, SimpleNamespace(batch_size=2, num_workers=2), "1w")
+    assert loader.multiprocessing_context.get_start_method() == "spawn"

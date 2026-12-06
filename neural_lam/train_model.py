@@ -2,7 +2,7 @@
 import json
 import random
 import time
-from argparse import ArgumentParser
+from argparse import ArgumentParser, BooleanOptionalAction
 
 # Third-party
 # for logging the model:
@@ -21,6 +21,7 @@ MODELS = {
     "graphcast": GraphCast,
     "graph_fm": GraphFM,
     "graph_efm": GraphEFM,
+    "graph_transformer": GraphEFM,
     "graph_crps": GraphCRPS,
     "graph_det": GraphDET,
     "EDM": EDM,
@@ -388,7 +389,8 @@ def main(input_args=None):
     )
     parser.add_argument(
         "--grad_checkpointing",
-        action="store_true",
+        action=BooleanOptionalAction,
+        default=False,
         help="Whether to perform gradient checkpointing at each unroll step "
         "(default: False)",
     )

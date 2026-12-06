@@ -1,8 +1,8 @@
 """
-Graph-parallel GraphEFM (Njord) using PhysicsNeMo's DistributedGraph.
+Graph-parallel GraphEFM (Njord) with selectable PhysicsNeMo or P2P halo exchange.
 
 Every rank owns a subset of the grid nodes and of each mesh level, plus all
-edges into its nodes. Before each GNN layer, PhysicsNeMo fetches the remote
+edges into its nodes. Before each GNN layer, the selected transport fetches the remote
 sender ("halo") features. All MLPs, the loss and the KL act on owned nodes
 and edges only; the per-rank losses are summed with one all-reduce. Random
 noise is drawn for all nodes, as on one GPU, and each rank keeps its rows. See
@@ -10,23 +10,17 @@ the README section "Graph-parallel training and inference (PhysicsNeMo)".
 """
 
 # Standard library
-import contextlib
-import io
+from functools import partial
 
 # Third-party
 import torch
 import torch.distributed as dist
-from physicsnemo.distributed.utils import all_gather_v_wrapper
-from physicsnemo.nn.module.gnn_layers.distributed_graph import (
-    DistributedGraph,
-    edge_index_to_csc,
-    partition_graph_with_id_mapping,
-)
 
 # Local
 from . import utils
-from .interaction_net import FlexibleNet, InteractionNet
+from .interaction_net import InteractionNet
 from .models.constant_latent_encoder import ConstantLatentEncoder
+from .parallel_backends import relation_builder
 
 
 class _Gather(torch.autograd.Function):
@@ -39,8 +33,20 @@ class _Gather(torch.autograd.Function):
     @staticmethod
     def forward(ctx, x, nodes):
         ctx.nodes = nodes
-        gathered = all_gather_v_wrapper(
-            x.contiguous(), nodes.sizes, dim=x.dim() - 2, group=nodes.group
+        # Gloo needs equal receive shapes. NCCL can gather unequal splits.
+        if len(nodes.sizes) == 1:
+            return x
+        local = x.contiguous()
+        sizes = nodes.sizes
+        if dist.get_backend(nodes.group) == "gloo":
+            padded = local.new_zeros((*x.shape[:-2], max(sizes), x.shape[-1]))
+            padded[..., :x.size(-2), :] = local
+            local = padded
+            sizes = [max(sizes)] * len(sizes)
+        pieces = [x.new_empty((*x.shape[:-2], n, x.shape[-1])) for n in sizes]
+        dist.all_gather(pieces, local, group=nodes.group)
+        gathered = torch.cat(
+            [p[..., :n, :] for p, n in zip(pieces, nodes.sizes)], dim=-2
         )
         return gathered.index_select(-2, nodes.order)
 
@@ -53,11 +59,21 @@ class _Nodes:
     """Ownership of one node set (grid or one mesh level)."""
 
     def __init__(self, owner, group, device):
-        self.owner, self.group = torch.as_tensor(owner).long().cpu(), group
+        owner = torch.as_tensor(owner)
+        if owner.ndim != 1 or owner.dtype not in (
+            torch.uint8, torch.int8, torch.int16, torch.int32, torch.int64,
+            torch.uint16, torch.uint32, torch.uint64,
+        ):
+            raise ValueError("Node owners must be a one-dimensional integer array")
+        self.owner, self.group = owner.long().cpu(), group
         self.n = len(self.owner)
         rank, size = dist.get_rank(group), dist.get_world_size(group)
+        if not self.n or int(self.owner.min()) < 0 or int(self.owner.max()) >= size:
+            raise ValueError("Owner rank is outside the process group")
         self.own = torch.nonzero(self.owner == rank).view(-1).to(device)
         self.sizes = torch.bincount(self.owner, minlength=size).tolist()
+        if 0 in self.sizes:
+            raise ValueError("Each rank needs at least one node of every level")
         # Gathered rows are ordered by rank, then by global id
         self.order = torch.argsort(torch.argsort(self.owner, stable=True)).to(
             device
@@ -104,17 +120,29 @@ def _set_level(model, name, level, value):
         setattr(model, name, value)
 
 
-def _halo_hook(graph):
-    def hook(_, args):
-        send = graph.get_src_node_features_in_local_graph(
-            args[0].movedim(-2, 0)
-        ).movedim(0, -2)
-        return (send, *args[1:])
-
-    return hook
+def _halo_hook(exchange, layer, args):
+    return (exchange(args[0]), *args[1:])
 
 
-def distribute(model, owners, group=None):
+def _graph_layers(model):
+    """Identify relations by their role, including equal-looking edge lists."""
+    for part in (model.encoder, model.prior_model, model.decoder):
+        yield part.g2m_gnn, ("g2m", 0)
+        if hasattr(part, "m2g_gnn"):
+            yield part.m2g_gnn, ("m2g", 0)
+        for direction in ("up", "down"):
+            for i, layer in enumerate(getattr(part, f"mesh_{direction}_gnns", ())):
+                yield layer, (f"mesh_{direction}", i)
+        for name in ("intra_level_gnns", "intra_up_gnns", "intra_down_gnns"):
+            for i, sequence in enumerate(getattr(part, name, ())):
+                for layer in sequence.children():
+                    yield layer, ("m2m", i)
+        if hasattr(part, "processor"):
+            for layer in part.processor.children():
+                yield layer, ("m2m", 0)
+
+
+def distribute(model, owners, group=None, *, halo_backend="physicsnemo"):
     """
     Turn a GraphEFM model into its graph-parallel version, in place.
 
@@ -129,7 +157,6 @@ def distribute(model, owners, group=None):
     Parameter names are unchanged, so checkpoints stay compatible.
     """
     group = group or dist.group.WORLD
-    rank, size = dist.get_rank(group), dist.get_world_size(group)
     if torch.cuda.is_available():
         device = torch.device("cuda", torch.cuda.current_device())
     else:
@@ -141,81 +168,43 @@ def distribute(model, owners, group=None):
     if model.crps_weight > 0:  # mean over the grid, not a sum
         raise NotImplementedError("Use --crps_weight 0")
 
-    grid, *mesh = [_Nodes(owner, group, device) for owner in owners]
-    assert grid.n == model.grid_static_features.shape[0]
-    assert [m.n for m in mesh] == [
-        x.shape[0] for x in _levels(model.mesh_static_features)
-    ], "owners must be [grid, mesh level 0, mesh level 1, ...]"
-
-    # (edge_index, senders, receivers, edge feature buffer, level)
-    relations = [
-        (model.g2m_edge_index, grid, mesh[0], "g2m_features", 0),
-        (model.m2g_edge_index, mesh[0], grid, "m2g_features", 0),
+    build_relation = relation_builder(halo_backend)
+    expected = [len(model.grid_static_features)] + [
+        len(x) for x in _levels(model.mesh_static_features)
     ]
-    for name, src, dst in (
-        ("m2m", 0, 0),
-        ("mesh_up", 0, 1),
-        ("mesh_down", 1, 0),
-    ):
-        for level, edge_index in enumerate(
-            _levels(getattr(model, f"{name}_edge_index"))
-        ):
-            relations.append(
-                (
-                    edge_index,
-                    mesh[level + src],
-                    mesh[level + dst],
-                    f"{name}_features",
-                    level,
-                )
-            )
+    if [len(owner) for owner in owners] != expected:
+        raise ValueError(f"Expected node owner arrays of lengths {expected}")
+    grid, *mesh = [_Nodes(owner, group, device) for owner in owners]
 
-    graphs = []
-    for edge_index, src, dst, feature_name, level in relations:
-        edge_index = edge_index.cpu()
-        offsets, indices, perm = edge_index_to_csc(edge_index, dst.n)
-        partition = partition_graph_with_id_mapping(
-            offsets, indices, src.owner, dst.owner, size, rank, device
-        )
-        with contextlib.redirect_stdout(io.StringIO()):
-            graph = DistributedGraph(
-                offsets,
-                indices,
-                size,
-                graph_partition=partition,
-                process_group=group,
-            )
-        graphs.append((edge_index, graph))
-        # Edge features in the local (receiver-sorted) edge order
-        local_edges = perm[partition.map_partitioned_edge_ids_to_global.cpu()]
-        features = _levels(getattr(model, feature_name))[level]
-        _set_level(
-            model,
-            feature_name,
-            level,
-            features[local_edges.to(features.device)],
-        )
+    relations = {("g2m", 0): (grid, mesh[0]), ("m2g", 0): (mesh[0], grid)}
+    for i, level in enumerate(mesh):
+        relations["m2m", i] = (level, level)
+        if i + 1 < len(mesh):
+            relations["mesh_up", i] = (level, mesh[i + 1])
+            relations["mesh_down", i] = (mesh[i + 1], level)
 
-    # Each GNN layer: local edges, owned receivers, halo exchange of senders
-    for layer in model.modules():
-        if not isinstance(layer, (InteractionNet, FlexibleNet)):
-            continue
-        shift = 0 if isinstance(layer, FlexibleNet) else int(layer.num_rec)
-        edge_index = layer.edge_index.cpu() - torch.tensor([[shift], [0]])
-        graph = next(g for e, g in graphs if torch.equal(e, edge_index))
-        partition = graph.graph_partition
-        num_rec = partition.num_local_dst_nodes
-        # Local graph in pyg format, as DistributedGraph.local_graph
-        local = torch.stack(
-            (
-                partition.local_indices.long(),
-                torch.repeat_interleave(partition.local_offsets.diff()),
-            )
-        ).to(device)
-        if shift:  # InteractionNet indexes nodes as [receivers, senders]
-            local = torch.stack((local[0] + num_rec, local[1]))
-        layer.num_rec, layer.edge_index = num_rec, local
-        layer.register_forward_pre_hook(_halo_hook(graph))
+    local = {}
+    for (name, i), (src, dst) in relations.items():
+        edges = _levels(getattr(model, f"{name}_edge_index"))[i].cpu()
+        relation = build_relation(edges, src.owner, dst.owner, group, device)
+        local[name, i] = relation
+        feature_name = f"{name}_features"
+        if hasattr(model, feature_name):
+            features = _levels(getattr(model, feature_name))[i]
+            ids = relation.edge_ids.to(features.device)
+            _set_level(model, feature_name, i, features.index_select(0, ids))
+
+    for layer, key in _graph_layers(model):
+        relation = local[key]
+        num_rec = len(relations[key][1].own)
+        edges = relation.edge_index
+        # InteractionNet concatenates receivers and senders internally.
+        if isinstance(layer, InteractionNet):
+            edges = torch.stack((edges[0] + num_rec, edges[1]))
+        layer.edge_index = edges
+        if hasattr(layer, "num_rec"):
+            layer.num_rec = num_rec
+        layer.register_forward_pre_hook(partial(_halo_hook, relation.exchange))
 
     # Grid-sized buffers and counts: owned nodes only
     for name in ("grid_static_features", "loss_mask", "interior_mask_bool"):

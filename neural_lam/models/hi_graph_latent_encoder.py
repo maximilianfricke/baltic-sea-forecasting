@@ -3,8 +3,8 @@ from torch import nn
 
 # First-party
 from neural_lam import utils
-from neural_lam.interaction_net import FlexibleNet, PropagationNet
 from neural_lam.models.base_latent_encoder import BaseLatentEncoder
+from neural_lam.models.graph_layers import get_graph_layers
 
 
 class HiGraphLatentEncoder(BaseLatentEncoder):
@@ -28,6 +28,7 @@ class HiGraphLatentEncoder(BaseLatentEncoder):
         hidden_layers=1,
         output_dist="isotropic",
         num_grid_con_mesh_nodes=None,
+        mesh_layer="interaction",
     ):
         super().__init__(
             latent_dim,
@@ -39,7 +40,8 @@ class HiGraphLatentEncoder(BaseLatentEncoder):
             f"hidden_dim_grid: {hidden_dim_grid}"
         )
         # GNN from grid to mesh
-        self.g2m_gnn = FlexibleNet(
+        layers = get_graph_layers(mesh_layer)
+        self.g2m_gnn = layers.grid_mesh(
             edge_index=g2m_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_mesh_nodes,
@@ -53,11 +55,8 @@ class HiGraphLatentEncoder(BaseLatentEncoder):
         # GNNs going up through mesh levels
         self.mesh_up_gnns = nn.ModuleList(
             [
-                PropagationNet(
-                    edge_index,
-                    hidden_dim,
-                    hidden_layers=hidden_layers,
-                    update_edges=False,
+                layers.hierarchy(
+                    edge_index, hidden_dim, hidden_layers, propagation=True,
                 )
                 for edge_index in mesh_up_edge_index
             ]
@@ -67,8 +66,11 @@ class HiGraphLatentEncoder(BaseLatentEncoder):
         # Identity mappings if intra_level_layers = 0
         self.intra_level_gnns = nn.ModuleList(
             [
-                utils.make_gnn_seq(
-                    edge_index, intra_level_layers, hidden_layers, hidden_dim
+                layers.mesh_sequence(
+                    edge_index,
+                    intra_level_layers,
+                    hidden_layers,
+                    hidden_dim,
                 )
                 for edge_index in m2m_edge_index
             ]

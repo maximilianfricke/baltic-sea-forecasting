@@ -82,7 +82,7 @@ def load_viewer_graph(config_path: str, graph_name: str) -> ViewerGraph:
 
     # load_graph makes all edge indices layer-local
     hierarchical, graph = utils.load_graph(
-        graph_dir_path=graph_dir_path, datastore=datastore
+        graph_dir_path=graph_dir_path, datastore=datastore, load_edge_features=False
     )
 
     # Global graphs are built on the interior (ocean) grid nodes only

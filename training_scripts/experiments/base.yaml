@@ -1,0 +1,33 @@
+# Paths are relative to the repository root or absolute.
+data:
+  config_path: "data/global_ocean_1.yaml"
+  graph: global_hierarchical_graph
+  loading: global_then_slice
+  preload: true
+  num_workers: 2
+
+model:
+  architecture: interaction_network  # interaction_network or graph_transformer
+  hidden_dim: 64
+  # Optional dimension overrides use the same names as neural_lam.train_model.
+  # hidden_dim_grid: 64
+  # hidden_dim_mesh_nodes: 64
+  # hidden_dim_edge: 64
+  processor_layers: 3                # decoder
+  encoder_processor_layers: 1
+  prior_processor_layers: 1
+
+parallel:
+  halo_backend: physicsnemo          # physicsnemo or p2p
+  partition: rcb                     # rcb or lon_bands
+
+run:
+  combinations: single               # single uses the selected pair, all runs all four pairs
+  impl: auto
+  mode: train
+  period: 1w
+  batch_size: 2
+  ar_steps: 4                        # forecast steps per rollout, for training and evaluation
+  epochs: 1
+  seed: 42
+  grad_checkpointing: true

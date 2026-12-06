@@ -19,6 +19,8 @@ import torch.distributed as dist
 
 # Local
 from . import graph_parallel, train_model
+from .cpu_affinity import SharedCPUs
+from .experiment_config import ARCHITECTURES, HALO_BACKENDS, experiment_arguments
 from .graph_viewer.graph import load_viewer_graph
 from .graph_viewer.partition import STRATEGIES, partition_layers
 
@@ -26,9 +28,31 @@ DAYS = {"d": 1, "w": 7, "m": 30}
 
 
 def parse_args(argv):
-    parser = argparse.ArgumentParser(description=__doc__)
+    config_parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    config_parser.add_argument("--experiment", metavar="YAML")
+    source, argv = config_parser.parse_known_args(argv)
+    parser = argparse.ArgumentParser(
+        description=__doc__, parents=[config_parser], allow_abbrev=False
+    )
+    parser.set_defaults(experiment=source.experiment)
+    if source.experiment:
+        try:
+            argv = experiment_arguments(source.experiment) + argv
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     parser.add_argument(
-        "--impl", choices=["original", "parallel"], default="parallel"
+        "--architecture", choices=ARCHITECTURES,
+        default="interaction_network",
+    )
+    parser.add_argument(
+        "--halo-backend", choices=HALO_BACKENDS, default="physicsnemo"
+    )
+    parser.add_argument(
+        "--shared-cpus", metavar="IDS",
+        help="Comma-separated CPU IDs captured by the Slurm step launcher",
+    )
+    parser.add_argument(
+        "--impl", choices=["original", "parallel", "auto"], default="parallel"
     )
     parser.add_argument(
         "--mode", choices=["train", "forecast"], default="train"
@@ -40,7 +64,8 @@ def parse_args(argv):
     )
     parser.add_argument(
         "--preload",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="Load all batches of the period onto the device before the loop",
     )
     parser.add_argument(
@@ -56,7 +81,7 @@ class _Built(BaseException):
     pass
 
 
-def build(argv):
+def build(argv, architecture="interaction_network"):
     """Model, datamodule and args, constructed exactly as train_model does."""
     built = {}
 
@@ -67,10 +92,11 @@ def build(argv):
         built["args"] = kwargs["args"]
         raise _Built
 
-    model_class = train_model.MODELS["graph_efm"]
+    model_key = ARCHITECTURES[architecture]
+    model_class = train_model.MODELS[model_key]
     with (
         mock.patch.dict(
-            train_model.MODELS, graph_efm=capture(model_class, "model")
+            train_model.MODELS, {model_key: capture(model_class, "model")}
         ),
         mock.patch.object(
             train_model,
@@ -80,7 +106,7 @@ def build(argv):
         mock.patch.object(train_model.utils, "setup_training_logger", stop),
     ):
         try:
-            train_model.main(argv + ["--model", "graph_efm"])
+            train_model.main(argv + ["--model", model_key])
         except _Built:
             pass
     if "model" not in built:
@@ -92,9 +118,11 @@ def build(argv):
 def get_owners(partition, args, size):
     """Rank of every node: [grid, mesh level 0, mesh level 1, ...]."""
     if partition.endswith(".npz"):
-        f = np.load(partition)
-        levels = sum(key.startswith("mesh_") for key in f)
-        return [f["grid"]] + [f[f"mesh_{i}"] for i in range(levels)]
+        with np.load(partition, allow_pickle=False) as owners:
+            if "K" in owners and int(owners["K"]) != size:
+                raise ValueError("GPU count differs from the owner file")
+            levels = sum(key.startswith("mesh_") for key in owners)
+            return [owners["grid"]] + [owners[f"mesh_{i}"] for i in range(levels)]
     layers = load_viewer_graph(args.config_path, args.graph).layers
     return partition_layers([layer.xyz for layer in layers], partition, size)
 
@@ -109,6 +137,9 @@ def get_loader(data, args, period):
         torch.utils.data.Subset(dataset, range(samples)),
         batch_size=args.batch_size,
         num_workers=args.num_workers,
+        multiprocessing_context=(
+            data.multiprocessing_context if args.num_workers else None
+        ),
         drop_last=True,  # equal batch size in every step
     )
     if len(loader) == 0:
@@ -118,6 +149,9 @@ def get_loader(data, args, period):
 
 def main(argv=None):
     run, train_argv = parse_args(sys.argv[1:] if argv is None else argv)
+    pool = SharedCPUs.from_argument(run.shared_cpus)
+    if pool:
+        pool.restore("before_distributed_init", int(os.environ["RANK"]))
     device = torch.device("cpu")
     if torch.cuda.is_available():
         device = torch.device("cuda", int(os.environ.get("LOCAL_RANK", 0)))
@@ -126,15 +160,20 @@ def main(argv=None):
     else:
         dist.init_process_group("gloo")
     rank, size = dist.get_rank(), dist.get_world_size()
+    if pool:
+        dist.barrier()
+        pool.restore("after_first_collective", rank)
+    if run.impl == "auto":
+        run.impl = "original" if size == 1 else "parallel"
     if run.impl == "original" and size > 1:
         raise ValueError("The original implementation runs on one GPU")
 
     # Argument checks of torch.distributions sync CPU and GPU in every step
     torch.distributions.Distribution.set_default_validate_args(False)
-    model, data, args = build(train_argv)
+    model, data, args = build(train_argv, run.architecture)
     if run.impl == "parallel":
         model = graph_parallel.distribute(
-            model, get_owners(run.partition, args, size)
+            model, get_owners(run.partition, args, size), halo_backend=run.halo_backend
         )
     model = model.to(device).train(run.mode == "train")
     optim = model.configure_optimizers()
@@ -149,6 +188,15 @@ def main(argv=None):
     loader = get_loader(data, args, run.period)
     batches = [to_device(b) for b in loader] if run.preload else loader
 
+    if pool:
+        pool.restore("before_loop", rank)
+    if rank == 0:
+        backend = run.halo_backend if run.impl == "parallel" else "none"
+        print(
+            f"architecture={run.architecture} halo_backend={backend} "
+            f"partition={run.partition} ranks={size} config={args.config_path}",
+            flush=True,
+        )
     for epoch in range(args.epochs):
         for step, batch in enumerate(batches):
             batch = to_device(batch)

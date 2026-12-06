@@ -8,9 +8,6 @@ import yaml
 
 # First-party
 from neural_lam.datastore import DATASTORES, init_datastore
-from neural_lam.datastore.npyfilesmeps import (
-    compute_standardization_stats as compute_standardization_stats_meps,
-)
 
 # Local
 from .dummy_datastore import DummyDatastore
@@ -72,7 +69,9 @@ def download_meps_example_reduced_dataset():
         dataset_path / "static" / fn for fn in expected_parameter_files
     ]
     if any(not p.exists() for p in expected_parameter_filepaths):
-        compute_standardization_stats_meps.main(
+        from neural_lam.datastore.npyfilesmeps import compute_standardization_stats
+
+        compute_standardization_stats.main(
             datastore_config_path=config_path,
             batch_size=8,
             step_length=3,
@@ -90,7 +89,6 @@ DATASTORES_EXAMPLES = dict(
         / "danra_100m_winds"
         / "danra.datastore.yaml"
     ),
-    npyfilesmeps=download_meps_example_reduced_dataset(),
     dummydata=None,
 )
 
@@ -98,6 +96,9 @@ DATASTORES[DummyDatastore.SHORT_NAME] = DummyDatastore
 
 
 def init_datastore_example(datastore_kind):
+    # Load the optional MEPS fixture only for tests that actually request it.
+    if datastore_kind == "npyfilesmeps" and datastore_kind not in DATASTORES_EXAMPLES:
+        DATASTORES_EXAMPLES[datastore_kind] = download_meps_example_reduced_dataset()
     datastore = init_datastore(
         datastore_kind=datastore_kind,
         config_path=DATASTORES_EXAMPLES[datastore_kind],

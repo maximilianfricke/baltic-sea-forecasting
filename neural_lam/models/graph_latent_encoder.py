@@ -3,8 +3,8 @@ from torch import nn
 
 # First-party
 from neural_lam import utils
-from neural_lam.interaction_net import FlexibleNet
 from neural_lam.models.base_latent_encoder import BaseLatentEncoder
+from neural_lam.models.graph_layers import get_graph_layers
 
 
 class GraphLatentEncoder(BaseLatentEncoder):
@@ -26,6 +26,7 @@ class GraphLatentEncoder(BaseLatentEncoder):
         hidden_dim_mesh_nodes=None,
         hidden_dim_edge=None,
         num_grid_con_mesh_nodes=None,
+        mesh_layer="interaction",
     ):
         super().__init__(
             latent_dim,
@@ -47,7 +48,8 @@ class GraphLatentEncoder(BaseLatentEncoder):
             num_grid_con_mesh_nodes = int(g2m_edge_index[1].max().item() + 1)
 
         # GNN from grid to mesh
-        self.g2m_gnn = FlexibleNet(
+        layers = get_graph_layers(mesh_layer)
+        self.g2m_gnn = layers.grid_mesh(
             edge_index=g2m_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_mesh_nodes,
@@ -64,7 +66,7 @@ class GraphLatentEncoder(BaseLatentEncoder):
         )
 
         # Processor layers on mesh
-        self.processor = utils.make_gnn_seq(
+        self.processor = layers.mesh_sequence(
             m2m_edge_index,
             processor_layers,
             hidden_layers,

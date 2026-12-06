@@ -2,13 +2,8 @@
 from torch import nn
 
 # First-party
-from neural_lam import utils
-from neural_lam.interaction_net import (
-    FlexibleNet,
-    InteractionNet,
-    PropagationNet,
-)
 from neural_lam.models.base_graph_latent_decoder import BaseGraphLatentDecoder
+from neural_lam.models.graph_layers import get_graph_layers
 
 
 class HiGraphLatentDecoder(BaseGraphLatentDecoder):
@@ -35,6 +30,7 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
         output_std=True,
         num_grid_con_mesh_nodes=None,
         num_interior_nodes=None,
+        mesh_layer="interaction",
     ):
         super().__init__(
             hidden_dim,
@@ -46,7 +42,8 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
         )
 
         # GNN from grid to mesh
-        self.g2m_gnn = FlexibleNet(
+        layers = get_graph_layers(mesh_layer)
+        self.g2m_gnn = layers.grid_mesh(
             edge_index=g2m_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_mesh_nodes,
@@ -57,7 +54,7 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
             aggr="mean",
         )
         # GNN from mesh to grid
-        self.m2g_gnn = FlexibleNet(
+        self.m2g_gnn = layers.grid_mesh(
             edge_index=m2g_edge_index,
             send_node_dim=hidden_dim_grid,
             rec_node_dim=hidden_dim_grid,
@@ -71,12 +68,8 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
         # GNNs going up through mesh levels
         self.mesh_up_gnns = nn.ModuleList(
             [
-                # Note: We keep these as InteractionNets
-                InteractionNet(
-                    edge_index,
-                    hidden_dim,
-                    hidden_layers=hidden_layers,
-                    update_edges=False,
+                layers.hierarchy(
+                    edge_index, hidden_dim, hidden_layers, propagation=False,
                 )
                 for edge_index in mesh_up_edge_index
             ]
@@ -84,11 +77,8 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
         # GNNs going down through mesh levels
         self.mesh_down_gnns = nn.ModuleList(
             [
-                PropagationNet(
-                    edge_index,
-                    hidden_dim,
-                    hidden_layers=hidden_layers,
-                    update_edges=False,
+                layers.hierarchy(
+                    edge_index, hidden_dim, hidden_layers, propagation=True,
                 )
                 for edge_index in mesh_down_edge_index
             ]
@@ -97,16 +87,22 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
         # Identity mappings if intra_level_layers = 0
         self.intra_up_gnns = nn.ModuleList(
             [
-                utils.make_gnn_seq(
-                    edge_index, intra_level_layers, hidden_layers, hidden_dim
+                layers.mesh_sequence(
+                    edge_index,
+                    intra_level_layers,
+                    hidden_layers,
+                    hidden_dim,
                 )
                 for edge_index in m2m_edge_index
             ]
         )
         self.intra_down_gnns = nn.ModuleList(
             [
-                utils.make_gnn_seq(
-                    edge_index, intra_level_layers, hidden_layers, hidden_dim
+                layers.mesh_sequence(
+                    edge_index,
+                    intra_level_layers,
+                    hidden_layers,
+                    hidden_dim,
                 )
                 for edge_index in list(m2m_edge_index)[:-1]
                 # Not needed for level L

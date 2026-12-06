@@ -1,0 +1,139 @@
+# Running Njord graph experiments
+
+One run YAML selects the dataset, model architecture, halo exchange backend and graph partition.
+The same Slurm script can train one selected combination, run all four in sequence, or check
+each selection against its unpartitioned reference model.
+
+## Configure your first run
+
+Run the commands in this guide from the repository root. On the ETH cluster, create the
+Python environment once with `bash setup_env.sh`. The batch script uses `.venv/bin/python`
+when present and executable, otherwise it uses `/scratch/users/$USER/venvs/njord-pascal/bin/python`.
+The environment includes PyTorch Geometric for graph attention and NVIDIA PhysicsNeMo for
+its distributed backend. [Environment setup](../setup_env.sh)
+
+Edit [training_scripts/experiments/base.yaml](../training_scripts/experiments/base.yaml).
+Set `data.config_path` to your prepared Neural-LAM **data YAML**. An absolute path or a path
+relative to the repository root works. Set `data.graph` to the graph directory name under
+`graphs/` in that datastore. For example, these settings select one Transformer run with P2P:
+
+```yaml
+data:
+  config_path: /path/to/your/global_ocean_1.yaml
+  graph: global_hierarchical_graph
+model:
+  architecture: graph_transformer
+parallel:
+  halo_backend: p2p
+  partition: rcb
+run:
+  combinations: single
+```
+
+This is an excerpt from the run YAML. The other settings in that file apply to every selected case.
+
+| Setting | What it controls |
+| --- | --- |
+| `model.architecture` | `interaction_network` computes edge messages and aggregates them at receivers. `graph_transformer` applies PyG attention to adjacent nodes using the same edge lists. |
+| `parallel.halo_backend` | `physicsnemo` uses NVIDIA's distributed graph, and `p2p` uses PyTorch send/receive operations. Both provide the remote sender features needed by the local graph layers. |
+| `parallel.partition` | `rcb` recursively bisects the graph coordinates. `lon_bands` divides them into longitude bands. The resulting owner of each node is used by either backend. |
+| `model.hidden_dim` and processor layers | Set the common width with `hidden_dim`. The YAML lists optional grid, mesh-node and edge width overrides. Set decoder depth with `processor_layers`, encoder depth with `encoder_processor_layers` and prior depth with `prior_processor_layers`. |
+| Data and rollout | `run.period` selects forecast start times from the training split. `run.batch_size` and `data.num_workers` control batching and loading. `data.preload: true` places the selected batches on the devices before the loop. `run.ar_steps` sets the rollout length. |
+| Training | `run.mode` selects `train` or `forecast`. The YAML also sets `run.epochs`, `run.seed` and `run.grad_checkpointing`. |
+
+## Submit one case or all four
+
+Set `run.combinations: single` to use the architecture and backend in the YAML.
+Set `run.combinations: all` to execute the following cases in one allocation:
+
+| Order | Architecture | Halo backend |
+| --- | --- | --- |
+| 1 | Interaction Network | PhysicsNeMo |
+| 2 | Interaction Network | P2P |
+| 3 | Graph Transformer | PhysicsNeMo |
+| 4 | Graph Transformer | P2P |
+
+Submit either selection with the same command:
+
+```bash
+sbatch training_scripts/run_experiment.sbatch
+```
+
+Slurm returns one job ID. At job startup the launcher reads the YAML once. Each case gets fresh
+GPU processes, the same data and training settings, and the same allocation. The next case
+starts when its predecessor succeeds. A failure stops the series and returns a failed job.
+The output is in `njord-<job-id>.out` in the submit directory. Look for `Run 1/4` through
+`Run 4/4` to locate the cases.
+
+The batch defaults are one node, two GPUs, four CPUs and 30 minutes for the entire job.
+With `run.impl: auto`, training uses one unpartitioned model on one GPU and graph parallelism
+on multiple GPUs. Use at least two GPUs to exercise the halo backends. All ranks share the
+CPUs granted to the Slurm step. Each rank restores that CPU mask after the first collective
+and before training or checking. The `CPU_MASK` lines record the actual CPU IDs.
+[Slurm resource settings](../training_scripts/run_experiment.sbatch)
+
+## Check distributed correctness
+
+Use the same YAML and append `--check`. To check all four combinations, select `all` first:
+
+```bash
+sbatch training_scripts/run_experiment.sbatch --check
+```
+
+For each selected case the check takes a batch from the configured training data and compares
+loss, forecast and parameter gradients with the unpartitioned version of the **same architecture**.
+It reports relative errors and `OK` or `FAILED` for FP64 and FP32. For a personal copy of the YAML,
+pass its path as the first script argument, for example
+`sbatch training_scripts/run_experiment.sbatch my-run.yaml --check`.
+
+## Where the components live
+
+| Source | Role |
+| --- | --- |
+| [Run YAML](../training_scripts/experiments/base.yaml), [Slurm script](../training_scripts/run_experiment.sbatch), [config reader and launcher](../neural_lam/experiment_config.py), [CPU affinity](../neural_lam/cpu_affinity.py) | Select the cases, launch them in order and pass the shared CPU mask to every rank. |
+| [Graph runner](../neural_lam/graph_parallel_run.py), [GraphEFM model](../neural_lam/models/graph_efm.py), [graph layers](../neural_lam/models/graph_layers/) | Construct the data module and selected architecture and execute the training or forecast loop. |
+| [Partition registry](../neural_lam/graph_viewer/partition.py), [graph distribution](../neural_lam/graph_parallel.py) | Assign grid and mesh nodes to ranks and construct the local graph for each rank. |
+| [Halo backends](../neural_lam/parallel_backends/) | Exchange remote sender features according to node ownership. |
+| [Distributed check](../tests/graph_parallel_check.py) | Compare each distributed case against its reference model. |
+
+## Add a partitioning strategy
+
+**For a geometric method**, follow `LongitudeBands` or `RecursiveCoordinateBisection` in the
+[partition registry](../neural_lam/graph_viewer/partition.py).
+
+1. Subclass `Partitioner` and give the class a unique `name`. Implement `fit(xyz, weights=None)`
+   to compute the partition boundaries for `self.k` ranks. The coordinates have shape `(N, 3)` and
+   are unit vectors on the sphere. The training runner fits on the grid. The viewer also
+   supports weighted fitting. [Example class](../neural_lam/graph_viewer/README.md#adding-your-own-partitioning-strategy)
+2. Implement `assign(xyz)` to return a one-dimensional integer array in input node order.
+   The runner calls it on the grid and each mesh level. Rank IDs range from zero to `k - 1`,
+   and every rank must own at least one node on each level. Each process computes its own copy
+   of the assignment, so the same inputs must produce identical owners on every rank.
+3. Register the class in `STRATEGIES`, for example with the entry `MyStrategy.name: MyStrategy`.
+   Set `parallel.partition` in the run YAML to that name. The YAML reader and runner both use
+   this registry.
+4. Run the local tests below. The partition tests exercise every registered strategy at several
+   rank counts and check weighted balance. Then run the distributed `--check` with the new
+   method, `run.combinations: all` and at least two GPUs.
+
+```bash
+python -m pytest -q tests/test_graph_viewer_partition.py tests/test_graph_parallel_experiment.py \
+  tests/test_graph_transformer.py tests/test_shared_cpu_affinity.py
+```
+
+**For an externally computed partition**, such as a method using graph connectivity, the runner
+can load the result directly. Save the owner arrays in a NumPy `.npz` file with keys `grid`,
+`mesh_0`, `mesh_1` and so on, one array per layer. Use the exact graph, node ordering and rank
+count of the run. The optional scalar `K` lets the runner check the rank count when it opens
+the file. Select the file in the same run YAML:
+
+```yaml
+parallel:
+  partition:
+    method: owners_file
+    path: /path/to/owners.npz
+```
+
+## Contributions
+
+Maximilian Fricke added the P2P halo exchange backend, the Graph Transformer architecture, and shared CPU pooling for the GPU processes in Slurm jobs.

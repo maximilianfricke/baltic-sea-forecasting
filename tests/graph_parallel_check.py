@@ -21,7 +21,8 @@ import torch.distributed as dist
 
 # First-party
 from neural_lam import graph_parallel
-from neural_lam.graph_parallel_run import build, get_owners
+from neural_lam.cpu_affinity import SharedCPUs
+from neural_lam.graph_parallel_run import build, get_owners, parse_args
 
 TOLERANCE = {torch.float64: 1e-9, torch.float32: 1e-3}
 
@@ -46,30 +47,11 @@ def run(model, batch, seed, parallel):
     return [loss.detach(), forecast] + grads
 
 
-def _gloo_uneven_collectives():
-    """Gloo lacks uneven all_to_all/all_gather (NCCL has them): emulate them
-    with point-to-point messages, for checking on CPU only."""
-
-    def all_to_all(outputs, inputs, group=None, async_op=False):
-        rank, ops = dist.get_rank(), []
-        for peer, (out, inp) in enumerate(zip(outputs, inputs)):
-            if peer == rank:
-                out.copy_(inp)
-                continue
-            if inp.numel():
-                ops.append(dist.P2POp(dist.isend, inp.contiguous(), peer))
-            if out.numel():
-                ops.append(dist.P2POp(dist.irecv, out, peer))
-        for work in dist.batch_isend_irecv(ops) if ops else []:
-            work.wait()
-
-    def all_gather(outputs, tensor, group=None, async_op=False):
-        all_to_all(outputs, [tensor] * len(outputs))
-
-    dist.all_to_all, dist.all_gather = all_to_all, all_gather
-
-
 def main():
+    options, argv = parse_args(sys.argv[1:])
+    pool = SharedCPUs.from_argument(options.shared_cpus)
+    if pool:
+        pool.restore("before_distributed_init", int(os.environ["RANK"]))
     device = torch.device("cpu")
     if torch.cuda.is_available():
         device = torch.device("cuda", int(os.environ.get("LOCAL_RANK", 0)))
@@ -77,14 +59,18 @@ def main():
         dist.init_process_group("nccl", device_id=device)
     else:
         dist.init_process_group("gloo")
-        _gloo_uneven_collectives()
     rank, size = dist.get_rank(), dist.get_world_size()
+
+    if pool:
+        dist.barrier()
+        pool.restore("after_first_collective", rank)
 
     # Two fresh models instead of deep copies: the clamping functions of the
     # model are lambdas bound to the instance they were created for
-    reference, data, args = build(sys.argv[1:])
+    reference, data, args = build(argv, options.architecture)
     parallel = graph_parallel.distribute(
-        build(sys.argv[1:])[0], get_owners("rcb", args, size)
+        build(argv, options.architecture)[0], get_owners(options.partition, args, size),
+        halo_backend=options.halo_backend,
     )
     torch.set_float32_matmul_precision("highest")
     data.setup("fit")
@@ -92,6 +78,8 @@ def main():
         [data.train_dataset[i] for i in range(args.batch_size)]
     )
 
+    if pool:
+        pool.restore("before_check", rank)
     failed = False
     for dtype in (torch.float64, torch.float32):
         cast = [
