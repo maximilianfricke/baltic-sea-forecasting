@@ -17,10 +17,7 @@ if [[ $# -gt 0 && $1 != -* ]]; then
     shift
 fi
 module load cuda/12.6.3
-python=.venv/bin/python
-if [[ ! -x $python ]]; then
-    python="/scratch/users/$USER/venvs/njord-pascal/bin/python"
-fi
+python="${PYTHON:-/scratch/users/$USER/venvs/njord-pascal/bin/python}"
 
 entrypoint=neural_lam.graph_parallel_run
 if [[ ${1:-} == --check ]]; then
