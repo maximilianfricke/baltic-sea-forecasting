@@ -6,9 +6,11 @@ each selection against its unpartitioned reference model.
 
 ## Configure your first run
 
-Run the commands in this guide from the repository root. On the ETH cluster, create the
-Python environment once with `bash setup_env.sh`. The batch script uses `.venv/bin/python`
-when present and executable, otherwise it uses `/scratch/users/$USER/venvs/njord-pascal/bin/python`.
+Run the commands in this guide from the repository root. On the ETH cluster, run
+`bash setup_env.sh` once to create your `njord-pascal` environment. By default,
+`run_experiment.sbatch` uses `/scratch/users/$USER/venvs/njord-pascal/bin/python`.
+To use another environment, specify its interpreter when submitting the job, for example
+`PYTHON=/path/to/venv/bin/python sbatch training_scripts/run_experiment.sbatch`.
 The environment includes PyTorch Geometric for graph attention and NVIDIA PhysicsNeMo for
 its distributed backend. [Environment setup](../setup_env.sh)
 

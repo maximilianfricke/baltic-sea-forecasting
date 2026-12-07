@@ -48,7 +48,10 @@ def test_launcher_passes_slurm_step_ids_to_every_worker(monkeypatch):
 
 @pytest.mark.parametrize("check", [False, True])
 @pytest.mark.parametrize("explicit_yaml", [False, True])
-def test_batch_starts_one_slurm_task_with_all_cpus(tmp_path, check, explicit_yaml):
+@pytest.mark.parametrize("python_override", [None, "/custom env/bin/python"])
+def test_batch_starts_one_slurm_task_with_all_cpus(
+    tmp_path, monkeypatch, check, explicit_yaml, python_override
+):
     batch = Path(__file__).resolve().parents[1] / "training_scripts/run_experiment.sbatch"
     fake_srun = tmp_path / "srun"
     fake_srun.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
@@ -56,6 +59,11 @@ def test_batch_starts_one_slurm_task_with_all_cpus(tmp_path, check, explicit_yam
     python = tmp_path / ".venv/bin/python"
     python.parent.mkdir(parents=True)
     python.touch(mode=0o755)
+    monkeypatch.setenv("USER", "runner")
+    if python_override is None:
+        monkeypatch.delenv("PYTHON", raising=False)
+    else:
+        monkeypatch.setenv("PYTHON", python_override)
     args = ["my experiment.yaml"] if explicit_yaml else []
     if check:
         args.append("--check")
@@ -71,7 +79,8 @@ def test_batch_starts_one_slurm_task_with_all_cpus(tmp_path, check, explicit_yam
     expected_yaml = "my experiment.yaml" if explicit_yaml else "training_scripts/experiments/base.yaml"
     assert child.stdout.splitlines() == [
         "--exact", "--nodes=1", "--ntasks=1", "--cpus-per-task=8",
-        "--gpus=4", "--cpu-bind=threads", ".venv/bin/python",
+        "--gpus=4", "--cpu-bind=threads",
+        python_override or "/scratch/users/runner/venvs/njord-pascal/bin/python",
         "neural_lam/experiment_config.py", expected_yaml, "8",
         "tests.graph_parallel_check" if check else "neural_lam.graph_parallel_run",
         *extra_flags,
