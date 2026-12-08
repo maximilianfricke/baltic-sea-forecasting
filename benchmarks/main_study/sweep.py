@@ -1,8 +1,9 @@
 """Time several partition strategies in one torchrun launch.
 
-Building the model and reading the data take ~100 s per launch, ~15x the
-timed steps, so this builds them once and then, for every repetition and
-strategy (interleaved), deep-copies the model, partitions, distributes and
+Starting a launch (imports, data) takes ~100 s, ~15x the timed steps, so
+this reads the data once and then, for every repetition and strategy
+(interleaved), rebuilds the model (same seed, so the same weights; a deep
+copy would keep closures bound to the original), partitions, distributes and
 trains like ``neural_lam.graph_parallel_run``, writing the same metrics JSON
 and owners files. Peak memory is reset between strategies.
 
@@ -16,7 +17,6 @@ model_* strategies always get ``--cost``.
 
 # Standard library
 import argparse
-import copy
 import gc
 import os
 import time
@@ -80,8 +80,13 @@ def main():
             start = time.perf_counter()
             owners = get_owners(partition, args, size, cost)
             partition_seconds = time.perf_counter() - start
+            start = time.perf_counter()
+            model = base if base is not None else build(train_argv, run.architecture)[0]
+            base = None
+            if rank == 0:
+                print(f"model built in {time.perf_counter() - start:.1f} s", flush=True)
             model = graph_parallel.distribute(
-                copy.deepcopy(base), owners, halo_backend=run.halo_backend
+                model, owners, halo_backend=run.halo_backend
             )
             model = model.to(device).train()
             optimizer = model.configure_optimizers()["optimizer"]
