@@ -55,6 +55,8 @@ This is an excerpt from the run YAML. The other settings in that file apply to e
 | `per_layer_geo_rcb` | Every layer split on its own: north/south halves, then east/west (2 or 4 GPUs). |
 | `chunks` | Contiguous node-ID ranges per layer (PhysicsNeMo's default split). |
 | `mesh0_rcb`, `mesh0_metis`, `mesh0_mtkahypar` | Split mesh level 0, weighted by attached grid nodes; every other node joins its nearest mesh-0 node. `_unweighted` variants weight mesh nodes equally. METIS and Mt-KaHyPar need `pymetis` and `mtkahypar` (both in `requirements.lock`). |
+| `model_bands` | Longitude bands with separate borders per layer, searched to minimise the modelled step time (span and halo traffic, see the [partition study](partition-study.md)). Needs a `cost_model`. |
+| `model_refined` | `model_bands`, then single nodes moved between GPUs while the modelled step time falls. Needs a `cost_model`. Use `model_bands` at 0.25°: there the scattered single-node moves cost more than the model predicts (5% slower than `rcb` in the study). |
 
 By default `rcb` and `lon_bands` balance the number of grid nodes. Give them a cost model to
 balance the modelled work of all layers instead (grid, mesh levels and the edges each node
@@ -72,6 +74,12 @@ measured owner file exactly. The cost model must match the graph; the shipped fi
 in [`neural_lam/graph_viewer/weights/`](../neural_lam/graph_viewer/weights/), and
 [the graph viewer](../neural_lam/graph_viewer/README.md) measures new ones and shows each
 partition's work and halo traffic per GPU.
+
+`model_bands` and `model_refined` take a cost model the same way and need one. Its optional
+`step_time` section holds the fitted coefficients of the step-time model; without it, the
+partition study's fit is used. The 0.25° cost model carries a fit on that graph. Only the
+ratio of the traffic and span coefficients changes the partition; it is about 0.67 both at
+0.25° and in the 1° fit, and recomputing with either gives the same `model_bands` split.
 
 ## Submit one case or all four
 

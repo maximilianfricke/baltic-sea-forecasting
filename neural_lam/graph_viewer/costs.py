@@ -66,6 +66,9 @@ class CostModel:
     measured: bool = True
     # usage: edge set name -> x(s); edge sets left out default to u(s)
     exchanges: Dict[str, float] = field(default_factory=dict)
+    # Optional fitted step-time model (constant_ms, span_us, traffic_us), see
+    # step_model.py
+    step_time: Dict[str, object] = field(default_factory=dict)
 
     def __post_init__(self):
         self.exchanges = {**self.uses, **self.exchanges}
@@ -95,6 +98,7 @@ class CostModel:
             memory.get("notes", []),
             memory.get("total_per_step_values", 0.0),
             exchanges=usage.get("exchanges", {}),
+            step_time=d.get("step_time", {}),
         )
 
     def save(self, path: str):
@@ -115,6 +119,8 @@ class CostModel:
                 "exchanges": self.exchanges,
             },
         }
+        if self.step_time:
+            d["step_time"] = self.step_time
         with open(path, "w", encoding="utf-8") as f:
             json.dump(d, f, indent=2)
 
