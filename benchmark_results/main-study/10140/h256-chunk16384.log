@@ -1,0 +1,77 @@
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[rank: 0] Seed set to 42
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+architecture=interaction_network halo_backend=none partition=rcb ranks=1 config=/scratch/users/lluukkonen/njord-data-025/configs/analysis_ocean_30d.yaml
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+forecast epoch 0 step 0: 0.753888
+forecast epoch 0 step 1: 0.756057
+forecast epoch 0 step 2: 0.756784
+forecast epoch 0 step 3: 0.754957
+forecast epoch 0 step 4: 0.753588
+forecast epoch 0 step 5: 0.751426
+forecast epoch 0 step 6: 0.751109
+/home/lluukkonen/bsf-main/neural_lam/graph_parallel_run.py:293: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  scheduler.step()
+metrics: 5 steps, mean 1661.7 ms, median 1649.0 ms, peak 8.61 GiB -> benchmark_results/main-study/10140/h256-chunk16384.json

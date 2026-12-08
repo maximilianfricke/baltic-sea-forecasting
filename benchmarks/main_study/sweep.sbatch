@@ -22,7 +22,7 @@ CUDA_VISIBLE_DEVICES=$(seq -s, 0 $((GPUS - 1))) timeout "${RUN_TIMEOUT:-2280}" \
     "$PYTHON" -m torch.distributed.run --standalone --nproc_per_node="$GPUS" \
     -m benchmarks.main_study.sweep --strategies "$STRATEGIES" --reps "${REPS:-4}" \
     --cost "${MODEL_COST:-$COST}" --out "$OUT" --tag "$TAG" \
-    "${TRAIN[@]}" --epochs "${EPOCHS:-10}" --warmup-steps 5 \
+    "${TRAIN[@]}" --epochs "${EPOCHS:-10}" --warmup-steps "${WARMUP:-5}" ${EXTRA:-}\
     > "$OUT/$TAG.log" 2>&1
 echo "exit $?"
 grep -E "^rep |^metrics:|Error" "$OUT/$TAG.log"

@@ -358,11 +358,14 @@ def write_metrics(run, args, size, device, step_seconds, owners, partition_s):
     with open(run.metrics_json, "w", encoding="utf-8") as f:
         json.dump(record, f, indent=1)
     if owners is not None:
-        np.savez(
+        np.savez_compressed(
             run.metrics_json + ".owners.npz",
             world_size=size,
-            grid=owners[0],
-            **{f"mesh_{i}": o for i, o in enumerate(owners[1:])},
+            grid=np.asarray(owners[0], dtype=np.int16),
+            **{
+                f"mesh_{i}": np.asarray(o, dtype=np.int16)
+                for i, o in enumerate(owners[1:])
+            },
         )
     print(
         f"metrics: {summary['measured_steps']} steps, mean "

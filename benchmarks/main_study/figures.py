@@ -53,30 +53,67 @@ def style(ax):
     ax.tick_params(colors=MUTED, labelsize=13)
 
 
-def spread_labels(ax, points, min_gap):
-    """Place labels right of their points, nudged apart vertically.
+def _spread(ys, gap):
+    """Positions >= gap apart, as close as possible to ys (sorted input)."""
+    out = list(ys)
+    for i in range(1, len(out)):
+        out[i] = max(out[i], out[i - 1] + gap)
+    excess = (out[-1] - ys[-1]) / 2 if out else 0
+    return [y - excess for y in out]
 
-    ``points``: list of (x, y, text, key). Labels whose y positions are
-    closer than ``min_gap`` (data units) are pushed apart; long-x labels
-    flip to the left of their point."""
-    xmin, xmax = ax.get_xlim()
-    placed = sorted(points, key=lambda p: p[1])
-    ys = [p[1] for p in placed]
-    for i in range(1, len(ys)):
-        ys[i] = max(ys[i], ys[i - 1] + min_gap)
-    shift = (max(ys) - max(p[1] for p in placed)) / 2 if ys else 0
-    for (x, y, text, key), ly in zip(placed, ys):
-        ly -= shift
-        right = ax.transData.transform((x, y))[0] < ax.transAxes.transform((0.62, 0))[0]
-        dx = 0.012 * (xmax - xmin) if ax.get_xscale() == "linear" else 0
-        tx = (x + dx if right else x - dx) if dx else (x * 1.12 if right else x / 1.12)
-        ax.annotate(
-            text, (x, y), (tx, ly), ha="left" if right else "right", va="center",
-            fontsize=14, color=INK,
-            weight="bold" if is_model(key) else "normal",
-            arrowprops=dict(arrowstyle="-", color=GRID, linewidth=1)
-            if abs(ly - y) > min_gap * 0.4 else None,
-        )
+
+def column_labels(ax, points, gap, outliers=()):
+    """Label points from two columns beside the cluster, with leader lines.
+
+    ``points``: list of (x, y, text, key). Points left of the cluster's
+    middle are labelled from a column on the left (right-aligned), the rest
+    from a column on the right; ``outliers`` keys are labelled in place.
+    Widens the x limits so the columns fit."""
+    log = ax.get_xscale() == "log"
+    fx = np.log10 if log else (lambda v: v)
+    ix = (lambda v: 10**v) if log else (lambda v: v)
+    cluster = [p for p in points if p[3] not in outliers]
+    xs = [fx(p[0]) for p in cluster]
+    lo, hi = min(xs), max(xs)
+    mid = (lo + hi) / 2
+    pad = 0.04 * (hi - lo)
+    sides = {
+        "left": sorted([p for p in cluster if fx(p[0]) < mid], key=lambda p: p[1]),
+        "right": sorted([p for p in cluster if fx(p[0]) >= mid], key=lambda p: p[1]),
+    }
+    texts = []
+    for side, group in sides.items():
+        if not group:
+            continue
+        ys = _spread([p[1] for p in group], gap)
+        x0 = lo - pad if side == "left" else hi + pad
+        for (x, y, text, key), ly in zip(group, ys):
+            texts.append(ax.annotate(
+                text, (x, y), (ix(x0), ly),
+                ha="right" if side == "left" else "left", va="center",
+                fontsize=14, color=INK,
+                weight="bold" if is_model(key) else "normal",
+                arrowprops=dict(arrowstyle="-", color=MUTED, linewidth=0.8,
+                                alpha=0.6, shrinkA=2, shrinkB=6),
+            ))
+    for x, y, text, key in points:
+        if key in outliers:
+            right = fx(x) < mid
+            texts.append(ax.annotate(
+                text, (x, y), (8 if right else -8, 0), textcoords="offset points",
+                ha="left" if right else "right", va="center", fontsize=14,
+                color=INK))
+    # Widen the x range until every label fits
+    fig = ax.figure
+    for _ in range(3):
+        fig.canvas.draw()
+        box = ax.get_window_extent()
+        inv = ax.transData.inverted()
+        left = min(t.get_window_extent().x0 for t in texts)
+        right = max(t.get_window_extent().x1 for t in texts)
+        x_left = inv.transform((min(left, box.x0) - 10, 0))[0]
+        x_right = inv.transform((max(right, box.x1) + 10, 0))[0]
+        ax.set_xlim(x_left, x_right)
 
 
 def box_figure(s, out, setup):
@@ -176,6 +213,7 @@ def scatter_figure(s, out, setup, x_key, title, subtitle, xlabel, log=False,
     if log:
         ax.set_xscale("log")
         grid_x = np.geomspace(lo / 1.5, hi * 1.5, 200)
+        pad = 0
     else:
         pad = 0.06 * (hi - lo)
         grid_x = np.linspace(lo - pad, hi + pad, 50)
@@ -185,7 +223,15 @@ def scatter_figure(s, out, setup, x_key, title, subtitle, xlabel, log=False,
         if len(keys_) < 3 or len(keys_) == len(keys) and ls == "--":
             continue
         slope, icpt, r2 = linear(keys_)
-        ax.plot(grid_x, icpt + slope * grid_x, ls, color=MUTED, linewidth=1.5,
+        # The all-strategy fit on the log axis shows its curvature over the
+        # whole range; other fit lines stay within their data
+        data_x = [x[k] for k in keys_]
+        line_x = grid_x
+        if not (log and ls == "-"):
+            inside = (grid_x >= min(data_x) / (1.1 if log else 1) - pad) & (
+                grid_x <= max(data_x) * (1.1 if log else 1) + pad)
+            line_x = grid_x[inside]
+        ax.plot(line_x, icpt + slope * line_x, ls, color=MUTED, linewidth=1.5,
                 zorder=1, label=f"linear fit, {label}:  $R^2$ = {r2:.2f}")
     for k in keys:
         rm = rows[k]["run_means_ms"]
@@ -200,9 +246,16 @@ def scatter_figure(s, out, setup, x_key, title, subtitle, xlabel, log=False,
         ax.set_xlim(lo / 1.6, hi * 2.2)
     else:
         ax.set_xlim(lo - 0.08 * (hi - lo), hi + 0.3 * (hi - lo))
-    spread_labels(ax, [(x[k], t[k], f"{rows[k]['name']}  {t[k]:.1f} ms", k)
-                       for k in keys], min_gap=0.045 * (max(ts) - min(ts) + 4 * tpad))
-    ax.legend(loc="upper left" if log else "upper right", frameon=False,
+    column_labels(ax, [(x[k], t[k], f"{rows[k]['name']}  {t[k]:.1f} ms", k)
+                       for k in keys], gap=0.042 * (max(ts) - min(ts) + 4 * tpad),
+                  outliers=[k for k in keys if t[k] > np.median(ts) + 10])
+    if log:
+        ticks = [t for t in (0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200)
+                 if lo / 1.6 <= t <= hi * 2.2]
+        ax.set_xticks(ticks)
+        ax.set_xticklabels([f"{t:g}" for t in ticks])
+        ax.minorticks_off()
+    ax.legend(loc="upper left" if log else "lower right", frameon=False,
               fontsize=15, handlelength=2.5)
     ax.set_xlabel(xlabel, color=MUTED, fontsize=15)
     ax.set_ylabel("Mean time per training step (ms)", color=MUTED, fontsize=15)
