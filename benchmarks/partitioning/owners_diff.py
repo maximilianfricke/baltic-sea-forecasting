@@ -1,7 +1,7 @@
 """Recompute a strategy with another cost model and count nodes whose GPU
 differs from a saved owner file, plus both partitions' modelled terms.
 
-    python -m benchmarks.main_study.owners_diff CONFIG GRAPH STRATEGY COST OWNERS.npz
+    python -m benchmarks.partitioning.owners_diff CONFIG GRAPH STRATEGY COST OWNERS.npz
 """
 
 # Standard library

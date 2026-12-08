@@ -9,9 +9,9 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=00:35:00
-#SBATCH --output=benchmark_results/main-study/slurm-%j.out
-. benchmarks/main_study/common.sh
-. benchmarks/main_study/train_args.sh
+#SBATCH --output=benchmark_results/partitioning/slurm-%j.out
+. benchmarks/partitioning/common.sh
+. benchmarks/partitioning/train_args.sh
 for rep in 1 2; do
     for s in lon_bands_cost model_bands; do
         # shellcheck disable=SC2046

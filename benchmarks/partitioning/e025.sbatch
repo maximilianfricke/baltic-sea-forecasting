@@ -10,8 +10,8 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=00:50:00
-#SBATCH --output=benchmark_results/main-study/slurm-%j.out
-. benchmarks/main_study/common.sh
+#SBATCH --output=benchmark_results/partitioning/slurm-%j.out
+. benchmarks/partitioning/common.sh
 RUN_TIMEOUT=600
 run forecast025-h256-4gpu-chunk65536-barrier 4 --mode forecast --period 1w \
     --warmup-steps 2 --config_path "$CONFIG025" --graph global_cluster_analysis \
@@ -20,11 +20,11 @@ run forecast025-h256-4gpu-chunk65536-barrier 4 --mode forecast --period 1w \
     --hidden_dim 256 --inference-chunk-rows 65536
 export CONFIG_PATH=$CONFIG025 GRAPH=global_cluster_analysis HIDDEN=64
 export COST=neural_lam/graph_viewer/weights/global_cluster_analysis_h64.json
-. benchmarks/main_study/train_args.sh
+. benchmarks/partitioning/train_args.sh
 STRATEGIES=${STRATEGIES:-rcb,lon_bands,lon_bands_cost,per_layer_geo_rcb,chunks,mesh0_metis,model_bands,model_refined}
 TAG=h64-4gpu-physicsnemo-global_cluster_analysis
 timeout 2100 "$PYTHON" -m torch.distributed.run --standalone --nproc_per_node=4 \
-    -m benchmarks.main_study.sweep --strategies "$STRATEGIES" --reps 2 \
+    -m benchmarks.partitioning.sweep --strategies "$STRATEGIES" --reps 2 \
     --cost "$COST" --out "$OUT" --tag "$TAG" \
     "${TRAIN[@]}" --period 3d --batch_size 1 --num_workers 0 --epochs 6 \
     --warmup-steps 3 > "$OUT/$TAG.log" 2>&1

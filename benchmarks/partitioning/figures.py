@@ -1,7 +1,7 @@
 """Slide figures from an ``analyse.py`` summary (16:9, slide style of the
 partition study).
 
-    python -m benchmarks.main_study.figures SUMMARY.json OUT_DIR "SETUP TEXT"
+    python -m benchmarks.partitioning.figures SUMMARY.json OUT_DIR "SETUP TEXT"
 """
 
 # Standard library

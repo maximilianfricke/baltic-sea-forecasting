@@ -7,7 +7,7 @@ partition with the graph-viewer cost model, and fits
     time = constant + a * span + b * traffic
 
 Usage:
-    python -m benchmarks.main_study.analyse RESULTS_DIR [RESULTS_DIR ...]
+    python -m benchmarks.partitioning.analyse RESULTS_DIR [RESULTS_DIR ...]
         --tag h256-4gpu-physicsnemo-global_hierarchical_graph
         --config sample_data/global_ocean_1.yaml --cost COST.json
         [--out summary.json]

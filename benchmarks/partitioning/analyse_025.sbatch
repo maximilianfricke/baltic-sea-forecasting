@@ -9,10 +9,10 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=24G
 #SBATCH --time=00:15:00
-#SBATCH --output=benchmark_results/main-study/slurm-%j.out
-OUT=benchmark_results/main-study/${JOB:?Set JOB}
-. benchmarks/main_study/common.sh
-"$PYTHON" -m benchmarks.main_study.analyse "$OUT" \
+#SBATCH --output=benchmark_results/partitioning/slurm-%j.out
+OUT=benchmark_results/partitioning/2-layer-uniform-width/${JOB:?Set JOB}
+. benchmarks/partitioning/common.sh
+"$PYTHON" -m benchmarks.partitioning.analyse "$OUT" \
     --tag h64-4gpu-physicsnemo-global_cluster_analysis --config "$CONFIG025" \
     --cost neural_lam/graph_viewer/weights/global_cluster_analysis_h64.json \
     --out "$OUT/summary-025-h64-4gpu.json" 2>&1 | grep -v -E "^ |warn"

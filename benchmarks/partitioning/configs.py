@@ -2,7 +2,7 @@
 summaries): a markdown table and a slide of step time relative to main's
 default strategy.
 
-    python -m benchmarks.main_study.configs OUT.png OUT.md LABEL=SUMMARY.json ...
+    python -m benchmarks.partitioning.configs OUT.png OUT.md LABEL=SUMMARY.json ...
 """
 
 # Standard library
@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 # First-party
-from benchmarks.main_study.figures import (  # noqa: E402
+from benchmarks.partitioning.figures import (  # noqa: E402
     GRID,
     HIGHLIGHT,
     INK,

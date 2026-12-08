@@ -1,6 +1,6 @@
 #!/bin/bash
 # Edge-chunked inference on main, 0.25° global_cluster_analysis, one GPU.
-#   sbatch benchmarks/main_study/chunk_check.sbatch
+#   sbatch benchmarks/partitioning/chunk_check.sbatch
 #SBATCH --job-name=njord-chunk
 #SBATCH --account=dphpc
 #SBATCH --nodes=1
@@ -9,8 +9,8 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=24G
 #SBATCH --time=00:40:00
-#SBATCH --output=benchmark_results/main-study/slurm-%j.out
-. benchmarks/main_study/common.sh
+#SBATCH --output=benchmark_results/partitioning/slurm-%j.out
+. benchmarks/partitioning/common.sh
 COMMON=(--impl original --mode forecast --period 1w --warmup-steps 2
         --config_path "$CONFIG025" --graph global_cluster_analysis
         --ar_steps_train 1 --ar_steps_eval 1 --batch_size 1 --num_workers 2

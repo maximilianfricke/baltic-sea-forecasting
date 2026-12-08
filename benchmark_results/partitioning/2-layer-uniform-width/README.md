@@ -1,7 +1,16 @@
-# Partition and chunking benchmarks on main (December 2026)
+# Partition benchmarks on main, 2-layer uniform-width model (December 2026)
 
-Summary and conclusions: [docs/partition-study.md](../../docs/partition-study.md#rerun-on-main-december-2026).
-Scripts: [benchmarks/main_study/](../../benchmarks/main_study/). Each job directory holds one
+Model: 2 decoder processor layers, 1 encoder, 1 prior, and one width for all hidden
+representations (256 at 1°, 64 at 0.25°), as in the November study. This is neither main's
+default model (3 decoder layers) nor the paper's (deeper, narrower at the grid); see the
+study page. Exception: the chunked-inference forecasts (jobs 10140, 10142's forecasts and
+10161's forecast) used the runner's defaults, i.e. 3 decoder layers.
+
+This folder was `benchmark_results/main-study/` and the scripts were `benchmarks/main_study/`
+when the jobs ran; logs and run files keep those paths as recorded.
+
+Summary and conclusions: [docs/partition-study.md](../../../docs/partition-study.md#rerun-on-main-december-2026).
+Scripts: [benchmarks/partitioning/](../../../benchmarks/partitioning/). Each job directory holds one
 metrics JSON per run (`graph_parallel_run --metrics-json` format: per-step times of the
 slowest rank, peak memory per rank, settings) and the owners it used (`.owners.npz`).
 

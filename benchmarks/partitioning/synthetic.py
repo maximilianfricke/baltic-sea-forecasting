@@ -4,7 +4,7 @@ cost-balanced longitude bands with a fraction of every layer's nodes moved
 to a random GPU ("noise", more traffic), with shifted borders ("skew", one
 GPU gets more work), and both.
 
-    python -m benchmarks.main_study.synthetic CONFIG GRAPH COST K OUT_DIR
+    python -m benchmarks.partitioning.synthetic CONFIG GRAPH COST K OUT_DIR
 """
 
 # Standard library

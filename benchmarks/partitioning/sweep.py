@@ -7,7 +7,7 @@ copy would keep closures bound to the original), partitions, distributes and
 trains like ``neural_lam.graph_parallel_run``, writing the same metrics JSON
 and owners files. Peak memory is reset between strategies.
 
-    torchrun --standalone --nproc_per_node 4 -m benchmarks.main_study.sweep \
+    torchrun --standalone --nproc_per_node 4 -m benchmarks.partitioning.sweep \
         --strategies rcb,lon_bands_cost,model_bands --reps 3 \
         --cost COST.json --out DIR --tag TAG <graph_parallel_run arguments>
 
