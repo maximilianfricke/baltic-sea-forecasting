@@ -43,6 +43,8 @@ OPTIONS = {
         "epochs": "--epochs",
         "seed": "--seed",
         "inference_chunk_rows": "--inference-chunk-rows",
+        "metrics_json": "--metrics-json",
+        "warmup_steps": "--warmup-steps",
     },
 }
 

@@ -8,8 +8,10 @@ not listed below are passed to neural_lam.train_model, e.g. --config_path,
 
 # Standard library
 import argparse
+import json
 import os
 import sys
+import time
 from unittest import mock
 
 # Third-party
@@ -79,6 +81,18 @@ def parse_args(argv):
         metavar="ROWS",
         help="Forecast mode: evaluate MLPs and message passing in chunks of "
         "ROWS nodes or edges to cut peak memory (results unchanged)",
+    )
+    parser.add_argument(
+        "--metrics-json",
+        metavar="PATH",
+        help="Time every step (GPUs synchronised) and write step times, peak "
+        "memory and the run settings to PATH; owners go to PATH.owners.npz",
+    )
+    parser.add_argument(
+        "--warmup-steps",
+        type=int,
+        default=5,
+        help="With --metrics-json: leading steps left out of the summary",
     )
     parser.add_argument(
         "--partition",
@@ -211,11 +225,13 @@ def main(argv=None):
     # Argument checks of torch.distributions sync CPU and GPU in every step
     torch.distributions.Distribution.set_default_validate_args(False)
     model, data, args = build(train_argv, run.architecture)
+    owners = None
     if run.impl == "parallel":
+        start = time.perf_counter()
+        owners = get_owners(run.partition, args, size, run.partition_cost_model)
+        partition_seconds = time.perf_counter() - start
         model = graph_parallel.distribute(
-            model,
-            get_owners(run.partition, args, size, run.partition_cost_model),
-            halo_backend=run.halo_backend,
+            model, owners, halo_backend=run.halo_backend
         )
     model = model.to(device).train(run.mode == "train")
     optim = model.configure_optimizers()
@@ -239,8 +255,12 @@ def main(argv=None):
             f"partition={run.partition} ranks={size} config={args.config_path}",
             flush=True,
         )
+    step_seconds = []
     for epoch in range(args.epochs):
         for step, batch in enumerate(batches):
+            if run.metrics_json:
+                _synchronize(device)
+                start = time.perf_counter()
             batch = to_device(batch)
             # All ranks need the same (global) batch and random draws
             torch.manual_seed(args.seed + epoch * len(loader) + step)
@@ -259,12 +279,92 @@ def main(argv=None):
                     if run.impl == "parallel":
                         forecast = graph_parallel.gather_grid(model, forecast)
                 loss = forecast.abs().mean()  # only printed, as a sanity value
+            if run.metrics_json:
+                _synchronize(device)
+                step_seconds.append(time.perf_counter() - start)
             if rank == 0:
                 print(
                     f"{run.mode} epoch {epoch} step {step}: {loss.item():.6g}"
                 )
         scheduler.step()
+    if run.metrics_json:
+        write_metrics(
+            run, args, size, device, step_seconds, owners,
+            partition_seconds if owners is not None else 0.0,
+        )
     dist.destroy_process_group()
+
+
+def _synchronize(device):
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+
+
+def write_metrics(run, args, size, device, step_seconds, owners, partition_s):
+    """Step times (slowest rank per step) and peak memory of every rank."""
+    times = torch.tensor(step_seconds, dtype=torch.float64, device=device)
+    dist.all_reduce(times, op=dist.ReduceOp.MAX)
+    peak = torch.tensor(
+        [
+            torch.cuda.max_memory_allocated(device) / 2**30
+            if device.type == "cuda"
+            else 0.0
+        ],
+        dtype=torch.float64,
+        device=device,
+    )
+    peaks = [torch.zeros_like(peak) for _ in range(dist.get_world_size())]
+    dist.all_gather(peaks, peak)
+    if dist.get_rank() != 0:
+        return
+    step_ms = (times * 1e3).tolist()
+    measured = step_ms[run.warmup_steps:]
+    summary = {
+        "mean_ms": float(np.mean(measured)) if measured else None,
+        "median_ms": float(np.median(measured)) if measured else None,
+        "measured_steps": len(measured),
+        "peak_gib_per_rank": [float(p.item()) for p in peaks],
+    }
+    record = {
+        "mode": run.mode,
+        "impl": run.impl,
+        "architecture": run.architecture,
+        "halo_backend": run.halo_backend if run.impl == "parallel" else None,
+        "partition": run.partition,
+        "partition_cost_model": run.partition_cost_model,
+        "partition_seconds": partition_s,
+        "inference_chunk_rows": run.inference_chunk_rows,
+        "ranks": size,
+        "device": torch.cuda.get_device_name(device)
+        if device.type == "cuda"
+        else "cpu",
+        "config_path": args.config_path,
+        "graph": args.graph,
+        "hidden_dim": args.hidden_dim,
+        "batch_size": args.batch_size,
+        "ar_steps_train": args.ar_steps_train,
+        "grad_checkpointing": args.grad_checkpointing,
+        "warmup_steps": run.warmup_steps,
+        "step_ms": step_ms,
+        **summary,
+    }
+    os.makedirs(os.path.dirname(os.path.abspath(run.metrics_json)), exist_ok=True)
+    with open(run.metrics_json, "w", encoding="utf-8") as f:
+        json.dump(record, f, indent=1)
+    if owners is not None:
+        np.savez(
+            run.metrics_json + ".owners.npz",
+            world_size=size,
+            grid=owners[0],
+            **{f"mesh_{i}": o for i, o in enumerate(owners[1:])},
+        )
+    print(
+        f"metrics: {summary['measured_steps']} steps, mean "
+        f"{summary['mean_ms']:.1f} ms, median {summary['median_ms']:.1f} ms, "
+        f"peak {max(summary['peak_gib_per_rank']):.2f} GiB -> "
+        f"{run.metrics_json}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
