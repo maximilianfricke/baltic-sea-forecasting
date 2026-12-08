@@ -58,5 +58,11 @@
       "down 1->0": 1,
       "down 2->1": 1
     }
+  },
+  "step_time": {
+    "constant_ms": 38.0,
+    "span_us": 0.147,
+    "traffic_us": 0.0984,
+    "source": "fit on 15 partitions of global_cluster_analysis (8 strategies, 7 synthetic), job 10201, 20th percentile of 111 steps per partition (bursty interference on the node), R2 0.888"
   }
 }
