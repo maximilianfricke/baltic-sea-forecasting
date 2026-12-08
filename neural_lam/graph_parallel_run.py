@@ -263,6 +263,8 @@ def main(argv=None):
     for epoch in range(args.epochs):
         for step, batch in enumerate(batches):
             if run.metrics_json:
+                # Data loading is not timed: wait for the slowest loader
+                dist.barrier()
                 _synchronize(device)
                 start = time.perf_counter()
             batch = to_device(batch)

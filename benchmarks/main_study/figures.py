@@ -118,12 +118,6 @@ def box_figure(s, out, setup):
         ax2.text(p, i + 0.36, f"{p:.2f}", ha="center", va="center",
                  fontsize=13, color=INK,
                  weight="bold" if k == best_mem else "normal")
-    ax1.set_yticks(np.arange(len(order)))
-    ax1.set_yticklabels([rows[k]["name"] for k in order], fontsize=15)
-    for label, k in zip(ax1.get_yticklabels(), order):
-        label.set_color(HIGHLIGHT if is_model(k) else INK)
-        if is_model(k):
-            label.set_weight("bold")
     pad = 0.06 * (hi - lo)
     ax1.set_xlim(lo - pad, hi + 3 * pad)
     peaks = [rows[k]["peak_gib"] for k in rows]
@@ -138,6 +132,12 @@ def box_figure(s, out, setup):
         ax.grid(axis="y", visible=False)
         ax.spines["left"].set_visible(False)
     ax1.tick_params(axis="y", length=0, labelsize=15, colors=INK)
+    ax1.set_yticks(np.arange(len(order)))
+    ax1.set_yticklabels([rows[k]["name"] for k in order], fontsize=15)
+    for label, k in zip(ax1.get_yticklabels(), order):
+        label.set_color(HIGHLIGHT if is_model(k) else INK)
+        if is_model(k):
+            label.set_weight("bold")
     runs = sorted({rows[k]["runs"] for k in rows})
     per_run = rows[order[0]]["steps"] // rows[order[0]]["runs"]
     footer(fig, [
