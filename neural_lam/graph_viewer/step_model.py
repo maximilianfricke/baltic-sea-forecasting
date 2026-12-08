@@ -12,16 +12,20 @@ where, with W(p, s), u(s), x(s) and H(p, s) as in ``costs.py``,
     traffic = max_p sum_s x(s) H(p, s)       halo node copies received by the
                                              busiest GPU
 
-``ModelBands`` searches partitions made of longitude bands whose borders may
+``model_bands`` searches partitions made of longitude bands whose borders may
 differ between layers (grid and every mesh level): one set of borders per
 layer balances the work of that layer's edge sets, which is what span
 measures, while borders that stay close across layers keep inter-layer halos
 small. The borders start from cost-balanced longitude bands and are moved
 node by node (pattern search) while the modelled time falls, from several
-rotations of the band pattern.
+rotations of the band pattern. ``model_refined`` then moves single nodes
+between partitions while a smoothed version of the modelled time falls; it
+can balance several edge sets that share receivers (e.g. grid-to-mesh and
+mesh-to-mesh edges into mesh 0), which one set of borders per layer cannot.
 """
 
 # Standard library
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
@@ -241,3 +245,158 @@ def model_bands(
         if cost < best_cost:
             best_cost, best_owners = cost, search.owners
     return [np.asarray(o, dtype=np.int64) for o in best_owners]
+
+
+class _Refiner:
+    """Single-node moves between partitions with exact incremental span and
+    halo bookkeeping.
+
+    Per edge set s it keeps W[s] (k,), H[s] (k,) and count[s][u][p], the
+    number of edges of s from sender u into partition p. Moves are accepted
+    when they lower a smoothed objective (log-sum-exp instead of max, scale
+    ``temperature`` in ms) so that partitions just below the maximum also
+    feel the pressure; the best partition under the exact objective is kept.
+    """
+
+    def __init__(self, graph, model, k, owners, temperature):
+        c = step_time_coefficients(model)
+        self.a, self.b = c["span_us"] * 1e-3, c["traffic_us"] * 1e-3
+        self.k, self.graph, self.tau = k, graph, temperature
+        self.owners = [np.asarray(o, dtype=np.int64).copy() for o in owners]
+        self.sets = graph.edge_sets
+        self.u = np.array([model.uses[es.name] for es in self.sets], float)
+        self.x = np.array([model.exchanges[es.name] for es in self.sets], float)
+        n_sets = len(self.sets)
+        self.W = np.zeros((n_sets, k))
+        self.H = np.zeros((n_sets, k))
+        self.node_work = []  # per set: work of each receiver node
+        self.incoming = []  # per set: receiver -> list of senders
+        self.count = []  # per set: (n_src, k) edges from sender into p
+        self.as_dst = defaultdict(list)  # layer -> sets it receives
+        self.as_src = defaultdict(list)  # layer -> sets it sends
+        for i, es in enumerate(self.sets):
+            n_dst = len(graph.layers[es.dst])
+            n_src = len(graph.layers[es.src])
+            src, dst = es.edge_index
+            work = np.bincount(dst, minlength=n_dst) + NODE_UPDATE_COST
+            self.node_work.append(work)
+            self.W[i] = np.bincount(self.owners[es.dst], work, minlength=k)
+            order = np.argsort(dst, kind="stable")
+            split = np.cumsum(np.bincount(dst, minlength=n_dst))[:-1]
+            self.incoming.append(np.split(src[order], split))
+            count = np.zeros((n_src, k), dtype=np.int64)
+            np.add.at(count, (src, self.owners[es.dst][dst]), 1)
+            self.count.append(count)
+            remote = count > 0
+            remote[np.arange(n_src), self.owners[es.src]] = False
+            self.H[i] = remote.sum(axis=0)
+            self.as_dst[es.dst].append(i)
+            self.as_src[es.src].append(i)
+
+    def _smooth(self, W, H):
+        span = self.u @ _lse(W, self.tau / self.a)
+        traffic = _lse(self.x @ H, self.tau / self.b)
+        return self.a * span + self.b * traffic
+
+    def exact(self, W=None, H=None):
+        W = self.W if W is None else W
+        H = self.H if H is None else H
+        return self.a * (self.u @ W.max(axis=1)) + self.b * (self.x @ H).max()
+
+    def _delta(self, layer, v, q):
+        """Changed rows of W and H if node v of ``layer`` moves to q."""
+        p = self.owners[layer][v]
+        dW, dH = {}, defaultdict(lambda: np.zeros(self.k))
+        for i in self.as_dst[layer]:
+            row = np.zeros(self.k)
+            w = self.node_work[i][v]
+            row[p], row[q] = -w, w
+            dW[i] = row
+            src_owner = self.owners[self.sets[i].src]
+            count = self.count[i]
+            senders, repeats = np.unique(self.incoming[i][v], return_counts=True)
+            for s, r in zip(senders, repeats):
+                if count[s, p] == r and src_owner[s] != p:
+                    dH[i][p] -= 1
+                if count[s, q] == 0 and src_owner[s] != q:
+                    dH[i][q] += 1
+        for i in self.as_src[layer]:
+            count = self.count[i]
+            if count[v, p] > 0:
+                dH[i][p] += 1
+            if count[v, q] > 0:
+                dH[i][q] -= 1
+        return dW, dH
+
+    def _apply(self, layer, v, q, dW, dH):
+        p = self.owners[layer][v]
+        for i, row in dW.items():
+            self.W[i] += row
+        for i, row in dH.items():
+            self.H[i] += row
+        for i in self.as_dst[layer]:
+            for s in self.incoming[i][v]:
+                self.count[i][s, p] -= 1
+                self.count[i][s, q] += 1
+        self.owners[layer][v] = q
+
+    def _neighbour_parts(self):
+        """(layer, node, other partition) for every node with an edge to or
+        from another partition."""
+        moves = set()
+        for es in self.sets:
+            src, dst = es.edge_index
+            ps, pd = self.owners[es.src][src], self.owners[es.dst][dst]
+            cut = np.flatnonzero(ps != pd)
+            moves.update(zip([es.dst] * len(cut), dst[cut].tolist(), ps[cut].tolist()))
+            moves.update(zip([es.src] * len(cut), src[cut].tolist(), pd[cut].tolist()))
+        return sorted(moves)
+
+    def run(self, passes, seed=0):
+        rng = np.random.default_rng(seed)
+        best = self.exact()
+        best_owners = [o.copy() for o in self.owners]
+        current = self._smooth(self.W, self.H)
+        for _ in range(passes):
+            moves = self._neighbour_parts()
+            rng.shuffle(moves)
+            accepted = 0
+            for layer, v, q in moves:
+                if self.owners[layer][v] == q:
+                    continue
+                dW, dH = self._delta(layer, v, q)
+                W, H = self.W.copy(), self.H.copy()
+                for i, row in dW.items():
+                    W[i] += row
+                for i, row in dH.items():
+                    H[i] += row
+                value = self._smooth(W, H)
+                if value < current - 1e-9:
+                    self._apply(layer, v, q, dW, dH)
+                    current = value
+                    accepted += 1
+                    exact = self.exact()
+                    if exact < best - 1e-9:
+                        best = exact
+                        best_owners = [o.copy() for o in self.owners]
+            if accepted == 0:
+                break
+        return best, best_owners
+
+
+def _lse(values, scale):
+    """Smooth maximum along the last axis: scale * log sum exp(v / scale)."""
+    values = np.asarray(values, dtype=float)
+    top = values.max(axis=-1, keepdims=True)
+    return (top + scale * np.log(np.exp((values - top) / scale).sum(
+        axis=-1, keepdims=True))).squeeze(-1)
+
+
+def model_refined(
+    graph, k, model: CostModel, rotations: int = 4, passes: int = 8,
+    temperature: float = 0.05,
+) -> List[np.ndarray]:
+    """``model_bands`` followed by single-node refinement (see _Refiner)."""
+    owners = model_bands(graph, k, model, rotations)
+    _, owners = _Refiner(graph, model, k, owners, temperature).run(passes)
+    return owners

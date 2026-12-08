@@ -12,7 +12,7 @@ strategy_args() {
     case $1 in
         lon_bands_cost) echo --partition lon_bands --partition-cost-model "$COST" ;;
         rcb_cost) echo --partition rcb --partition-cost-model "$COST" ;;
-        model_bands*) echo --partition model_bands --partition-cost-model "${MODEL_COST:-$COST}" ;;
+        model_*) echo --partition "$1" --partition-cost-model "${MODEL_COST:-$COST}" ;;
         *) echo --partition "$1" ;;
     esac
 }

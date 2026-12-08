@@ -302,7 +302,8 @@ def test_inference_chunk_rows_from_yaml(tmp_path):
     assert parse_args([])[0].inference_chunk_rows is None
 
 
-def test_model_bands_minimises_the_modelled_step_time(tmp_path, monkeypatch):
+@pytest.mark.parametrize("method", ["model_bands", "model_refined"])
+def test_model_strategies_lower_the_modelled_step_time(tmp_path, monkeypatch, method):
     import neural_lam.graph_parallel_run as runner
     from neural_lam.graph_viewer.costs import CostModel
     from neural_lam.graph_viewer.step_model import step_terms
@@ -311,7 +312,7 @@ def test_model_bands_minimises_the_modelled_step_time(tmp_path, monkeypatch):
     cost = _cost_model(tmp_path / "cost.json")
     config = tmp_path / "experiment.yaml"
     config.write_text(
-        f"parallel: {{partition: {{method: model_bands, cost_model: {cost}}}}}"
+        f"parallel: {{partition: {{method: {method}, cost_model: {cost}}}}}"
     )
     run, _ = parse_args(["--experiment", str(config)])
     args = SimpleNamespace(config_path="unused.yaml", graph="tiny")
@@ -354,3 +355,22 @@ def test_step_terms_by_hand():
     assert terms.span == pytest.approx(edges + 0.75 * nodes)
     assert terms.traffic == 0
     assert terms.time_ms == pytest.approx(1.0 + terms.span)
+
+
+def test_refiner_bookkeeping_matches_recomputation():
+    from neural_lam.graph_viewer.costs import CostModel
+    from neural_lam.graph_viewer.step_model import _Refiner, step_terms
+
+    graph = _viewer_graph()
+    model = CostModel.uniform(graph)
+    rng = np.random.default_rng(1)
+    owners = [rng.integers(0, 3, len(layer)) for layer in graph.layers]
+    refiner = _Refiner(graph, model, 3, owners, temperature=0.05)
+    start = refiner.exact()
+    best, best_owners = refiner.run(passes=3)
+    constant = step_terms(graph, owners, 3, model).time_ms - start
+    assert best <= start
+    assert step_terms(graph, best_owners, 3, model).time_ms == pytest.approx(best + constant)
+    assert step_terms(graph, refiner.owners, 3, model).time_ms == pytest.approx(
+        refiner.exact() + constant
+    )

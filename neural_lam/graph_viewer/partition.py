@@ -529,6 +529,23 @@ class ModelBands(GraphPartitioner):
         return model_bands(graph, self.k, self.cost_model, self.rotations)
 
 
+class ModelRefined(ModelBands):
+    """``model_bands`` followed by single-node moves that lower the modelled
+    step time further (``step_model.model_refined``)."""
+
+    name = "model_refined"
+
+    def partition_graph(self, graph):
+        # Local
+        from .step_model import model_refined
+
+        if self.cost_model is None:
+            raise ValueError(
+                f"{self.name} needs a cost model (--partition-cost-model)"
+            )
+        return model_refined(graph, self.k, self.cost_model, self.rotations)
+
+
 STRATEGIES: Dict[str, Callable[[int], Partitioner]] = {
     LongitudeBands.name: LongitudeBands,
     RecursiveCoordinateBisection.name: RecursiveCoordinateBisection,
@@ -541,6 +558,7 @@ STRATEGIES: Dict[str, Callable[[int], Partitioner]] = {
     Mesh0MtKaHyPar.name: Mesh0MtKaHyPar,
     Mesh0MtKaHyParUnweighted.name: Mesh0MtKaHyParUnweighted,
     ModelBands.name: ModelBands,
+    ModelRefined.name: ModelRefined,
 }
 
 
