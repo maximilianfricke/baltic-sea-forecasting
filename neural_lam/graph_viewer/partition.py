@@ -502,6 +502,50 @@ class Mesh0MtKaHyParUnweighted(Mesh0MtKaHyPar):
     weighted = False
 
 
+class ModelBands(GraphPartitioner):
+    """Per-layer longitude bands that minimise the modelled step time.
+
+    Needs a cost model (``cost_model``); its optional ``step_time`` section
+    holds the fitted coefficients, otherwise the partition study's fit is
+    used. See ``step_model.py``.
+    """
+
+    name = "model_bands"
+    needs_cost_model = True
+    rotations = 4
+
+    def __init__(self, k):
+        super().__init__(k)
+        self.cost_model = None
+
+    def partition_graph(self, graph):
+        # Local
+        from .step_model import model_bands
+
+        if self.cost_model is None:
+            raise ValueError(
+                f"{self.name} needs a cost model (--partition-cost-model)"
+            )
+        return model_bands(graph, self.k, self.cost_model, self.rotations)
+
+
+class ModelRefined(ModelBands):
+    """``model_bands`` followed by single-node moves that lower the modelled
+    step time further (``step_model.model_refined``)."""
+
+    name = "model_refined"
+
+    def partition_graph(self, graph):
+        # Local
+        from .step_model import model_refined
+
+        if self.cost_model is None:
+            raise ValueError(
+                f"{self.name} needs a cost model (--partition-cost-model)"
+            )
+        return model_refined(graph, self.k, self.cost_model, self.rotations)
+
+
 STRATEGIES: Dict[str, Callable[[int], Partitioner]] = {
     LongitudeBands.name: LongitudeBands,
     RecursiveCoordinateBisection.name: RecursiveCoordinateBisection,
@@ -513,6 +557,8 @@ STRATEGIES: Dict[str, Callable[[int], Partitioner]] = {
     Mesh0MetisUnweighted.name: Mesh0MetisUnweighted,
     Mesh0MtKaHyPar.name: Mesh0MtKaHyPar,
     Mesh0MtKaHyParUnweighted.name: Mesh0MtKaHyParUnweighted,
+    ModelBands.name: ModelBands,
+    ModelRefined.name: ModelRefined,
 }
 
 
@@ -524,6 +570,16 @@ def uses_layer_weights(strategy: str) -> bool:
     """
     cls = STRATEGIES[strategy]
     return not issubclass(cls, (PerLayerPartitioner, GraphPartitioner))
+
+
+def needs_cost_model(strategy: str) -> bool:
+    """Whether ``strategy`` cannot run without a cost model."""
+    return getattr(STRATEGIES[strategy], "needs_cost_model", False)
+
+
+def accepts_cost_model(strategy: str) -> bool:
+    """Whether a cost model changes the result of ``strategy``."""
+    return uses_layer_weights(strategy) or needs_cost_model(strategy)
 
 
 def load_owner_file(path, graph) -> tuple:
@@ -573,6 +629,7 @@ def partition_layers(
     reference_layer: int = 0,
     layer_lon_lat: Optional[List[np.ndarray]] = None,
     graph=None,
+    cost_model=None,
 ) -> List[np.ndarray]:
     """Partition every layer with one geometric rule.
 
@@ -597,6 +654,8 @@ def partition_layers(
         coordinates reproduces tie-breaking exactly).
     graph : graph.ViewerGraph, optional
         Required by graph-based strategies (``GraphPartitioner``).
+    cost_model : costs.CostModel, optional
+        Required by strategies with ``needs_cost_model``.
 
     Returns
     -------
@@ -606,6 +665,8 @@ def partition_layers(
     if isinstance(partitioner, GraphPartitioner):
         if graph is None:
             raise ValueError(f"{strategy} needs the graph (graph=...)")
+        if getattr(partitioner, "needs_cost_model", False):
+            partitioner.cost_model = cost_model
         return partitioner.partition_graph(graph)
     if isinstance(partitioner, PerLayerPartitioner):
         if layer_lon_lat is None:
