@@ -522,7 +522,7 @@ IMPL=parallel RES=0.25 PERIOD=1m AR=1 HIDDEN=128 PARTITION=lon_bands CKPT=0 \
 | `HIDDEN` | `64`, any | hidden size |
 | `BATCH` | `2`, any | batch size (incomplete last batch is dropped) |
 | `PRELOAD` | `1`, `0` | `1`: whole period loaded onto the GPU before the loop; `0`: stream from disk |
-| `PARTITION` | `rcb`, `lon_bands`, `owners.npz` | partitioning strategy, or own rank arrays saved with `np.savez(path, grid=..., mesh_0=..., mesh_1=...)` (other keys are ignored) |
+| `PARTITION` | `rcb`, `lon_bands`, any [registered strategy](docs/graph-experiments.md#choose-a-partition), `owners.npz` | partitioning strategy, or own rank arrays saved with `np.savez(path, grid=..., mesh_0=..., mesh_1=...)` (other keys are ignored; `K` or `world_size` is checked against the GPU count). Append `--partition-cost-model <json>` to balance `rcb` or `lon_bands` by modelled work |
 | `CKPT` | `1`, `0` | gradient checkpointing |
 | `EPOCHS` | `1`, any | passes over the period |
 

@@ -61,18 +61,29 @@ def input_path(value):
     return str(Path(expanded).expanduser())
 
 
-def partition_argument(value):
+def partition_arguments(value):
+    """Runner options for ``parallel.partition``."""
     # Only workers import the graph library. The Slurm launcher stays lightweight.
-    from .graph_viewer.partition import STRATEGIES
+    from .graph_viewer.partition import STRATEGIES, uses_layer_weights
 
     spec = {"method": value} if isinstance(value, str) else mapping(value, "parallel.partition")
     method = spec.get("method")
-    if set(spec) == {"method"} and isinstance(method, str) and method in STRATEGIES:
-        return method
+    if isinstance(method, str) and method in STRATEGIES:
+        if set(spec) == {"method"}:
+            return ["--partition", method]
+        if set(spec) == {"method", "cost_model"}:
+            if not uses_layer_weights(method):
+                raise ValueError(
+                    f"parallel.partition {method} does not use a cost_model"
+                )
+            return [
+                "--partition", method,
+                "--partition-cost-model", input_path(spec["cost_model"]),
+            ]
     if set(spec) == {"method", "path"} and method == "owners_file":
         path = input_path(spec["path"])
         if path.endswith(".npz"):
-            return path
+            return ["--partition", path]
         raise ValueError("owners_file requires a .npz file")
     raise ValueError(
         f"Invalid parallel.partition {value!r}. Available strategies: {', '.join(STRATEGIES)}"
@@ -126,7 +137,7 @@ def experiment_arguments(path):
                 else:
                     args.append("--grad_checkpointing" if value else "--no-grad_checkpointing")
             elif name == "parallel.partition":
-                args.extend(("--partition", partition_argument(value)))
+                args.extend(partition_arguments(value))
             elif key in OPTIONS[section]:
                 if type(value) not in (str, int):
                     raise ValueError(f"{name} requires a string or integer")

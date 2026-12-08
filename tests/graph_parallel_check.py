@@ -69,7 +69,8 @@ def main():
     # model are lambdas bound to the instance they were created for
     reference, data, args = build(argv, options.architecture)
     parallel = graph_parallel.distribute(
-        build(argv, options.architecture)[0], get_owners(options.partition, args, size),
+        build(argv, options.architecture)[0],
+        get_owners(options.partition, args, size, options.partition_cost_model),
         halo_backend=options.halo_backend,
     )
     torch.set_float32_matmul_precision("highest")
