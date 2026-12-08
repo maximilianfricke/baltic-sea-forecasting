@@ -42,6 +42,7 @@ This is an excerpt from the run YAML. The other settings in that file apply to e
 | `model.hidden_dim` and processor layers | Set the common width with `hidden_dim`. The YAML lists optional grid, mesh-node and edge width overrides. Set decoder depth with `processor_layers`, encoder depth with `encoder_processor_layers` and prior depth with `prior_processor_layers`. |
 | Data and rollout | `run.period` selects forecast start times from the training split. `run.batch_size` and `data.num_workers` control batching and loading. `data.preload: true` places the selected batches on the devices before the loop. `run.ar_steps` sets the rollout length. |
 | Training | `run.mode` selects `train` or `forecast`. The YAML also sets `run.epochs`, `run.seed` and `run.grad_checkpointing`. |
+| Forecast memory | `run.inference_chunk_rows` (forecast mode, optional) evaluates MLPs and Interaction Network message passing in chunks of that many nodes or edges. The forecast is unchanged up to round-off, and peak memory falls from the largest edge set to one chunk: at 0.25° one GTX 1080 Ti forecasts with hidden 256 at `65536`. Graph Transformer attention is not chunked. |
 
 ## Choose a partition
 

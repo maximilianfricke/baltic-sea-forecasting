@@ -18,7 +18,7 @@ import torch
 import torch.distributed as dist
 
 # Local
-from . import graph_parallel, train_model
+from . import graph_parallel, train_model, utils
 from .cpu_affinity import SharedCPUs
 from .experiment_config import ARCHITECTURES, HALO_BACKENDS, experiment_arguments
 from .graph_viewer.costs import CostModel, node_weights
@@ -72,6 +72,13 @@ def parse_args(argv):
         action=argparse.BooleanOptionalAction,
         default=False,
         help="Load all batches of the period onto the device before the loop",
+    )
+    parser.add_argument(
+        "--inference-chunk-rows",
+        type=int,
+        metavar="ROWS",
+        help="Forecast mode: evaluate MLPs and message passing in chunks of "
+        "ROWS nodes or edges to cut peak memory (results unchanged)",
     )
     parser.add_argument(
         "--partition",
@@ -245,7 +252,9 @@ def main(argv=None):
                 optimizer.step()
                 optimizer.zero_grad()
             else:
-                with torch.no_grad():
+                with torch.no_grad(), utils.inference_chunking(
+                    run.inference_chunk_rows
+                ):
                     forecast, _ = model.unroll_prediction(batch[0], *batch[2:5])
                     if run.impl == "parallel":
                         forecast = graph_parallel.gather_grid(model, forecast)

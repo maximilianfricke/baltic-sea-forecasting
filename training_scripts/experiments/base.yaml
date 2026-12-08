@@ -35,3 +35,4 @@ run:
   epochs: 1
   seed: 42
   grad_checkpointing: true
+  # inference_chunk_rows: 65536      # forecast mode: chunked MLPs and message passing
