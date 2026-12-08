@@ -1,6 +1,6 @@
 # Training benchmark settings of the partition study (1°, hidden 256, batch 2,
 # one AR step, processor_layers 2, no checkpointing), as runner arguments.
-COST=neural_lam/graph_viewer/weights/global_hierarchical_graph_h256.json
+COST=${COST:-neural_lam/graph_viewer/weights/global_hierarchical_graph_h256.json}
 TRAIN=(--impl parallel --mode train --period 1m --epochs 6 --warmup-steps 6
        --config_path "${CONFIG_PATH:-$CONFIG1}" --graph "${GRAPH:-global_hierarchical_graph}"
        --hidden_dim "${HIDDEN:-256}" --processor_layers 2 --batch_size 2
