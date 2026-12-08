@@ -39,7 +39,8 @@ def main():
             configs.append((label, json.load(f)))
     keys = []
     for _, s in configs:
-        keys += [k for k in s["strategies"] if k not in keys]
+        # Synthetic partitions only serve the model fit
+        keys += [k for k in s["strategies"] if k not in keys and not k.startswith("syn_")]
     names = {k: s["strategies"][k]["name"] for _, s in configs for k in s["strategies"]}
 
     def relative(s, k):
@@ -119,11 +120,10 @@ def main():
     for handle in legend.legend_handles:
         handle.set_facecolor(NEUTRAL)
     footer(fig, [
-        "Each marker: mean over all measured steps of 2–4 interleaved runs "
-        "(one Slurm job per configuration). Main branch, GTX 1080 Ti, batch 2 "
-        "(0.25°: batch 1), one AR step.",
-        "Configurations differ in graph, hidden size, GPU count or halo backend; "
-        "see the table in the study notes.",
+        "Each marker: mean of all measured steps over 2–4 interleaved runs in one Slurm job "
+        "(0.25°: 20th percentile, as the node had bursts of interference).",
+        "Main branch, GTX 1080 Ti, batch 2 (0.25°: batch 1), one AR step. Configurations "
+        "differ in graph, hidden size, GPU count or halo backend.",
     ])
     fig.savefig(out_png, dpi=150, facecolor="white")
 

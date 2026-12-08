@@ -17,8 +17,11 @@ slowest rank, peak memory per rank, settings) and the owners it used (`.owners.n
 | 10161 | `e025.sbatch` | 0.25° 4-GPU chunked forecast (barrier-timed); 8 strategies × 2 runs at 0.25°, hidden 64 |
 | 10168, 10169 | `sweep.sbatch` | 11 strategies × 3 runs at hidden 64 and 128 |
 | 10170 | `analyse_025.sbatch` | Analysis of 10161 on the cluster (needs the 0.25° data) |
+| 10201 | `f025.sbatch` | 0.25°: 8 strategies + 7 synthetic partitions × 3 runs of 37 steps; step-time fit on that graph |
+| 10220 | `diff025.sbatch` | Do 0.25°-fitted coefficients change the model strategies' partitions? (`model_bands`: no; `model_refined`: 0.9% of grid nodes) |
 
-`summary-*.json`: output of `analyse.py` (per strategy: mean, median, run means, peak memory,
+`summary-025-h64-4gpu-10201.json` uses the 20th percentile of steps (bursts of interference
+on that node); the others use means. `summary-*.json`: output of `analyse.py` (per strategy: mean, median, run means, peak memory,
 span, traffic; plus the fitted step-time model). `configs.md` and `figures-configs.png`:
 all configurations side by side (`configs.py`). `figures-h256-4gpu/`: slides for job 10150
 (`figures.py`).

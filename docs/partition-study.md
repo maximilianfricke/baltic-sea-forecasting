@@ -16,8 +16,10 @@ Job scripts, analysis and figure code are in
 halo exchange unless stated. Every job runs all strategies interleaved, 2–4 times, 15–45
 measured steps each.
 
-**Main's default (`rcb`) is 3–5% slower than the best split** at hidden ≥ 128, and the two
-new strategies, which minimise the step-time model below, are the fastest or tied for fastest:
+**Main's default (`rcb`) is 2–5% slower than the best split** at hidden ≥ 128 on the 1°
+graphs. `model_bands`, which minimises the step-time model below, is the fastest or tied for
+fastest everywhere, including 0.25°; `model_refined` is slightly faster still at 1° but slower
+at 0.25°:
 
 | Configuration | Default `rcb` | `lon_bands` + cost model | `model_bands` | `model_refined` | Job |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -27,7 +29,12 @@ new strategies, which minimise the step-time model below, are the fastest or tie
 | 1° icosahedral, hidden 128, 4 GPUs | 102.6 ms | 100.0 ms | 100.1 ms | **99.5 ms** | 10169 |
 | 1° icosahedral, hidden 64, 4 GPUs | 83.1 ms | 80.4 ms | 82.5 ms | 83.1 ms | 10168 |
 | 1° cluster graph, hidden 256, 4 GPUs | 215.2 ms | 209.2 ms | 208.7 ms | **207.9 ms** | 10153 |
-| 0.25° cluster graph, hidden 64, 4 GPUs | 338.2 ms | 330.0 ms | **324.3 ms** | 331.6 ms | 10161 |
+| 0.25° cluster graph, hidden 64, 4 GPUs ¹ | 338.9 ms | 341.4 ms | **333.9 ms** | 355.0 ms | 10201 |
+
+¹ 20th percentile of 111 steps per strategy (3 runs of 37): bursts of interference on the
+node added 30–100 ms to stretches of some runs, and the clean steps are tight (± 2 ms). By
+median the order is the same (`model_bands` 335.7, `rcb` 347.6 ms). An earlier, shorter job
+(10161; 2 runs of 15 steps) also had `model_bands` fastest (324.3 ms mean, `rcb` 338.2 ms).
 
 Full tables, with every strategy, in
 [`configs.md`](../benchmark_results/main-study/configs.md).
@@ -36,9 +43,10 @@ Full tables, with every strategy, in
   dominated by fixed costs, and even node-ID chunks is not slower.
 - METIS, Mt-KaHyPar and RCB on mesh 0 are no faster than the default; node-ID chunks is 4–15%
   slower wherever the partition matters.
-- `model_refined` gains over `model_bands` on 1° graphs but not at 0.25°, where its node
-  moves follow coefficients fitted at 1°. Both take longer to compute than the others: 2 s and 5 s per
-  rank at 1°, 40 s and 65 s at 0.25°.
+- `model_refined` gains over `model_bands` on 1° graphs but is 5% slower than the default at
+  0.25°, about 20 ms above its prediction: at that size its scattered single-node moves cost
+  more than the model's traffic term captures. Use `model_bands` there. Both take longer to
+  compute than the other strategies: 2 s and 5 s per rank at 1°, 40 s and 65 s at 0.25°.
 - Peak memory differs by at most 7% between strategies (1° hidden 256: 2.98 GiB for
   `model_refined` to 3.18 GiB for `rcb`).
 
@@ -48,8 +56,17 @@ time = 49.6 ms + 0.76 µs × span + 0.35 µs × traffic (R² = 0.972, RMS error 
 
 with span and traffic as defined [below](#a-model-of-step-time). Other configurations give
 R² 0.93–0.99 (P2P 0.992, cluster graph 0.987, hidden 128 0.969, 2 GPUs 0.929); at hidden
-64 the partition explains nothing (R² 0.14), and the 0.25° fit has too few runs to pin
-down the coefficients. Under the main fit, `model_refined` is 0.7 ms above the model's floor
+64 the partition explains nothing (R² 0.14).
+
+**At 0.25°** (job 10201) the fit uses the eight strategies plus seven synthetic partitions
+(cost-balanced bands with random node moves or shifted borders, as in November):
+time = 38.0 ms + 0.147 µs × span + 0.098 µs × traffic (R² 0.89 on the 20th percentiles,
+0.80 on means). The ratio of the traffic and span coefficients, the only part that changes a
+partition, is 0.67, against 0.66 in the November fit the strategies used so far. Recomputed
+with the 0.25° coefficients, `model_bands` gives exactly the same split and `model_refined`
+moves 0.9% of the grid nodes for a modelled 0.1 ms (job 10220), so the 0.25° results above
+did not suffer from 1° coefficients and needed no rerun. The 0.25° cost model now carries
+this fit. Under the main fit, `model_refined` is 0.7 ms above the model's floor
 (perfect balance and minimal halo), and re-optimising with the main coefficients instead of
 the November ones gains 0.02 ms: further gains need a better model, not a better search.
 Counting one halo exchange per grid-to-mesh application (main's backends) instead of the
