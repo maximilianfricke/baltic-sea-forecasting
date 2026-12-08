@@ -46,7 +46,7 @@ def main():
         rows = s["strategies"]
         if k not in rows or REFERENCE not in rows:
             return None
-        return 100 * (rows[k]["mean_ms"] / rows[REFERENCE]["mean_ms"] - 1)
+        return 100 * (rows[k]["time_ms"] / rows[REFERENCE]["time_ms"] - 1)
 
     # Order strategies by their mean relative time over configurations
     def score(k):
@@ -63,8 +63,8 @@ def main():
             rows = s["strategies"]
             if k in rows:
                 r = relative(s, k)
-                cells.append(f"{rows[k]['mean_ms']:.1f} ({r:+.1f}%)" if r is not None
-                             else f"{rows[k]['mean_ms']:.1f}")
+                cells.append(f"{rows[k]['time_ms']:.1f} ({r:+.1f}%)" if r is not None
+                             else f"{rows[k]['time_ms']:.1f}")
             else:
                 cells.append("—")
         lines.append(f"| {names[k]} | " + " | ".join(cells) + " |")

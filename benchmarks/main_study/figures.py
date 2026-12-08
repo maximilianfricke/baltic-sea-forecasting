@@ -118,8 +118,8 @@ def column_labels(ax, points, gap, outliers=()):
 
 def box_figure(s, out, setup):
     rows = s["strategies"]
-    order = sorted(rows, key=lambda k: rows[k]["mean_ms"])[::-1]
-    best_time = min(rows, key=lambda k: rows[k]["mean_ms"])
+    order = sorted(rows, key=lambda k: rows[k]["time_ms"])[::-1]
+    best_time = min(rows, key=lambda k: rows[k]["time_ms"])
     best_mem = min(rows, key=lambda k: rows[k]["peak_gib"])
     fig = page(
         "Training step time and peak memory by partitioning strategy",
@@ -143,11 +143,11 @@ def box_figure(s, out, setup):
             flierprops=dict(marker="o", markersize=4, markerfacecolor=c,
                             markeredgecolor="none", alpha=0.6),
         )
-        mu = rows[k]["mean_ms"]
+        mu = rows[k]["time_ms"]
         ax1.plot([mu], [i], marker="D", markersize=9, color="white",
                  markeredgecolor=INK, markeredgewidth=1.5, zorder=4)
         ax1.text(min(np.percentile(steps, 75) + 0.02 * (hi - lo), hi), i + 0.36,
-                 f"mean {mu:.1f} ms", ha="left", va="center", fontsize=13,
+                 f"{s.get('stat', 'mean')} {mu:.1f} ms", ha="left", va="center", fontsize=13,
                  color=INK, weight="bold" if k == best_time else "normal")
         p = rows[k]["peak_gib"]
         ax2.plot([p], [i], "o", markersize=13, color=c,
@@ -199,7 +199,7 @@ def scatter_figure(s, out, setup, x_key, title, subtitle, xlabel, log=False,
     elif x_key == "traffic":  # MB per step per sample, fp32
         hidden = s.get("hidden_dim", 256)
         x = {k: v * hidden * 4 / 1e6 for k, v in x.items()}
-    t = {k: rows[k]["mean_ms"] for k in rows}
+    t = {k: rows[k]["time_ms"] for k in rows}
     keys = list(rows)
 
     def linear(keys_):
@@ -284,7 +284,7 @@ def model_figure(s, out, setup):
         + f["traffic_us"] * 1e-3 * r["traffic"]
         for k, r in rows.items()
     }
-    meas = {k: r["mean_ms"] for k, r in rows.items()}
+    meas = {k: r["time_ms"] for k, r in rows.items()}
     lo = min(min(pred.values()), min(meas.values()))
     hi = max(max(pred.values()), max(meas.values()))
     pad = 0.06 * (hi - lo)

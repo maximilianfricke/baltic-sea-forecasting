@@ -73,7 +73,14 @@ def load_runs(dirs, tag):
     return dict(runs)
 
 
-def summarise(runs, graph, model):
+STATISTICS = {
+    "mean": np.mean,
+    "median": np.median,
+    "p20": lambda x: np.percentile(x, 20),  # robust to bursts of interference
+}
+
+
+def summarise(runs, graph, model, stat="mean"):
     rows = {}
     for strategy, records in runs.items():
         k = records[0]["ranks"]
@@ -90,6 +97,7 @@ def summarise(runs, graph, model):
             "name": display_name(strategy),
             "runs": len(records),
             "steps": int(len(steps)),
+            "time_ms": float(STATISTICS[stat](steps)),
             "mean_ms": float(steps.mean()),
             "median_ms": float(np.median(steps)),
             "run_means_ms": [float(np.mean(r["step_ms"][r["warmup_steps"]:]))
@@ -110,7 +118,7 @@ def fit(rows, keys=None):
     R² and RMS error."""
     keys = list(rows) if keys is None else keys
     X = np.array([[1.0, rows[k]["span"], rows[k]["traffic"]] for k in keys])
-    y = np.array([rows[k]["mean_ms"] for k in keys])
+    y = np.array([rows[k]["time_ms"] for k in keys])
     coef, *_ = np.linalg.lstsq(X, y, rcond=None)
     residual = y - X @ coef
     r2 = 1 - residual @ residual / ((y - y.mean()) @ (y - y.mean()))
@@ -135,6 +143,7 @@ def main():
         default="neural_lam/graph_viewer/weights/global_hierarchical_graph_h256.json",
     )
     parser.add_argument("--out")
+    parser.add_argument("--stat", choices=list(STATISTICS), default="mean")
     parser.add_argument(
         "--write-cost", metavar="JSON",
         help="Save the cost model with the fit as its step_time section",
@@ -146,10 +155,11 @@ def main():
     graph_name = args.graph or next(iter(runs.values()))[0]["graph"]
     graph = load_viewer_graph(args.config, graph_name)
     model = CostModel.load(args.cost)
-    rows = summarise(runs, graph, model)
+    rows = summarise(runs, graph, model, args.stat)
     coefficients = fit(rows) if len(rows) >= 4 else None
-    print(f"{'strategy':32s} runs  mean   median  peak   span    traffic  old-model  new-model")
-    for key in sorted(rows, key=lambda k: rows[k]["mean_ms"]):
+    print(f"{'strategy':32s} runs  time   median  peak   span    traffic  old-model  new-model")
+    print(f"time: {args.stat} of all measured steps")
+    for key in sorted(rows, key=lambda k: rows[k]["time_ms"]):
         r = rows[key]
         new = (
             coefficients["constant_ms"]
@@ -160,7 +170,7 @@ def main():
         )
         spread = np.ptp(r["run_means_ms"])
         print(
-            f"{r['name']:32s} {r['runs']:3d} {r['mean_ms']:7.1f} {r['median_ms']:7.1f} "
+            f"{r['name']:32s} {r['runs']:3d} {r['time_ms']:7.1f} {r['median_ms']:7.1f} "
             f"{r['peak_gib']:5.2f} {r['span'] / 1e3:7.1f} {r['traffic']:8.0f} "
             f"{r['predicted_ms']:8.1f} {new:9.1f}   (run spread {spread:.1f})"
         )
@@ -185,6 +195,7 @@ def main():
         with open(args.out, "w", encoding="utf-8") as f:
             json.dump(
                 {"tag": args.tag, "graph": graph_name, "cost_model": args.cost,
+                 "stat": args.stat,
                  "hidden_dim": next(iter(runs.values()))[0]["hidden_dim"],
                  "fit": coefficients, "strategies": rows},
                 f, indent=1,
