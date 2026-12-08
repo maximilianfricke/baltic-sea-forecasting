@@ -157,6 +157,7 @@ def main():
         with open(args.out, "w", encoding="utf-8") as f:
             json.dump(
                 {"tag": args.tag, "graph": graph_name, "cost_model": args.cost,
+                 "hidden_dim": next(iter(runs.values()))[0]["hidden_dim"],
                  "fit": coefficients, "strategies": rows},
                 f, indent=1,
             )
