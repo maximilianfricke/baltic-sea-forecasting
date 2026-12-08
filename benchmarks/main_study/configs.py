@@ -79,9 +79,9 @@ def main():
         f.write("\n".join(lines + fits) + "\n")
     print("\n".join(lines + fits))
 
-    fig = page("Model-optimised partitions are fastest in every configuration",
-               "Mean training step time relative to main's default (RCB). "
-               "Left is better; green: model-optimised.")
+    fig = page("Model-optimised bands beat main's default everywhere",
+               "Mean step time relative to main's default (RCB); left is better. "
+               "At hidden 64 all strategies are within noise.")
     ax = fig.add_axes([0.25, 0.17, 0.72, 0.64])
     n = len(configs)
     offsets = np.linspace(-0.3, 0.3, n) if n > 1 else [0.0]
@@ -114,7 +114,7 @@ def main():
     ax.spines["bottom"].set_color(GRID)
     ax.tick_params(axis="x", colors=MUTED, labelsize=13)
     ax.tick_params(axis="y", length=0)
-    legend = ax.legend(loc="lower right", frameon=False, fontsize=13,
+    legend = ax.legend(loc="upper right", frameon=False, fontsize=13,
                        title="configuration", title_fontsize=13)
     for handle in legend.legend_handles:
         handle.set_facecolor(NEUTRAL)
