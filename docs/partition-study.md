@@ -16,6 +16,14 @@ Job scripts, analysis and figure code are in
 halo exchange unless stated. Every job runs all strategies interleaved, 2–4 times, 15–45
 measured steps each.
 
+> **Model configuration.** To stay comparable with the November study, every run uses 2
+> decoder processor layers (1 encoder, 1 prior) and one width for all hidden representations.
+> Main's default model has 3 decoder layers, and the paper's model is deeper and narrower at
+> the grid (6 processing layers; mesh 256, grid 128, grid–mesh edges 32). More layers shift
+> work towards the mesh, and narrower grid–mesh edges make grid edges cheaper than the
+> step-time model assumes (it counts every edge update alike), so the gains for the paper's
+> model are not measured yet.
+
 **Main's default (`rcb`) is 2–5% slower than the best split** at hidden ≥ 128 on the 1°
 graphs. `model_bands`, which minimises the step-time model below, is the fastest or tied for
 fastest everywhere, including 0.25°; `model_refined` is slightly faster still at 1° but slower
