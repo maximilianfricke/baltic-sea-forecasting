@@ -516,6 +516,16 @@ STRATEGIES: Dict[str, Callable[[int], Partitioner]] = {
 }
 
 
+def uses_layer_weights(strategy: str) -> bool:
+    """Whether ``partition_layers`` balances ``strategy`` by ``layer_weights``.
+
+    True for the shared-border strategies (``lon_bands``, ``rcb``); per-layer
+    and graph-based strategies ignore the weights.
+    """
+    cls = STRATEGIES[strategy]
+    return not issubclass(cls, (PerLayerPartitioner, GraphPartitioner))
+
+
 def load_owner_file(path, graph) -> tuple:
     """Owners per layer from a saved ``.npz``; returns (owners, k).
 

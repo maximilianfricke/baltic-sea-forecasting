@@ -161,6 +161,112 @@ def test_owner_file_selected_from_yaml(tmp_path):
         get_owners(run.partition, None, 4)
 
 
+def _viewer_graph():
+    """Ring of 36 grid and 12 mesh nodes on the equator; every grid node
+    between 0 and 90 degrees east receives 10 m2g edges, every other one 1."""
+    from neural_lam.graph_viewer.graph import EdgeSet, Layer, ViewerGraph
+
+    grid_lon = np.arange(-175, 180, 10.0)
+    mesh_lon = np.arange(-165, 180, 30.0)
+    near = np.abs((grid_lon[:, None] - mesh_lon[None] + 180) % 360 - 180).argmin(1)
+    layers = [
+        Layer("Grid", np.column_stack([grid_lon, 0 * grid_lon]), -1),
+        Layer("Mesh 0", np.column_stack([mesh_lon, 0 * mesh_lon]), 0),
+    ]
+    grid = np.arange(len(grid_lon))
+    g2m = np.stack([grid, near])
+    receivers = np.repeat(grid, np.where((grid_lon > 0) & (grid_lon < 90), 10, 1))
+    m2g = np.stack([near[receivers], receivers])
+    mesh = np.arange(len(mesh_lon))
+    m2m = np.stack([mesh, np.roll(mesh, 1)])
+    edge_sets = [
+        EdgeSet("g2m", "g2m", 0, 1, g2m),
+        EdgeSet("m2g", "m2g", 1, 0, m2g),
+        EdgeSet("m2m 0", "m2m", 1, 1, m2m),
+    ]
+    return ViewerGraph("tiny", False, layers, edge_sets)
+
+
+def _cost_model(path):
+    import json
+
+    sets = ("g2m", "m2g", "m2m 0")
+    path.write_text(json.dumps({
+        "name": "tiny",
+        "memory": {
+            "node": {"Grid": 1.0, "Mesh 0": 1.0},
+            "edge": {"g2m": 1.0, "m2g": 20.0, "m2m 0": 1.0},
+        },
+        "usage": {"edge": dict.fromkeys(sets, 1), "exchanges": dict.fromkeys(sets, 1)},
+    }))
+    return path
+
+
+@pytest.mark.parametrize("method", ["lon_bands", "rcb"])
+def test_cost_model_from_yaml_balances_modelled_load(tmp_path, monkeypatch, method):
+    import neural_lam.graph_parallel_run as runner
+
+    monkeypatch.setattr(runner, "load_viewer_graph", lambda *a: _viewer_graph())
+    cost = _cost_model(tmp_path / "cost.json")
+    config = tmp_path / "experiment.yaml"
+    config.write_text(
+        f"parallel: {{partition: {{method: {method}, cost_model: {cost}}}}}"
+    )
+    run, _ = parse_args(["--experiment", str(config)])
+    assert (run.partition, run.partition_cost_model) == (method, str(cost))
+
+    from neural_lam.graph_viewer.costs import CostModel, node_weights
+
+    weights = node_weights(_viewer_graph(), CostModel.load(str(cost)))
+
+    def imbalance(owners):
+        load = sum(np.bincount(o, w, minlength=2) for o, w in zip(owners, weights))
+        return load.max() / load.mean()
+
+    args = SimpleNamespace(config_path="unused.yaml", graph="tiny")
+    by_count = get_owners(run.partition, args, 2)
+    by_load = get_owners(run.partition, args, 2, run.partition_cost_model)
+    assert [len(o) for o in by_load] == [36, 12]
+    # Balanced by grid nodes, the rank holding the heavy quadrant gets most
+    # of the modelled load; balanced by the cost model, the load is shared.
+    assert abs(np.diff(np.bincount(by_count[0], minlength=2))[0]) <= 2
+    assert imbalance(by_count) > 1.3
+    assert imbalance(by_load) < 1.1
+
+
+def test_graph_strategies_receive_the_graph(monkeypatch):
+    import neural_lam.graph_parallel_run as runner
+
+    monkeypatch.setattr(runner, "load_viewer_graph", lambda *a: _viewer_graph())
+    args = SimpleNamespace(config_path="unused.yaml", graph="tiny")
+    owners = get_owners("chunks", args, 2)
+    assert [o.tolist() for o in owners] == [[0] * 18 + [1] * 18, [0] * 6 + [1] * 6]
+    owners = get_owners("per_layer_geo_rcb", args, 2)
+    assert [np.bincount(o).tolist() for o in owners] == [[18, 18], [6, 6]]
+
+
+def test_cost_model_rejected_where_it_has_no_effect(tmp_path):
+    for method in ("chunks", "per_layer_geo_rcb", "mesh0_metis"):
+        config = tmp_path / f"{method}.yaml"
+        config.write_text(
+            f"parallel: {{partition: {{method: {method}, cost_model: cost.json}}}}"
+        )
+        with pytest.raises(SystemExit):
+            parse_args(["--experiment", str(config)])
+    with pytest.raises(ValueError, match="does not use a cost model"):
+        get_owners("chunks", None, 2, "cost.json")
+    with pytest.raises(ValueError, match="not combined"):
+        get_owners("owners.npz", None, 2, "cost.json")
+
+
+def test_owner_file_with_world_size_checks_gpu_count(tmp_path):
+    path = tmp_path / "owners.npz"
+    np.savez(path, grid=[0, 1, 1], mesh_0=[1, 0], world_size=2)
+    assert [a.tolist() for a in get_owners(str(path), None, 2)] == [[0, 1, 1], [1, 0]]
+    with pytest.raises(ValueError, match="GPU count"):
+        get_owners(str(path), None, 4)
+
+
 def test_default_run_uses_main_model_and_finite_ordered_window():
     run, _ = parse_args([])
     assert (run.architecture, run.halo_backend, run.partition) == (

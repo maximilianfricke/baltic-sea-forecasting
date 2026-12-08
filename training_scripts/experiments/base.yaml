@@ -19,7 +19,11 @@ model:
 
 parallel:
   halo_backend: physicsnemo          # physicsnemo or p2p
-  partition: rcb                     # rcb or lon_bands
+  partition: rcb                     # strategy name, see docs/graph-experiments.md
+  # Balance modelled work instead of grid nodes (rcb and lon_bands only):
+  # partition:
+  #   method: lon_bands
+  #   cost_model: neural_lam/graph_viewer/weights/global_hierarchical_graph_h256.json
 
 run:
   combinations: single               # single uses the selected pair, all runs all four pairs

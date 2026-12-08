@@ -21,8 +21,13 @@ import torch.distributed as dist
 from . import graph_parallel, train_model
 from .cpu_affinity import SharedCPUs
 from .experiment_config import ARCHITECTURES, HALO_BACKENDS, experiment_arguments
+from .graph_viewer.costs import CostModel, node_weights
 from .graph_viewer.graph import load_viewer_graph
-from .graph_viewer.partition import STRATEGIES, partition_layers
+from .graph_viewer.partition import (
+    STRATEGIES,
+    partition_layers,
+    uses_layer_weights,
+)
 
 DAYS = {"d": 1, "w": 7, "m": 30}
 
@@ -74,6 +79,12 @@ def parse_args(argv):
         help=f"One of {list(STRATEGIES)}, or an .npz of owner arrays "
         "[grid, mesh level 0, mesh level 1, ...]",
     )
+    parser.add_argument(
+        "--partition-cost-model",
+        metavar="JSON",
+        help="Graph-viewer cost model: lon_bands and rcb then balance the "
+        "modelled load of all layers instead of the grid node count",
+    )
     return parser.parse_known_args(argv)
 
 
@@ -115,16 +126,38 @@ def build(argv, architecture="interaction_network"):
     return built["model"], built["data"], built["args"]
 
 
-def get_owners(partition, args, size):
-    """Rank of every node: [grid, mesh level 0, mesh level 1, ...]."""
+def get_owners(partition, args, size, cost_model=None):
+    """Rank of every node: [grid, mesh level 0, mesh level 1, ...].
+
+    ``cost_model``: optional graph-viewer cost model JSON; ``lon_bands`` and
+    ``rcb`` then balance its per-node load over all layers.
+    """
     if partition.endswith(".npz"):
+        if cost_model:
+            raise ValueError("An owner file is not combined with a cost model")
         with np.load(partition, allow_pickle=False) as owners:
-            if "K" in owners and int(owners["K"]) != size:
+            # K: nils-pnemo files; world_size: graph viewer / benchmark files
+            count = next((n for n in ("K", "world_size") if n in owners), None)
+            if count and int(owners[count]) != size:
                 raise ValueError("GPU count differs from the owner file")
-            levels = sum(key.startswith("mesh_") for key in owners)
+            levels = sum(name.startswith("mesh_") for name in owners)
             return [owners["grid"]] + [owners[f"mesh_{i}"] for i in range(levels)]
-    layers = load_viewer_graph(args.config_path, args.graph).layers
-    return partition_layers([layer.xyz for layer in layers], partition, size)
+    if cost_model and not uses_layer_weights(partition):
+        raise ValueError(f"{partition} does not use a cost model")
+    graph = load_viewer_graph(args.config_path, args.graph)
+    weights = None
+    if cost_model:
+        model = CostModel.load(cost_model)
+        model.check(graph)
+        weights = node_weights(graph, model)
+    return partition_layers(
+        [layer.xyz for layer in graph.layers],
+        partition,
+        size,
+        layer_weights=weights,
+        layer_lon_lat=[layer.lon_lat for layer in graph.layers],
+        graph=graph,
+    )
 
 
 def get_loader(data, args, period):
@@ -173,7 +206,9 @@ def main(argv=None):
     model, data, args = build(train_argv, run.architecture)
     if run.impl == "parallel":
         model = graph_parallel.distribute(
-            model, get_owners(run.partition, args, size), halo_backend=run.halo_backend
+            model,
+            get_owners(run.partition, args, size, run.partition_cost_model),
+            halo_backend=run.halo_backend,
         )
     model = model.to(device).train(run.mode == "train")
     optim = model.configure_optimizers()

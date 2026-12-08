@@ -38,10 +38,39 @@ This is an excerpt from the run YAML. The other settings in that file apply to e
 | --- | --- |
 | `model.architecture` | `interaction_network` computes edge messages and aggregates them at receivers. `graph_transformer` applies PyG attention to adjacent nodes using the same edge lists. |
 | `parallel.halo_backend` | `physicsnemo` uses NVIDIA's distributed graph, and `p2p` uses PyTorch send/receive operations. Both provide the remote sender features needed by the local graph layers. |
-| `parallel.partition` | `rcb` recursively bisects the graph coordinates. `lon_bands` divides them into longitude bands. The resulting owner of each node is used by either backend. |
+| `parallel.partition` | How nodes are assigned to GPUs; see [Choose a partition](#choose-a-partition). The resulting owner of each node is used by either backend. |
 | `model.hidden_dim` and processor layers | Set the common width with `hidden_dim`. The YAML lists optional grid, mesh-node and edge width overrides. Set decoder depth with `processor_layers`, encoder depth with `encoder_processor_layers` and prior depth with `prior_processor_layers`. |
 | Data and rollout | `run.period` selects forecast start times from the training split. `run.batch_size` and `data.num_workers` control batching and loading. `data.preload: true` places the selected batches on the devices before the loop. `run.ar_steps` sets the rollout length. |
 | Training | `run.mode` selects `train` or `forecast`. The YAML also sets `run.epochs`, `run.seed` and `run.grad_checkpointing`. |
+
+## Choose a partition
+
+`parallel.partition` takes the name of a registered strategy:
+
+| Name | Assignment |
+| --- | --- |
+| `rcb` | Recursive coordinate bisection of the grid; mesh nodes follow the same borders. |
+| `lon_bands` | Longitude bands, fitted on the grid; mesh nodes follow the same borders. |
+| `per_layer_geo_rcb` | Every layer split on its own: north/south halves, then east/west (2 or 4 GPUs). |
+| `chunks` | Contiguous node-ID ranges per layer (PhysicsNeMo's default split). |
+| `mesh0_rcb`, `mesh0_metis`, `mesh0_mtkahypar` | Split mesh level 0, weighted by attached grid nodes; every other node joins its nearest mesh-0 node. `_unweighted` variants weight mesh nodes equally. METIS and Mt-KaHyPar need `pymetis` and `mtkahypar` (both in `requirements.lock`). |
+
+By default `rcb` and `lon_bands` balance the number of grid nodes. Give them a cost model to
+balance the modelled work of all layers instead (grid, mesh levels and the edges each node
+receives):
+
+```yaml
+parallel:
+  partition:
+    method: lon_bands
+    cost_model: neural_lam/graph_viewer/weights/global_hierarchical_graph_h256.json
+```
+
+This is the "Longitude bands" partition of the partition study: on 4 GPUs it reproduces the
+measured owner file exactly. The cost model must match the graph; the shipped files are listed
+in [`neural_lam/graph_viewer/weights/`](../neural_lam/graph_viewer/weights/), and
+[the graph viewer](../neural_lam/graph_viewer/README.md) measures new ones and shows each
+partition's work and halo traffic per GPU.
 
 ## Submit one case or all four
 
@@ -139,3 +168,6 @@ parallel:
 ## Contributions
 
 Maximilian Fricke added the P2P halo exchange backend, the Graph Transformer architecture, and shared CPU pooling for the GPU processes in Slurm jobs.
+
+Lassi added the partition registry and its strategies, the graph viewer with its cost model of
+per-GPU work and halo traffic, and cost-model-balanced partitions in the run YAML.
