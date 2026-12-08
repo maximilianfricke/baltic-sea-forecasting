@@ -19,11 +19,12 @@ model:
 
 parallel:
   halo_backend: physicsnemo          # physicsnemo or p2p
-  partition: rcb                     # strategy name, see docs/graph-experiments.md
-  # Balance modelled work instead of grid nodes (rcb and lon_bands only):
-  # partition:
-  #   method: lon_bands
-  #   cost_model: neural_lam/graph_viewer/weights/global_hierarchical_graph_h256.json
+  # Fastest split in the partition study (docs/partition-study.md). The cost model
+  # matches this graph and the model settings above; for another graph use a
+  # matching cost model or a strategy that needs none, e.g. partition: rcb
+  partition:
+    method: model_bands
+    cost_model: neural_lam/graph_viewer/weights/global_hierarchical_graph_base.json
 
 run:
   combinations: single               # single uses the selected pair, all runs all four pairs

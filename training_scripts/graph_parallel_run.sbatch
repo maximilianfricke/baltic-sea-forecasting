@@ -21,7 +21,8 @@ AR=${AR:-4}                  # autoregressive steps: 1 | 4
 HIDDEN=${HIDDEN:-64}         # hidden size
 BATCH=${BATCH:-2}            # batch size
 PRELOAD=${PRELOAD:-1}        # 1: whole period on the GPU before the loop
-PARTITION=${PARTITION:-rcb}  # strategy name (docs/graph-experiments.md) | owners.npz
+PARTITION=${PARTITION:-}     # strategy name (docs/graph-experiments.md) | owners.npz
+COST=${COST:-}               # cost model for model_* strategies and balanced rcb/lon_bands
 CKPT=${CKPT:-1}              # gradient checkpointing: 1 | 0
 EPOCHS=${EPOCHS:-1}
 GPUS=${GPUS:-$(nvidia-smi -L | wc -l)}
@@ -35,7 +36,18 @@ else
     CONFIG=$DATA/ocean_025/configs/global_ocean_1_4.yaml
     GRAPH=${GRAPH:-global_cluster_1_4_deg_20_refinement_3_levels}
 fi
+# Default: the study's fastest split where a matching cost model ships (the 1°
+# hierarchical graph with the default model), plain RCB otherwise
+if [[ -z $PARTITION ]]; then
+    if [[ $GRAPH == global_hierarchical_graph ]]; then
+        PARTITION=model_bands
+        COST=${COST:-neural_lam/graph_viewer/weights/global_hierarchical_graph_base.json}
+    else
+        PARTITION=rcb
+    fi
+fi
 FLAGS=()
+[[ -n $COST ]] && FLAGS+=(--partition-cost-model "$COST")
 [[ $PRELOAD == 1 ]] && FLAGS+=(--preload)
 [[ $CKPT == 1 ]] && FLAGS+=(--grad_checkpointing)
 export OMP_NUM_THREADS=1 MLFLOW_DISABLE_AGENT_HINT=1
