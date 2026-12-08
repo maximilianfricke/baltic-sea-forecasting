@@ -37,12 +37,24 @@ from neural_lam.graph_parallel_run import (
 )
 
 
-def strategy(label, cost):
+def strategy(label, cost, variants):
+    """(partition, cost model) of a label: NAME, NAME_cost, NAME+VARIANT
+    (cost model VARIANT from --cost-variant) or the path of an owner file."""
+    if label.endswith(".npz"):
+        return label, None
+    if "+" in label:
+        name, variant = label.split("+", 1)
+        return name, variants[variant]
     if label.startswith("model_"):
         return label, cost
     if label.endswith("_cost"):
         return label[: -len("_cost")], cost
     return label, None
+
+
+def file_label(label):
+    """Label as used in result file names."""
+    return os.path.basename(label)[:-4] if label.endswith(".npz") else label
 
 
 def main():
@@ -52,6 +64,10 @@ def main():
     sweep.add_argument("--cost", required=True)
     sweep.add_argument("--out", required=True)
     sweep.add_argument("--tag", required=True)
+    sweep.add_argument(
+        "--cost-variant", action="append", default=[], metavar="NAME=JSON",
+        help="Cost model used by labels NAME+VARIANT",
+    )
     options, rest = sweep.parse_known_args()
     run, train_argv = parse_args(rest)
     device = torch.device("cpu")
@@ -66,20 +82,24 @@ def main():
     base, data, args = build(train_argv, run.architecture)
     cpu_batches = list(get_loader(data, args, run.period))
     labels = options.strategies.split(",")
+    variants = dict(v.split("=", 1) for v in options.cost_variant)
+    cache = {}  # label -> (owners, seconds): partitions are deterministic
     for rep in range(1, options.reps + 1):
         for label in labels:
-            partition, cost = strategy(label, options.cost)
+            partition, cost = strategy(label, options.cost, variants)
             run.partition, run.partition_cost_model = partition, cost
             run.metrics_json = os.path.join(
-                options.out, f"{options.tag}-{label}-rep{rep}.json"
+                options.out, f"{options.tag}-{file_label(label)}-rep{rep}.json"
             )
             gc.collect()
             if device.type == "cuda":
                 torch.cuda.empty_cache()
                 torch.cuda.reset_peak_memory_stats(device)
-            start = time.perf_counter()
-            owners = get_owners(partition, args, size, cost)
-            partition_seconds = time.perf_counter() - start
+            if label not in cache:
+                start = time.perf_counter()
+                owners = get_owners(partition, args, size, cost)
+                cache[label] = owners, time.perf_counter() - start
+            owners, partition_seconds = cache[label]
             start = time.perf_counter()
             model = base if base is not None else build(train_argv, run.architecture)[0]
             base = None

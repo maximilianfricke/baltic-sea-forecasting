@@ -42,7 +42,21 @@ NAMES = {
     "mesh0_mtkahypar": "Mt-KaHyPar on G0",
     "model_bands": "Model-optimised bands",
     "model_refined": "Model-optimised, refined",
+    "syn_noise01": "synthetic: noise 1%",
+    "syn_noise03": "synthetic: noise 3%",
+    "syn_noise10": "synthetic: noise 10%",
+    "syn_noise30": "synthetic: noise 30%",
+    "syn_skew10": "synthetic: skew 10%",
+    "syn_skew20": "synthetic: skew 20%",
+    "syn_skew10_noise03": "synthetic: skew 10% + noise 3%",
 }
+VARIANTS = {"fit025": "0.25° coefficients", "fit1": "1° main coefficients"}
+
+
+def display_name(key):
+    name, _, variant = key.partition("+")
+    base = NAMES.get(name, name)
+    return f"{base} ({VARIANTS.get(variant, variant)})" if variant else base
 
 
 def load_runs(dirs, tag):
@@ -73,7 +87,7 @@ def summarise(runs, graph, model):
                 print(f"warning: {strategy} owners differ between runs")
         terms = step_terms(graph, owners, k, model)
         rows[strategy] = {
-            "name": NAMES.get(strategy, strategy),
+            "name": display_name(strategy),
             "runs": len(records),
             "steps": int(len(steps)),
             "mean_ms": float(steps.mean()),
@@ -121,6 +135,10 @@ def main():
         default="neural_lam/graph_viewer/weights/global_hierarchical_graph_h256.json",
     )
     parser.add_argument("--out")
+    parser.add_argument(
+        "--write-cost", metavar="JSON",
+        help="Save the cost model with the fit as its step_time section",
+    )
     args = parser.parse_args()
     runs = load_runs(args.dirs, args.tag)
     if not runs:
@@ -153,6 +171,16 @@ def main():
                 **coefficients
             )
         )
+    if args.write_cost and coefficients:
+        model.step_time = {
+            "constant_ms": coefficients["constant_ms"],
+            "span_us": coefficients["span_us"],
+            "traffic_us": coefficients["traffic_us"],
+            "source": f"fit on {len(rows)} partitions ({args.tag}, jobs "
+            f"{', '.join(sorted({j for r in rows.values() for j in r['jobs']}))}),"
+            f" R2 {coefficients['r2']:.3f}",
+        }
+        model.save(args.write_cost)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:
             json.dump(
