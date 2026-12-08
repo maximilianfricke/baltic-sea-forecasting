@@ -42,6 +42,7 @@ OPTIONS = {
         "ar_steps": "--ar_steps_train --ar_steps_eval",
         "epochs": "--epochs",
         "seed": "--seed",
+        "inference_chunk_rows": "--inference-chunk-rows",
     },
 }
 

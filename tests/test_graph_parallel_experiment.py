@@ -185,3 +185,12 @@ def test_default_run_uses_main_model_and_finite_ordered_window():
     data.multiprocessing_context = "spawn"
     loader = get_loader(data, SimpleNamespace(batch_size=2, num_workers=2), "1w")
     assert loader.multiprocessing_context.get_start_method() == "spawn"
+
+
+def test_inference_chunk_rows_from_yaml(tmp_path):
+    config = tmp_path / "experiment.yaml"
+    config.write_text("run: {mode: forecast, inference_chunk_rows: 65536}")
+    run, train = parse_args(["--experiment", str(config)])
+    assert (run.mode, run.inference_chunk_rows) == ("forecast", 65536)
+    assert train == []
+    assert parse_args([])[0].inference_chunk_rows is None
