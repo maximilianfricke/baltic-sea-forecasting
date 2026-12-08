@@ -300,3 +300,57 @@ def test_inference_chunk_rows_from_yaml(tmp_path):
     assert (run.mode, run.inference_chunk_rows) == ("forecast", 65536)
     assert train == []
     assert parse_args([])[0].inference_chunk_rows is None
+
+
+def test_model_bands_minimises_the_modelled_step_time(tmp_path, monkeypatch):
+    import neural_lam.graph_parallel_run as runner
+    from neural_lam.graph_viewer.costs import CostModel
+    from neural_lam.graph_viewer.step_model import step_terms
+
+    monkeypatch.setattr(runner, "load_viewer_graph", lambda *a: _viewer_graph())
+    cost = _cost_model(tmp_path / "cost.json")
+    config = tmp_path / "experiment.yaml"
+    config.write_text(
+        f"parallel: {{partition: {{method: model_bands, cost_model: {cost}}}}}"
+    )
+    run, _ = parse_args(["--experiment", str(config)])
+    args = SimpleNamespace(config_path="unused.yaml", graph="tiny")
+    owners = get_owners(run.partition, args, 2, run.partition_cost_model)
+    bands = get_owners("lon_bands", args, 2, run.partition_cost_model)
+    model, graph = CostModel.load(str(cost)), _viewer_graph()
+    assert [len(o) for o in owners] == [36, 12]
+    assert all(set(o.tolist()) == {0, 1} for o in owners)
+    modelled = step_terms(graph, owners, 2, model)
+    assert modelled.time_ms <= step_terms(graph, bands, 2, model).time_ms
+    assert modelled.span < 1.1 * modelled.span_ideal
+
+
+def test_model_bands_needs_a_cost_model(tmp_path, monkeypatch):
+    import neural_lam.graph_parallel_run as runner
+
+    config = tmp_path / "experiment.yaml"
+    config.write_text("parallel: {partition: model_bands}")
+    with pytest.raises(SystemExit):
+        parse_args(["--experiment", str(config)])
+    monkeypatch.setattr(runner, "load_viewer_graph", lambda *a: _viewer_graph())
+    args = SimpleNamespace(config_path="unused.yaml", graph="tiny")
+    with pytest.raises(ValueError, match="needs a cost model"):
+        get_owners("model_bands", args, 2)
+
+
+def test_step_terms_by_hand():
+    from neural_lam.graph_viewer.costs import CostModel
+    from neural_lam.graph_viewer.step_model import step_terms
+
+    graph = _viewer_graph()
+    model = CostModel.uniform(graph)
+    model.step_time = {"constant_ms": 1.0, "span_us": 1000.0, "traffic_us": 1000.0}
+    owners = [np.zeros(36, dtype=np.int64), np.zeros(12, dtype=np.int64)]
+    terms = step_terms(graph, owners, 2, model)
+    # Everything on rank 0: span is all edges plus 0.75 per receiver node,
+    # nothing crosses a border.
+    edges = sum(es.n_edges for es in graph.edge_sets)
+    nodes = 12 + 36 + 12  # receivers of g2m, m2g and m2m 0
+    assert terms.span == pytest.approx(edges + 0.75 * nodes)
+    assert terms.traffic == 0
+    assert terms.time_ms == pytest.approx(1.0 + terms.span)

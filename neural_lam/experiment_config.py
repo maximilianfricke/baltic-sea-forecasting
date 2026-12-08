@@ -67,15 +67,21 @@ def input_path(value):
 def partition_arguments(value):
     """Runner options for ``parallel.partition``."""
     # Only workers import the graph library. The Slurm launcher stays lightweight.
-    from .graph_viewer.partition import STRATEGIES, uses_layer_weights
+    from .graph_viewer.partition import (
+        STRATEGIES,
+        accepts_cost_model,
+        needs_cost_model,
+    )
 
     spec = {"method": value} if isinstance(value, str) else mapping(value, "parallel.partition")
     method = spec.get("method")
     if isinstance(method, str) and method in STRATEGIES:
         if set(spec) == {"method"}:
+            if needs_cost_model(method):
+                raise ValueError(f"parallel.partition {method} needs a cost_model")
             return ["--partition", method]
         if set(spec) == {"method", "cost_model"}:
-            if not uses_layer_weights(method):
+            if not accepts_cost_model(method):
                 raise ValueError(
                     f"parallel.partition {method} does not use a cost_model"
                 )

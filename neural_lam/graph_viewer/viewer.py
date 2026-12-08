@@ -294,6 +294,7 @@ class GraphViewer:
                         layer.lon_lat for layer in self.graph.layers
                     ],
                     graph=self.graph,
+                    cost_model=self.cost_model,
                 )
             except ValueError as e:  # e.g. a k the strategy does not support
                 self.partition_error = str(e)

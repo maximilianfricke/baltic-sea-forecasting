@@ -27,6 +27,7 @@ from .graph_viewer.costs import CostModel, node_weights
 from .graph_viewer.graph import load_viewer_graph
 from .graph_viewer.partition import (
     STRATEGIES,
+    accepts_cost_model,
     partition_layers,
     uses_layer_weights,
 )
@@ -104,7 +105,8 @@ def parse_args(argv):
         "--partition-cost-model",
         metavar="JSON",
         help="Graph-viewer cost model: lon_bands and rcb then balance the "
-        "modelled load of all layers instead of the grid node count",
+        "modelled load of all layers instead of the grid node count; "
+        "model_bands needs one",
     )
     return parser.parse_known_args(argv)
 
@@ -163,14 +165,15 @@ def get_owners(partition, args, size, cost_model=None):
                 raise ValueError("GPU count differs from the owner file")
             levels = sum(name.startswith("mesh_") for name in owners)
             return [owners["grid"]] + [owners[f"mesh_{i}"] for i in range(levels)]
-    if cost_model and not uses_layer_weights(partition):
+    if cost_model and not accepts_cost_model(partition):
         raise ValueError(f"{partition} does not use a cost model")
     graph = load_viewer_graph(args.config_path, args.graph)
-    weights = None
+    weights = model = None
     if cost_model:
         model = CostModel.load(cost_model)
         model.check(graph)
-        weights = node_weights(graph, model)
+        if uses_layer_weights(partition):
+            weights = node_weights(graph, model)
     return partition_layers(
         [layer.xyz for layer in graph.layers],
         partition,
@@ -178,6 +181,7 @@ def get_owners(partition, args, size, cost_model=None):
         layer_weights=weights,
         layer_lon_lat=[layer.lon_lat for layer in graph.layers],
         graph=graph,
+        cost_model=model,
     )
 
 
