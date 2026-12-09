@@ -1,0 +1,58 @@
+model: paper-layers-half-width-025 (--processor_layers 6 --encoder_processor_layers 1 --prior_processor_layers 1 --hidden_dim_grid 128 --hidden_dim_mesh_nodes 128 --hidden_dim_edge 32)
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+f943141 Add the paper-model partition sweep (1-degree exact model, 0.25-degree half width)
+strategies: rcb,lon_bands,lon_bands_cost,per_layer_geo_rcb,chunks,mesh0_metis,model_bands,model_refined
+sweep exit 0
+metrics: 25 steps, mean 731.6 ms, median 717.0 ms, peak 7.44 GiB rcb-rep1.json
+metrics: 25 steps, mean 698.5 ms, median 698.3 ms, peak 7.19 GiB lon_bands-rep1.json
+metrics: 25 steps, mean 702.3 ms, median 702.2 ms, peak 7.13 GiB lon_bands_cost-rep1.json
+metrics: 25 steps, mean 697.5 ms, median 697.6 ms, peak 7.13 GiB per_layer_geo_rcb-rep1.json
+metrics: 25 steps, mean 782.4 ms, median 782.3 ms, peak 7.18 GiB chunks-rep1.json
+metrics: 25 steps, mean 725.5 ms, median 725.6 ms, peak 7.46 GiB mesh0_metis-rep1.json
+metrics: 25 steps, mean 704.7 ms, median 704.9 ms, peak 7.17 GiB model_bands-rep1.json
+metrics: 25 steps, mean 695.7 ms, median 696.1 ms, peak 7.14 GiB model_refined-rep1.json
+metrics: 25 steps, mean 709.8 ms, median 709.9 ms, peak 7.45 GiB rcb-rep2.json
+metrics: 25 steps, mean 705.9 ms, median 705.4 ms, peak 7.19 GiB lon_bands-rep2.json
+metrics: 25 steps, mean 701.1 ms, median 701.1 ms, peak 7.13 GiB lon_bands_cost-rep2.json
+metrics: 25 steps, mean 697.4 ms, median 697.2 ms, peak 7.13 GiB per_layer_geo_rcb-rep2.json
+metrics: 25 steps, mean 781.9 ms, median 781.7 ms, peak 7.18 GiB chunks-rep2.json
+metrics: 25 steps, mean 725.9 ms, median 725.7 ms, peak 7.46 GiB mesh0_metis-rep2.json
+metrics: 25 steps, mean 706.0 ms, median 706.1 ms, peak 7.17 GiB model_bands-rep2.json
+metrics: 25 steps, mean 699.3 ms, median 699.3 ms, peak 7.14 GiB model_refined-rep2.json
+metrics: 25 steps, mean 711.2 ms, median 711.2 ms, peak 7.45 GiB rcb-rep3.json
+metrics: 25 steps, mean 705.5 ms, median 705.5 ms, peak 7.19 GiB lon_bands-rep3.json
+metrics: 25 steps, mean 702.3 ms, median 702.4 ms, peak 7.13 GiB lon_bands_cost-rep3.json
+metrics: 25 steps, mean 697.9 ms, median 697.8 ms, peak 7.13 GiB per_layer_geo_rcb-rep3.json
+metrics: 25 steps, mean 782.1 ms, median 782.0 ms, peak 7.18 GiB chunks-rep3.json
+metrics: 25 steps, mean 725.6 ms, median 725.6 ms, peak 7.46 GiB mesh0_metis-rep3.json
+metrics: 25 steps, mean 706.1 ms, median 706.0 ms, peak 7.17 GiB model_bands-rep3.json
+metrics: 25 steps, mean 699.2 ms, median 699.1 ms, peak 7.14 GiB model_refined-rep3.json
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+The loaded datastore contains the following features:
+With the following splits (over time):
+The loaded datastore contains the following features:
+With the following splits (over time):
+The loaded datastore contains the following features:
+With the following splits (over time):
+The loaded datastore contains the following features:
+With the following splits (over time):
+strategy                         runs  time   median  peak   span    traffic  old-model  new-model
+time: p20 of all measured steps
+Model-optimised, refined           3   696.3   699.1  7.14  1372.8    10913   1232.2     696.5   (run spread 3.5)
+Per-layer split                    3   697.1   697.7  7.13  1399.0    35876   1267.7     703.6   (run spread 0.5)
+Longitude bands                    3   698.4   705.3  7.19  1400.0    16973   1258.1     702.0   (run spread 7.4)
+Longitude bands, cost-balanced     3   701.1   701.8  7.13  1387.5    12636   1245.4     699.3   (run spread 1.2)
+Model-optimised bands              3   705.0   705.8  7.17  1380.3    12030   1239.1     698.0   (run spread 1.4)
+RCB (main's default)               3   710.0   711.2  7.45  1483.1    12279   1324.5     716.7   (run spread 21.8)
+METIS on G0                        3   725.5   725.6  7.46  1490.0     8432   1328.1     717.6   (run spread 0.4)
+Node-ID chunks                     3   781.7   782.2  7.18  1383.3   905467   1733.0     781.5   (run spread 0.6)
+fit: time = 446.0 ms + 0.182 us x span + 0.093 us x traffic, R2 0.963, RMS 5.18 ms

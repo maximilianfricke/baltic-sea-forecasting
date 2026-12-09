@@ -80,5 +80,11 @@
       "down 1->0": 0.75,
       "down 2->1": 0.75
     }
+  },
+  "step_time": {
+    "constant_ms": 69.8,
+    "span_us": 0.579,
+    "traffic_us": 0.252,
+    "source": "fit on 18 partitions of global_cluster_paper_1deg with the exact paper model (11 strategies, 7 synthetic), job 10330, 20th percentile of 117 steps per partition, R2 0.984. The 0.25-degree half-width model (job 10331) gives 446.0 + 0.182 x span + 0.093 x traffic (ratio 0.51 against 0.44 here)."
   }
 }

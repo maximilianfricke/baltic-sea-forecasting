@@ -1,0 +1,98 @@
+model: paper-model-1deg-paper-mesh (--processor_layers 6 --encoder_processor_layers 1 --prior_processor_layers 1 --hidden_dim_grid 128 --hidden_dim_mesh_nodes 128 --hidden_dim_edge 32)
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+f943141 Add the paper-model partition sweep (1-degree exact model, 0.25-degree half width)
+syn_noise01          span    1078.0k (ideal 1073.0k) traffic     17717
+syn_noise03          span    1079.4k (ideal 1073.0k) traffic     34101
+syn_noise10          span    1078.6k (ideal 1073.0k) traffic     91681
+syn_noise30          span    1083.2k (ideal 1073.0k) traffic    227057
+syn_skew10           span    1169.2k (ideal 1073.0k) traffic      8429
+syn_skew20           span    1278.8k (ideal 1073.0k) traffic      8426
+syn_skew10_noise03   span    1164.0k (ideal 1073.0k) traffic     35243
+strategies: rcb,rcb_cost,lon_bands,lon_bands_cost,per_layer_geo_rcb,chunks,mesh0_rcb,mesh0_metis,mesh0_mtkahypar,model_bands,model_refined,benchmark_results/partitioning/paper-model-1deg-paper-mesh/10330/synthetic/syn_noise01.npz,benchmark_results/partitioning/paper-model-1deg-paper-mesh/10330/synthetic/syn_noise03.npz,benchmark_results/partitioning/paper-model-1deg-paper-mesh/10330/synthetic/syn_noise10.npz,benchmark_results/partitioning/paper-model-1deg-paper-mesh/10330/synthetic/syn_noise30.npz,benchmark_results/partitioning/paper-model-1deg-paper-mesh/10330/synthetic/syn_skew10.npz,benchmark_results/partitioning/paper-model-1deg-paper-mesh/10330/synthetic/syn_skew10_noise03.npz,benchmark_results/partitioning/paper-model-1deg-paper-mesh/10330/synthetic/syn_skew20.npz
+sweep exit 0
+metrics: 39 steps, mean 759.6 ms, median 748.5 ms, peak 8.07 GiB rcb-rep1.json
+metrics: 39 steps, mean 699.3 ms, median 699.3 ms, peak 7.36 GiB rcb_cost-rep1.json
+metrics: 39 steps, mean 704.0 ms, median 704.1 ms, peak 7.52 GiB lon_bands-rep1.json
+metrics: 39 steps, mean 702.0 ms, median 701.9 ms, peak 7.36 GiB lon_bands_cost-rep1.json
+metrics: 39 steps, mean 708.5 ms, median 708.6 ms, peak 7.50 GiB per_layer_geo_rcb-rep1.json
+metrics: 39 steps, mean 822.1 ms, median 822.1 ms, peak 7.35 GiB chunks-rep1.json
+metrics: 39 steps, mean 762.6 ms, median 762.5 ms, peak 8.07 GiB mesh0_rcb-rep1.json
+metrics: 39 steps, mean 735.7 ms, median 735.5 ms, peak 7.95 GiB mesh0_metis-rep1.json
+metrics: 39 steps, mean 764.7 ms, median 764.7 ms, peak 8.12 GiB mesh0_mtkahypar-rep1.json
+metrics: 39 steps, mean 695.4 ms, median 695.3 ms, peak 7.35 GiB model_bands-rep1.json
+metrics: 39 steps, mean 708.0 ms, median 698.8 ms, peak 7.35 GiB model_refined-rep1.json
+metrics: 39 steps, mean 699.5 ms, median 699.4 ms, peak 7.36 GiB syn_noise01-rep1.json
+metrics: 39 steps, mean 703.6 ms, median 703.8 ms, peak 7.34 GiB syn_noise03-rep1.json
+metrics: 39 steps, mean 713.8 ms, median 713.8 ms, peak 7.36 GiB syn_noise10-rep1.json
+metrics: 39 steps, mean 753.9 ms, median 753.9 ms, peak 7.39 GiB syn_noise30-rep1.json
+metrics: 39 steps, mean 747.2 ms, median 747.2 ms, peak 7.96 GiB syn_skew10-rep1.json
+metrics: 39 steps, mean 754.7 ms, median 754.4 ms, peak 7.93 GiB syn_skew10_noise03-rep1.json
+metrics: 39 steps, mean 819.6 ms, median 819.6 ms, peak 8.72 GiB syn_skew20-rep1.json
+metrics: 39 steps, mean 772.6 ms, median 772.6 ms, peak 8.07 GiB rcb-rep2.json
+metrics: 39 steps, mean 708.0 ms, median 707.9 ms, peak 7.36 GiB rcb_cost-rep2.json
+metrics: 39 steps, mean 705.7 ms, median 705.6 ms, peak 7.52 GiB lon_bands-rep2.json
+metrics: 39 steps, mean 702.1 ms, median 702.0 ms, peak 7.36 GiB lon_bands_cost-rep2.json
+metrics: 39 steps, mean 708.1 ms, median 708.0 ms, peak 7.50 GiB per_layer_geo_rcb-rep2.json
+metrics: 39 steps, mean 823.2 ms, median 823.1 ms, peak 7.35 GiB chunks-rep2.json
+metrics: 39 steps, mean 764.1 ms, median 764.3 ms, peak 8.07 GiB mesh0_rcb-rep2.json
+metrics: 39 steps, mean 736.6 ms, median 736.6 ms, peak 7.95 GiB mesh0_metis-rep2.json
+metrics: 39 steps, mean 765.8 ms, median 765.5 ms, peak 8.12 GiB mesh0_mtkahypar-rep2.json
+metrics: 39 steps, mean 696.8 ms, median 696.8 ms, peak 7.35 GiB model_bands-rep2.json
+metrics: 39 steps, mean 699.6 ms, median 699.6 ms, peak 7.35 GiB model_refined-rep2.json
+metrics: 39 steps, mean 699.3 ms, median 699.2 ms, peak 7.36 GiB syn_noise01-rep2.json
+metrics: 39 steps, mean 703.9 ms, median 703.8 ms, peak 7.34 GiB syn_noise03-rep2.json
+metrics: 39 steps, mean 715.0 ms, median 715.0 ms, peak 7.36 GiB syn_noise10-rep2.json
+metrics: 39 steps, mean 754.6 ms, median 754.6 ms, peak 7.39 GiB syn_noise30-rep2.json
+metrics: 39 steps, mean 747.5 ms, median 747.5 ms, peak 7.96 GiB syn_skew10-rep2.json
+metrics: 39 steps, mean 755.7 ms, median 755.5 ms, peak 7.93 GiB syn_skew10_noise03-rep2.json
+metrics: 39 steps, mean 819.4 ms, median 819.2 ms, peak 8.72 GiB syn_skew20-rep2.json
+metrics: 39 steps, mean 772.4 ms, median 772.3 ms, peak 8.07 GiB rcb-rep3.json
+metrics: 39 steps, mean 708.2 ms, median 708.2 ms, peak 7.36 GiB rcb_cost-rep3.json
+metrics: 39 steps, mean 705.4 ms, median 705.4 ms, peak 7.52 GiB lon_bands-rep3.json
+metrics: 39 steps, mean 702.2 ms, median 702.2 ms, peak 7.36 GiB lon_bands_cost-rep3.json
+metrics: 39 steps, mean 708.7 ms, median 708.7 ms, peak 7.50 GiB per_layer_geo_rcb-rep3.json
+metrics: 39 steps, mean 822.3 ms, median 822.1 ms, peak 7.35 GiB chunks-rep3.json
+metrics: 39 steps, mean 763.7 ms, median 763.6 ms, peak 8.07 GiB mesh0_rcb-rep3.json
+metrics: 39 steps, mean 736.2 ms, median 736.2 ms, peak 7.95 GiB mesh0_metis-rep3.json
+metrics: 39 steps, mean 765.3 ms, median 765.2 ms, peak 8.12 GiB mesh0_mtkahypar-rep3.json
+metrics: 39 steps, mean 697.4 ms, median 697.6 ms, peak 7.35 GiB model_bands-rep3.json
+metrics: 39 steps, mean 700.5 ms, median 700.4 ms, peak 7.35 GiB model_refined-rep3.json
+metrics: 39 steps, mean 700.4 ms, median 700.3 ms, peak 7.36 GiB syn_noise01-rep3.json
+metrics: 39 steps, mean 703.9 ms, median 703.8 ms, peak 7.34 GiB syn_noise03-rep3.json
+metrics: 39 steps, mean 713.0 ms, median 712.8 ms, peak 7.36 GiB syn_noise10-rep3.json
+metrics: 39 steps, mean 753.6 ms, median 753.7 ms, peak 7.39 GiB syn_noise30-rep3.json
+metrics: 39 steps, mean 746.7 ms, median 746.8 ms, peak 7.96 GiB syn_skew10-rep3.json
+metrics: 39 steps, mean 754.2 ms, median 754.3 ms, peak 7.93 GiB syn_skew10_noise03-rep3.json
+metrics: 39 steps, mean 819.6 ms, median 819.8 ms, peak 8.72 GiB syn_skew20-rep3.json
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+The loaded datastore contains the following features:
+With the following splits (over time):
+The loaded datastore contains the following features:
+With the following splits (over time):
+strategy                         runs  time   median  peak   span    traffic  old-model  new-model
+time: p20 of all measured steps
+Model-optimised bands              3   695.5   696.6  7.35  1074.5     7681    982.8     693.5   (run spread 2.0)
+synthetic: noise 1%                3   698.6   699.8  7.36  1078.0    17717    991.3     698.1   (run spread 1.2)
+Model-optimised, refined           3   698.7   699.7  7.35  1074.0     6960    982.1     693.1   (run spread 8.4)
+RCB, cost-balanced                 3   699.6   707.5  7.36  1086.6     7412    992.8     700.5   (run spread 8.9)
+Longitude bands, cost-balanced     3   701.6   702.0  7.36  1078.5     7761    986.3     695.9   (run spread 0.2)
+synthetic: noise 3%                3   703.1   703.8  7.34  1079.4    34101   1001.4     703.0   (run spread 0.3)
+Longitude bands                    3   704.2   705.4  7.52  1102.1     7876   1005.9     709.6   (run spread 1.7)
+Per-layer split                    3   707.6   708.4  7.50  1092.9     9237    999.0     704.6   (run spread 0.6)
+synthetic: noise 10%               3   712.8   714.1  7.36  1078.6    91681   1032.5     717.1   (run spread 2.0)
+METIS on G0                        3   735.2   736.3  7.95  1170.0     3996   1060.1     747.9   (run spread 0.9)
+synthetic: skew 10%                3   746.2   747.1  7.96  1169.2     8429   1061.9     748.6   (run spread 0.7)
+RCB (main's default)               3   748.9   772.0  8.07  1183.9     7502   1073.6     756.8   (run spread 13.0)
+synthetic: noise 30%               3   753.5   754.0  7.39  1083.2   227057   1110.7     753.8   (run spread 1.0)
+synthetic: skew 10% + noise 3%     3   754.0   754.7  7.93  1164.0    35243   1072.3     752.3   (run spread 1.5)
+RCB on G0                          3   762.6   763.4  8.07  1183.0     7468   1072.8     756.3   (run spread 1.5)
+Mt-KaHyPar on G0                   3   764.5   765.2  8.12  1195.8     3853   1081.4     762.8   (run spread 1.1)
+synthetic: skew 20%                3   818.6   819.6  8.72  1278.8     8426   1152.9     812.0   (run spread 0.3)
+Node-ID chunks                     3   821.9   822.4  7.35  1082.9   495445   1258.1     821.3   (run spread 1.0)
+fit: time = 69.8 ms + 0.579 us x span + 0.252 us x traffic, R2 0.984, RMS 4.96 ms

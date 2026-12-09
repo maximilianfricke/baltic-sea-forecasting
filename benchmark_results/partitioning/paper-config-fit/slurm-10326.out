@@ -1,0 +1,12 @@
+model: paper-config-fit (--processor_layers 6 --encoder_processor_layers 1 --prior_processor_layers 1 --hidden_dim_grid 128 --hidden_dim_mesh_nodes 128 --hidden_dim_edge 32)
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+e195425 Paper-model cost model (3-level cluster mesh) and the second fit test
+=== fit-1deg-paper-4gpu (4 GPUs) start 01:38:24
+metrics: 13 steps, mean 760.2 ms, median 760.1 ms, peak 8.05 GiB -> benchmark_results/partitioning/paper-config-fit/10326/fit-1deg-paper-4gpu.json
+=== fit-1deg-paper-4gpu exit 0 01:39:29
+=== fit-0.25-half-width-4gpu (4 GPUs) start 01:39:29
+metrics: 5 steps, mean 814.1 ms, median 813.0 ms, peak 7.01 GiB -> benchmark_results/partitioning/paper-config-fit/10326/fit-0.25-half-width-4gpu.json
+=== fit-0.25-half-width-4gpu exit 0 01:40:48

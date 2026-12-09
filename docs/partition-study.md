@@ -1,13 +1,73 @@
 # Partition study: which split of the graph trains fastest?
 
-Measurements on GTX 1080 Ti GPUs (one node, at most 4 GPUs). The first section is the rerun on
+Measurements on GTX 1080 Ti GPUs (one node, at most 4 GPUs). The first section uses the
+paper's model (December 2026), the second the smaller model of the earlier runs, rerun on
 `main` (December 2026); the sections after it are the original study (November 2026), whose
 raw results, job scripts, partition files and figure scripts are on the branch
 [`archive/partition-study-2026-11-30`][archive], in
 [`benchmark_results/partition-comparison/`][results] (see its README for every job) and
 [`benchmarks/partition_candidates/`][scripts].
 
-## Rerun on main (December 2026)
+## The paper's model (December 2026)
+
+Results, summaries and figures in
+[`benchmark_results/partitioning/paper-model-1deg-paper-mesh/`](../benchmark_results/partitioning/paper-model-1deg-paper-mesh/)
+and
+[`benchmark_results/partitioning/paper-layers-half-width-025/`](../benchmark_results/partitioning/paper-layers-half-width-025/);
+job script `benchmarks/partitioning/paper_sweep.sbatch`.
+
+**How close we can get.** Main builds the paper's architecture exactly: the published
+checkpoint (22.0 M parameters: 6 decoder processor layers, 1 encoder, 1 prior; hidden 256,
+grid and mesh nodes 128, grid–mesh edges 32) loads strictly (job 10311). It does not fit
+on our GPUs at the paper's 0.25° resolution: the paper trains in bf16-mixed precision, and the
+1080 Ti has no fast bf16, so we train in fp32. Even split over 4 GPUs with gradient
+checkpointing, every width we tried runs out of 11 GB, down to mesh width 128 (jobs 10311,
+10318), because the grid side dominates memory. Two configurations do fit, and we measured
+both:
+
+- **Exact paper model at 1°** on a cluster mesh built to the paper's sizes (33,772 / 8,390 /
+  2,076 nodes against the paper's 33,777 / 8,409 / 2,088): 8.1 GiB per GPU. Everything but
+  the input grid matches the paper.
+- **Paper layer counts at half width at 0.25°** on the paper's own graph (hidden 128, grid
+  and mesh 64, edges 16): 7.0 GiB per GPU.
+
+Training step, batch 1, one AR step, gradient checkpointing, 4 GPUs, PhysicsNeMo halo
+exchange; all strategies interleaved, 3 runs each (39 and 25 measured steps per run); 20th
+percentile of all steps. The cost model is
+[`paper_model_cluster_3level.json`](../neural_lam/graph_viewer/weights/paper_model_cluster_3level.json),
+with work per edge and per node weighted by measured multiply-adds (grid–mesh edges cost 0.20
+of a mesh edge in this model).
+
+| Configuration | Default `rcb` | `lon_bands` + cost model | `rcb` + cost model | `model_bands` | `model_refined` | Job |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Paper model, 1° | 748.9 ms (median 772.0) | 701.6 ms | 699.6 ms | **695.5 ms** | 698.7 ms | 10330 |
+| Paper layers, half width, 0.25° | 710.0 ms | 701.1 ms | – | 705.0 ms | **696.3 ms** | 10331 |
+
+**With the paper's model, main's default is 8% slower than the best split at 1°** (11% by
+median), more than with the 2-layer model (2–5%, below). RCB on node coordinates leaves the
+busiest GPU 10% more work than an even split; every strategy that balances the cost model's
+work is within 1% of the best. METIS, Mt-KaHyPar and RCB on the finest mesh are 6–10% slower
+than the best, and node-ID chunks 18%. Peak memory follows the imbalance: 7.35 GiB for the
+balanced strategies, 8.07 GiB for `rcb`.
+
+**At 0.25° the partition matters less:** the step is 64% fixed cost (446 ms of 700), and the
+balanced strategies are within 1.3% of each other (696–705 ms; the per-layer split and plain
+longitude bands are among them). `rcb` is 2% slower, METIS on mesh 0 4% and chunks 12%.
+Here `model_refined` is the fastest, unlike with the 2-layer model at 0.25°.
+
+**The step-time model fits the paper's model better than the 2-layer one.** At 1°, over the
+11 strategies and 7 synthetic partitions:
+
+time = 69.8 ms + 0.579 µs × span + 0.252 µs × traffic (R² = 0.984, RMS error 5.0 ms)
+
+and at 0.25° (8 strategies): 446.0 ms + 0.182 µs × span + 0.093 µs × traffic (R² 0.963). The
+traffic-to-span ratio, the only part that shapes a partition, is 0.44 and 0.51, against the
+0.66 the strategies optimised for. Under the new fits `model_bands` and `model_refined` are
+within 1.8 ms (1°) and 2.5 ms (0.25°) of the model's floor (perfect balance and the smallest
+halo of any strategy), so re-optimising cannot gain more than the run-to-run noise, and the
+runs were not repeated. The cost model now carries the 1° fit.
+
+## Rerun on main, 2-layer model (December 2026)
 
 Job scripts, analysis and figure code are in
 [`benchmarks/partitioning/`](../benchmarks/partitioning/); results, summaries and figures in
@@ -21,8 +81,8 @@ measured steps each.
 > Main's default model has 3 decoder layers, and the paper's model is deeper and narrower at
 > the grid (6 processing layers; mesh 256, grid 128, grid–mesh edges 32). More layers shift
 > work towards the mesh, and narrower grid–mesh edges make grid edges cheaper than the
-> step-time model assumes (it counts every edge update alike), so the gains for the paper's
-> model are not measured yet.
+> step-time model assumed (it counted every edge update alike). The paper's model is measured
+> [above](#the-papers-model-december-2026).
 
 **Main's default (`rcb`) is 2–5% slower than the best split** at hidden ≥ 128 on the 1°
 graphs. `model_bands`, which minimises the step-time model below, is the fastest or tied for
