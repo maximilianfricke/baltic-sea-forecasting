@@ -1,11 +1,12 @@
 #!/bin/bash -l
+# The default experiment (the paper's model at 1°) needs about 8 GiB per GPU on 4 GPUs.
 #SBATCH --job-name=njord
 #SBATCH --account=dphpc_4gpu
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --gpus=1080ti:2
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=24G
+#SBATCH --gpus=1080ti:4
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
 #SBATCH --time=00:30:00
 #SBATCH --output=njord-%j.out
 set -euo pipefail

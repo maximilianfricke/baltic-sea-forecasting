@@ -402,7 +402,14 @@ def test_default_yaml_uses_model_bands_with_a_matching_cost_model():
     assert run.partition == "model_bands"
     model = CostModel.load(run.partition_cost_model)
     settings = yaml.safe_load(RUN_YAML.read_text())
-    # The cost model is measured for the default graph and model settings
-    assert settings["data"]["graph"] in model.name
-    for key in ("processor_layers", "encoder_processor_layers", "prior_processor_layers"):
-        assert str(settings["model"][key]) in model.source["train_model_args"].split(f"--{key} ")[1].split()[0]
+    # The cost model is measured for the default model settings ...
+    measured = model.source["train_model_args"].split()
+    for key in (
+        "hidden_dim", "hidden_dim_grid", "hidden_dim_mesh_nodes", "hidden_dim_edge",
+        "processor_layers", "encoder_processor_layers", "prior_processor_layers",
+    ):
+        assert measured[measured.index(f"--{key}") + 1] == str(settings["model"][key])
+    # ... and the default graph is built on first use from a recipe
+    from neural_lam.known_graphs import RECIPES
+
+    assert settings["data"]["graph"] in RECIPES

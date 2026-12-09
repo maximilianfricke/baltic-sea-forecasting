@@ -33,6 +33,9 @@ run:
 ```
 
 This is an excerpt from the run YAML. The other settings in that file apply to every selected case.
+By default the YAML trains the paper's model (6 decoder layers; widths 256 / 128 / 128 / 32) at
+1° on a mesh with the paper's sizes, `global_cluster_paper_1deg`, which is built the first time
+a run uses it. It needs 4 GPUs, about 8 GiB each, which is what `run_experiment.sbatch` requests.
 
 | Setting | What it controls |
 | --- | --- |
@@ -46,12 +49,13 @@ This is an excerpt from the run YAML. The other settings in that file apply to e
 
 ## Choose a partition
 
-`parallel.partition` takes the name of a registered strategy. The default run YAML uses
-`model_bands` with a cost model measured for its graph and model settings: in the
-[partition study](partition-study.md) it was the fastest or tied for fastest in every
-configuration: 2–5% faster than `rcb` at hidden size 128 and above with a 2-layer model (at
-hidden 64 all strategies were within noise), and 8% faster with the paper's model at 1°. The runner's own default, without a YAML, stays `rcb`, which
-needs no cost model.
+`parallel.partition` takes the name of a registered strategy. The default run YAML trains the
+paper's model at 1° and uses `model_bands` with the cost model measured for that model: in
+the [partition study](partition-study.md) it trains 8% faster than `rcb`, and it was the
+fastest or tied for fastest in every configuration measured. A cost model fits a model's
+layer counts and width ratios and a graph's number of mesh levels; for anything else, measure
+one with the [graph viewer](../neural_lam/graph_viewer/README.md) or use a strategy that needs
+none. The runner's own default, without a YAML, stays `rcb`.
 
 | Name | Assignment |
 | --- | --- |

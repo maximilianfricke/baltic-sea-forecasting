@@ -20,7 +20,7 @@ import torch
 import torch.distributed as dist
 
 # Local
-from . import graph_parallel, train_model, utils
+from . import graph_parallel, known_graphs, train_model, utils
 from .cpu_affinity import SharedCPUs
 from .experiment_config import ARCHITECTURES, HALO_BACKENDS, experiment_arguments
 from .graph_viewer.costs import CostModel, node_weights
@@ -205,6 +205,17 @@ def get_loader(data, args, period):
     return loader
 
 
+def _option(argv, name):
+    """Last value of `name` in an argument list (as argparse reads it), or None."""
+    value = None
+    for i, arg in enumerate(argv):
+        if arg == name and i + 1 < len(argv):
+            value = argv[i + 1]
+        elif arg.startswith(name + "="):
+            value = arg.split("=", 1)[1]
+    return value
+
+
 def main(argv=None):
     run, train_argv = parse_args(sys.argv[1:] if argv is None else argv)
     pool = SharedCPUs.from_argument(run.shared_cpus)
@@ -228,6 +239,11 @@ def main(argv=None):
 
     # Argument checks of torch.distributions sync CPU and GPU in every step
     torch.distributions.Distribution.set_default_validate_args(False)
+    if rank == 0:  # build a recipe graph (known_graphs) before anyone loads it
+        known_graphs.ensure(
+            _option(train_argv, "--config_path"), _option(train_argv, "--graph")
+        )
+    dist.barrier()
     model, data, args = build(train_argv, run.architecture)
     owners = None
     if run.impl == "parallel":
