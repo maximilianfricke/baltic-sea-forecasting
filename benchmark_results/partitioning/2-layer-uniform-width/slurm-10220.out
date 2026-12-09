@@ -1,0 +1,24 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+4d0293c Job 10201 (0.25-degree fit) results and the partition difference check
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+model_bands: nodes on another GPU per layer [0, 0, 0, 0] of [675219, 33777, 8409, 2088]
+  saved      span    2018.2k traffic     9463 modelled  335.6 ms
+  recomputed span    2018.2k traffic     9463 modelled  335.6 ms
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+model_refined: nodes on another GPU per layer [6174, 151, 67, 25] of [675219, 33777, 8409, 2088]
+  saved      span    2016.3k traffic     8658 modelled  335.2 ms
+  recomputed span    2015.8k traffic     8384 modelled  335.1 ms

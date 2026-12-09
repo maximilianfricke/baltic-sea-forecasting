@@ -1,0 +1,122 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2cfcb8a Add the 0.25-degree cost model measurement job
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=64, hidden_dim=64
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 64, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 64, hidden_dim_grid: 64
+Stored for backward in one step: 4580.4 M values, 0.00% unattributed
+Note: Mesh 0, up 0->1, down 1->0 have equal size (33777); their stored values are split evenly
+Note: Mesh 1, up 1->2, down 2->1 have equal size (8409); their stored values are split evenly
+Saved cost model to benchmark_results/main-study/10148/global_cluster_analysis_h64.json
+  n(Grid) = 21.9
+  n(Mesh 0) = 30.5
+  n(Mesh 1) = 27.9
+  n(Mesh 2) = 55.3
+  m(g2m) = 21.1   u = 3   x = 2
+  m(m2g) = 9.1   u = 1   x = 1
+  m(m2m 0) = 39.2   u = 6   x = 6
+  m(m2m 1) = 39.2   u = 6   x = 6
+  m(m2m 2) = 27.2   u = 4   x = 4
+  m(up 0->1) = 30.5   u = 3   x = 3
+  m(up 1->2) = 27.9   u = 3   x = 3
+  m(down 1->0) = 30.5   u = 1   x = 1
+  m(down 2->1) = 27.9   u = 1   x = 1
+exit 0

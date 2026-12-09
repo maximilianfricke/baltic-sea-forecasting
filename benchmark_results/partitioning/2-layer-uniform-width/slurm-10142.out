@@ -1,0 +1,26 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+6df7794 Request 8 CPUs for 4-GPU study jobs
+=== train-h256-4gpu-lon_bands_cost-rep1 (4 GPUs) start 21:03:41
+metrics: 24 steps, mean 190.1 ms, median 190.1 ms, peak 2.98 GiB -> benchmark_results/main-study/10142/train-h256-4gpu-lon_bands_cost-rep1.json
+=== train-h256-4gpu-lon_bands_cost-rep1 exit 0 21:05:28
+=== train-h256-4gpu-model_bands-rep1 (4 GPUs) start 21:05:28
+metrics: 24 steps, mean 188.5 ms, median 188.5 ms, peak 2.99 GiB -> benchmark_results/main-study/10142/train-h256-4gpu-model_bands-rep1.json
+=== train-h256-4gpu-model_bands-rep1 exit 0 21:07:11
+=== train-h256-4gpu-lon_bands_cost-rep2 (4 GPUs) start 21:07:11
+metrics: 24 steps, mean 190.2 ms, median 190.3 ms, peak 2.98 GiB -> benchmark_results/main-study/10142/train-h256-4gpu-lon_bands_cost-rep2.json
+=== train-h256-4gpu-lon_bands_cost-rep2 exit 0 21:08:50
+=== train-h256-4gpu-model_bands-rep2 (4 GPUs) start 21:08:50
+metrics: 24 steps, mean 188.6 ms, median 188.6 ms, peak 2.99 GiB -> benchmark_results/main-study/10142/train-h256-4gpu-model_bands-rep2.json
+=== train-h256-4gpu-model_bands-rep2 exit 0 21:10:29
+=== forecast025-h256-4gpu-chunk65536 (4 GPUs) start 21:10:29
+metrics: 5 steps, mean 2902.7 ms, median 3683.3 ms, peak 2.59 GiB -> benchmark_results/main-study/10142/forecast025-h256-4gpu-chunk65536.json
+=== forecast025-h256-4gpu-chunk65536 exit 0 21:12:27
+=== forecast025-h64-1gpu-unchunked (1 GPUs) start 21:12:27
+metrics: 5 steps, mean 661.4 ms, median 662.9 ms, peak 5.38 GiB -> benchmark_results/main-study/10142/forecast025-h64-1gpu-unchunked.json
+=== forecast025-h64-1gpu-unchunked exit 0 21:13:40
+=== forecast025-h64-1gpu-chunk65536 (1 GPUs) start 21:13:40
+metrics: 5 steps, mean 687.1 ms, median 688.3 ms, peak 2.70 GiB -> benchmark_results/main-study/10142/forecast025-h64-1gpu-chunk65536.json
+=== forecast025-h64-1gpu-chunk65536 exit 0 21:14:53

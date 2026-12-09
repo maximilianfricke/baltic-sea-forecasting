@@ -1,0 +1,21 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+a741f3a Add step timing and peak-memory output to the graph-parallel runner
+=== h112-unchunked (1 GPUs) start 20:56:36
+[rank0]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 862.00 MiB. GPU 0 has a total capacity of 10.90 GiB of which 153.25 MiB is free. Including non-PyTorch memory, this process has 10.75 GiB memory in use. Of the allocated memory 8.04 GiB is allocated by PyTorch, and 2.12 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+=== h112-unchunked exit 1 20:57:50
+=== h112-chunk65536 (1 GPUs) start 20:57:50
+metrics: 5 steps, mean 849.5 ms, median 799.0 ms, peak 4.20 GiB -> benchmark_results/main-study/10140/h112-chunk65536.json
+=== h112-chunk65536 exit 0 20:59:19
+=== h128-unchunked (1 GPUs) start 20:59:19
+[rank0]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 986.00 MiB. GPU 0 has a total capacity of 10.90 GiB of which 207.25 MiB is free. Including non-PyTorch memory, this process has 10.70 GiB memory in use. Of the allocated memory 9.02 GiB is allocated by PyTorch, and 1.08 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+=== h128-unchunked exit 1 21:00:34
+=== h256-chunk65536 (1 GPUs) start 21:00:34
+metrics: 5 steps, mean 1710.0 ms, median 1664.6 ms, peak 8.75 GiB -> benchmark_results/main-study/10140/h256-chunk65536.json
+=== h256-chunk65536 exit 0 21:02:10
+=== h256-chunk16384 (1 GPUs) start 21:02:10
+metrics: 5 steps, mean 1661.7 ms, median 1649.0 ms, peak 8.61 GiB -> benchmark_results/main-study/10140/h256-chunk16384.json
+=== h256-chunk16384 exit 0 21:03:48

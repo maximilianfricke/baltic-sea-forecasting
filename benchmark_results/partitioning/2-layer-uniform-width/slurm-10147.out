@@ -1,0 +1,13 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2cfcb8a Add the 0.25-degree cost model measurement job
+strategies: rcb,rcb_cost,lon_bands,lon_bands_cost,per_layer_geo_rcb,chunks,mesh0_rcb,mesh0_metis,mesh0_mtkahypar,model_bands,model_refined; reps 4; tag h256-4gpu-physicsnemo-global_hierarchical_graph
+exit 1
+[rank1]: RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:1 and cpu!
+[rank3]: RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:3 and cpu!
+[rank0]: RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!
+[rank2]: RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:2 and cpu!
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
