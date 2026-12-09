@@ -1,18 +1,100 @@
 # Partition study: which split of the graph trains fastest?
 
-Measurements on GTX 1080 Ti GPUs (one node, at most 4 GPUs), November 2026. Raw results, job
-scripts, partition files and figure scripts are on the branch
+Measurements on GTX 1080 Ti GPUs (one node, at most 4 GPUs). The first section is the rerun on
+`main` (December 2026); the sections after it are the original study (November 2026), whose
+raw results, job scripts, partition files and figure scripts are on the branch
 [`archive/partition-study-2026-11-30`][archive], in
 [`benchmark_results/partition-comparison/`][results] (see its README for every job) and
 [`benchmarks/partition_candidates/`][scripts].
 
-> **Code version.** All GPU runs used the model-parallel implementation of the
-> `message-passing` branch (now [`archive/message-passing-2026-11-26`][mp]), not the
-> PhysicsNeMo/P2P runner on `main`. The method and the ranking should carry over; the
-> fitted coefficients below belong to that implementation and need a rerun on `main`
-> before they are quoted for it.
+## Rerun on main (December 2026)
 
-## Six strategies on 4 GPUs
+Job scripts, analysis and figure code are in
+[`benchmarks/main_study/`](../benchmarks/main_study/); results, summaries and figures in
+[`benchmark_results/main-study/`](../benchmark_results/main-study/). Training step, batch 2
+(0.25°: batch 1), one AR step, `processor_layers 2`, no gradient checkpointing, PhysicsNeMo
+halo exchange unless stated. Every job runs all strategies interleaved, 2–4 times, 15–45
+measured steps each.
+
+> **Model configuration.** To stay comparable with the November study, every run uses 2
+> decoder processor layers (1 encoder, 1 prior) and one width for all hidden representations.
+> Main's default model has 3 decoder layers, and the paper's model is deeper and narrower at
+> the grid (6 processing layers; mesh 256, grid 128, grid–mesh edges 32). More layers shift
+> work towards the mesh, and narrower grid–mesh edges make grid edges cheaper than the
+> step-time model assumes (it counts every edge update alike), so the gains for the paper's
+> model are not measured yet.
+
+**Main's default (`rcb`) is 2–5% slower than the best split** at hidden ≥ 128 on the 1°
+graphs. `model_bands`, which minimises the step-time model below, is the fastest or tied for
+fastest everywhere, including 0.25°; `model_refined` is slightly faster still at 1° but slower
+at 0.25°:
+
+| Configuration | Default `rcb` | `lon_bands` + cost model | `model_bands` | `model_refined` | Job |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1° icosahedral, hidden 256, 4 GPUs | 200.6 ms | 193.0 ms | 191.2 ms | **191.0 ms** | 10150 |
+| same, P2P halo exchange | 198.9 ms | 194.0 ms | 192.5 ms | **191.2 ms** | 10155 |
+| same, 2 GPUs | 367.5 ms | 361.3 ms | 361.6 ms | 358.8 ms (`lon_bands`: 357.9) | 10154 |
+| 1° icosahedral, hidden 128, 4 GPUs | 102.6 ms | 100.0 ms | 100.1 ms | **99.5 ms** | 10169 |
+| 1° icosahedral, hidden 64, 4 GPUs | 83.1 ms | 80.4 ms | 82.5 ms | 83.1 ms | 10168 |
+| 1° cluster graph, hidden 256, 4 GPUs | 215.2 ms | 209.2 ms | 208.7 ms | **207.9 ms** | 10153 |
+| 0.25° cluster graph, hidden 64, 4 GPUs ¹ | 338.9 ms | 341.4 ms | **333.9 ms** | 355.0 ms | 10201 |
+
+¹ 20th percentile of 111 steps per strategy (3 runs of 37): bursts of interference on the
+node added 30–100 ms to stretches of some runs, and the clean steps are tight (± 2 ms). By
+median the order is the same (`model_bands` 335.7, `rcb` 347.6 ms). An earlier, shorter job
+(10161; 2 runs of 15 steps) also had `model_bands` fastest (324.3 ms mean, `rcb` 338.2 ms).
+
+Full tables, with every strategy, in
+[`configs.md`](../benchmark_results/main-study/configs.md).
+
+- At hidden 64 all strategies are within run-to-run noise (spreads up to 12 ms): the step is
+  dominated by fixed costs, and even node-ID chunks is not slower.
+- METIS, Mt-KaHyPar and RCB on mesh 0 are no faster than the default; node-ID chunks is 4–15%
+  slower wherever the partition matters.
+- `model_refined` gains over `model_bands` on 1° graphs but is 5% slower than the default at
+  0.25°, about 20 ms above its prediction: at that size its scattered single-node moves cost
+  more than the model's traffic term captures. Use `model_bands` there. Both take longer to
+  compute than the other strategies: 2 s and 5 s per rank at 1°, 40 s and 65 s at 0.25°.
+- Peak memory differs by at most 7% between strategies (1° hidden 256: 2.98 GiB for
+  `model_refined` to 3.18 GiB for `rcb`).
+
+**The step-time model holds on main.** Fitted on the eleven strategies of job 10150:
+
+time = 49.6 ms + 0.76 µs × span + 0.35 µs × traffic (R² = 0.972, RMS error 1.2 ms)
+
+with span and traffic as defined [below](#a-model-of-step-time). Other configurations give
+R² 0.93–0.99 (P2P 0.992, cluster graph 0.987, hidden 128 0.969, 2 GPUs 0.929); at hidden
+64 the partition explains nothing (R² 0.14).
+
+**At 0.25°** (job 10201) the fit uses the eight strategies plus seven synthetic partitions
+(cost-balanced bands with random node moves or shifted borders, as in November):
+time = 38.0 ms + 0.147 µs × span + 0.098 µs × traffic (R² 0.89 on the 20th percentiles,
+0.80 on means). The ratio of the traffic and span coefficients, the only part that changes a
+partition, is 0.67, against 0.66 in the November fit the strategies used so far. Recomputed
+with the 0.25° coefficients, `model_bands` gives exactly the same split and `model_refined`
+moves 0.9% of the grid nodes for a modelled 0.1 ms (job 10220), so the 0.25° results above
+did not suffer from 1° coefficients and needed no rerun. The 0.25° cost model now carries
+this fit. Under the main fit, `model_refined` is 0.7 ms above the model's floor
+(perfect balance and minimal halo), and re-optimising with the main coefficients instead of
+the November ones gains 0.02 ms: further gains need a better model, not a better search.
+Counting one halo exchange per grid-to-mesh application (main's backends) instead of the
+measured two does not improve the fit (R² 0.971).
+
+**Chunked inference on main** (0.25° `global_cluster_analysis`, batch 1, forecast step,
+jobs 10140, 10142, 10161): unchunked, one GPU runs out of memory at hidden 112. With
+`run.inference_chunk_rows: 65536` it forecasts hidden 256 at 8.75 GiB and 1.71 s per step
+(16384 rows: 8.61 GiB, 1.66 s). At hidden 64 chunking costs 4% (687 vs 661 ms) and halves
+peak memory (2.70 vs 5.38 GiB). Split over 4 GPUs, chunked, hidden 256 takes 0.60 s per
+step (median) at 2.59 GiB per GPU.
+
+## Original study (November 2026)
+
+> **Code version.** All GPU runs in this and the following sections used the model-parallel
+> implementation of the `message-passing` branch (now
+> [`archive/message-passing-2026-11-26`][mp]), not the PhysicsNeMo/P2P runner on `main`.
+> The ranking carried over to `main` (above); the coefficients did not.
+
+### Six strategies on 4 GPUs
 
 `global_hierarchical_graph` (1°, 42,348 grid nodes, mesh levels of 7,193 and 1,812 nodes),
 GraphEFM with hidden size 256, batch 2, one AR step, 5 warm-up and 25 measured steps per run,
@@ -38,7 +120,7 @@ GraphEFM with hidden size 256, batch 2, one AR step, 5 warm-up and 25 measured s
   partitions, load their owner files (`partitions_hier/` on the archive branch) with
   `method: owners_file`.
 
-## A model of step time
+### A model of step time
 
 Two quantities from the [graph viewer's cost model](../neural_lam/graph_viewer/README.md),
 both computed from the partition alone:
@@ -70,7 +152,7 @@ random, borders shifted so one GPU gets 10% or 20% more work, both, and a fully 
 At this scale a partition is fast if it keeps span low. Halo traffic matters only when it
 reaches tens of MB per step.
 
-## Scaling and memory
+### Scaling and memory
 
 Training on `global_cluster_graph` (1°), per-layer split, batch 2 (job 5882); inference on
 the 0.25° `global_cluster_analysis` graph, batch 1 (jobs 5932, 5956):
@@ -84,7 +166,7 @@ the 0.25° `global_cluster_analysis` graph, batch 1 (jobs 5932, 5956):
   split over 4 GPUs a step takes 0.40 s (5.33 GiB per GPU). Chunking handles memory; splitting
   handles latency.
 
-## Reproducing on `main`
+### Reproducing on `main`
 
 1. Select each strategy in the run YAML (see
    [Choose a partition](graph-experiments.md#choose-a-partition)), or load the archived owner
