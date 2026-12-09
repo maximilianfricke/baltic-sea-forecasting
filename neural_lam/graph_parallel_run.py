@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 from unittest import mock
 
 # Third-party
@@ -23,6 +24,8 @@ import torch.distributed as dist
 from . import graph_parallel, known_graphs, train_model, utils
 from .cpu_affinity import SharedCPUs
 from .experiment_config import ARCHITECTURES, HALO_BACKENDS, experiment_arguments
+from .study_windows import read_windows
+from .window_study import WindowStudy, case_directory
 from .graph_viewer.costs import CostModel, node_weights
 from .graph_viewer.graph import load_viewer_graph
 from .graph_viewer.partition import (
@@ -82,6 +85,15 @@ def parse_args(argv):
         metavar="ROWS",
         help="Forecast mode: evaluate MLPs and message passing in chunks of "
         "ROWS nodes or edges to cut peak memory (results unchanged)",
+    )
+    parser.add_argument(
+        "--windows-file", help="Manifest of complete daily blocks for train, val and test"
+    )
+    parser.add_argument(
+        "--study-dir", help="Output root for windowed training and benchmarks"
+    )
+    parser.add_argument(
+        "--window-limit", type=int, help="Smoke test: use the first N legal samples per split"
     )
     parser.add_argument(
         "--metrics-json",
@@ -218,6 +230,31 @@ def _option(argv, name):
 
 def main(argv=None):
     run, train_argv = parse_args(sys.argv[1:] if argv is None else argv)
+    try:
+        execute(run, train_argv)
+    except torch.cuda.OutOfMemoryError as error:
+        if run.windows_file and run.study_dir and dist.is_initialized():
+            directory = case_directory(run)
+            directory.mkdir(parents=True, exist_ok=True)
+            rank = dist.get_rank()
+            (directory / f"oom-rank-{rank}.json").write_text(json.dumps({
+                "status": "cuda_oom", "rank": rank, "error": str(error),
+            }, indent=2))
+        raise
+
+
+def execute(run, train_argv):
+    if bool(run.windows_file) != bool(run.study_dir):
+        raise ValueError("Set data.windows_file and run.study_dir together")
+    if run.window_limit is not None and (not run.windows_file or run.window_limit < 1):
+        raise ValueError("--window-limit needs a window study and a positive sample count")
+    if run.windows_file and (run.mode != "train" or run.preload or run.metrics_json):
+        raise ValueError("Windowed training requires train mode, live batches and its own metrics output")
+    blocks = None
+    if run.windows_file:
+        config = Path(_option(train_argv, "--config_path")).resolve()
+        run.windows_file = str((config.parent / run.windows_file).resolve())
+        blocks = read_windows(run.windows_file, config)
     pool = SharedCPUs.from_argument(run.shared_cpus)
     if pool:
         pool.restore("before_distributed_init", int(os.environ["RANK"]))
@@ -263,7 +300,12 @@ def main(argv=None):
             batch = [graph_parallel.own_grid(model, x) for x in batch]
         return [x.to(device, non_blocking=True) for x in batch]
 
-    loader = get_loader(data, args, run.period)
+    study = WindowStudy(run, args, data, device, blocks) if blocks is not None else None
+    if study:
+        loader = study.loaders["train"]
+        run.metrics_json = str(study.directory / "benchmark.json")
+    else:
+        loader = get_loader(data, args, run.period)
     batches = [to_device(b) for b in loader] if run.preload else loader
 
     if pool:
@@ -277,6 +319,11 @@ def main(argv=None):
         )
     step_seconds = []
     for epoch in range(args.epochs):
+        if study:
+            dist.barrier()
+            epoch_start = time.perf_counter()
+            epoch_loss = 0.0
+            epoch_samples = 0
         for step, batch in enumerate(batches):
             if run.metrics_json:
                 # Data loading is not timed: wait for the slowest loader
@@ -287,10 +334,18 @@ def main(argv=None):
             # All ranks need the same (global) batch and random draws
             torch.manual_seed(args.seed + epoch * len(loader) + step)
             if run.mode == "train":
+                profile = study and len(step_seconds) >= run.warmup_steps
+                if profile:
+                    study.peaks.reset()
                 loss = model.training_step(batch)
+                if profile:
+                    study.peaks.finish("forward")
+                    study.peaks.reset()
                 loss.backward()
                 if run.impl == "parallel":
                     graph_parallel.all_reduce_gradients(model)
+                if profile:
+                    study.peaks.finish("backward")
                 optimizer.step()
                 optimizer.zero_grad()
             else:
@@ -308,12 +363,30 @@ def main(argv=None):
                 print(
                     f"{run.mode} epoch {epoch} step {step}: {loss.item():.6g}"
                 )
+            if study:
+                value = loss.detach().item()
+                if not np.isfinite(value):
+                    raise ValueError(f"Non-finite training loss at epoch {epoch}, step {step}")
+                epoch_loss += value * batch[0].size(0)
+                epoch_samples += batch[0].size(0)
+            # Live batches can be large; release GPU tensors before reading the next one.
+            del batch, loss
         scheduler.step()
-    if run.metrics_json:
+        if study:
+            duration = torch.tensor(time.perf_counter() - epoch_start, device=device)
+            dist.all_reduce(duration, op=dist.ReduceOp.MAX)
+            study.validate(model, to_device, epoch + 1, epoch_loss / epoch_samples, duration.item())
+            write_metrics(
+                run, args, size, device, step_seconds, owners if epoch == 0 else None,
+                partition_seconds if owners is not None else 0.0, peaks=study.peaks,
+            )
+    if run.metrics_json and not study:
         write_metrics(
             run, args, size, device, step_seconds, owners,
             partition_seconds if owners is not None else 0.0,
         )
+    if study:
+        study.test_best(model, to_device)
     dist.destroy_process_group()
 
 
@@ -322,21 +395,24 @@ def _synchronize(device):
         torch.cuda.synchronize(device)
 
 
-def write_metrics(run, args, size, device, step_seconds, owners, partition_s):
+def write_metrics(run, args, size, device, step_seconds, owners, partition_s, peaks=None):
     """Step times (slowest rank per step) and peak memory of every rank."""
     times = torch.tensor(step_seconds, dtype=torch.float64, device=device)
     dist.all_reduce(times, op=dist.ReduceOp.MAX)
     peak = torch.tensor(
         [
-            torch.cuda.max_memory_allocated(device) / 2**30
+            max(torch.cuda.max_memory_allocated(device), peaks.overall if peaks else 0) / 2**30
             if device.type == "cuda"
             else 0.0
         ],
         dtype=torch.float64,
         device=device,
     )
-    peaks = [torch.zeros_like(peak) for _ in range(dist.get_world_size())]
-    dist.all_gather(peaks, peak)
+    rank_peaks = [torch.zeros_like(peak) for _ in range(size)]
+    dist.all_gather(rank_peaks, peak)
+    phases = [None] * size
+    if peaks:
+        dist.all_gather_object(phases, peaks.record())
     if dist.get_rank() != 0:
         return
     step_ms = (times * 1e3).tolist()
@@ -345,7 +421,7 @@ def write_metrics(run, args, size, device, step_seconds, owners, partition_s):
         "mean_ms": float(np.mean(measured)) if measured else None,
         "median_ms": float(np.median(measured)) if measured else None,
         "measured_steps": len(measured),
-        "peak_gib_per_rank": [float(p.item()) for p in peaks],
+        "peak_gib_per_rank": [float(p.item()) for p in rank_peaks],
     }
     record = {
         "mode": run.mode,
@@ -370,9 +446,16 @@ def write_metrics(run, args, size, device, step_seconds, owners, partition_s):
         "step_ms": step_ms,
         **summary,
     }
+    if peaks:
+        record["training_phase_peaks"] = phases
+        if len(measured) >= 20:
+            record["first_20_measured_mean_ms"] = float(np.mean(measured[:20]))
     os.makedirs(os.path.dirname(os.path.abspath(run.metrics_json)), exist_ok=True)
-    with open(run.metrics_json, "w", encoding="utf-8") as f:
+    target = Path(run.metrics_json)
+    staging = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    with staging.open("w", encoding="utf-8") as f:
         json.dump(record, f, indent=1)
+    staging.replace(target)
     if owners is not None:
         np.savez_compressed(
             run.metrics_json + ".owners.npz",
@@ -383,13 +466,13 @@ def write_metrics(run, args, size, device, step_seconds, owners, partition_s):
                 for i, o in enumerate(owners[1:])
             },
         )
-    print(
-        f"metrics: {summary['measured_steps']} steps, mean "
-        f"{summary['mean_ms']:.1f} ms, median {summary['median_ms']:.1f} ms, "
-        f"peak {max(summary['peak_gib_per_rank']):.2f} GiB -> "
-        f"{run.metrics_json}",
-        flush=True,
-    )
+    if measured:
+        print(
+            f"metrics: {len(measured)} steps, mean {summary['mean_ms']:.1f} ms, "
+            f"median {summary['median_ms']:.1f} ms, peak "
+            f"{max(summary['peak_gib_per_rank']):.2f} GiB -> {run.metrics_json}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

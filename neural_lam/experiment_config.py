@@ -20,6 +20,7 @@ HALO_BACKENDS = ("physicsnemo", "p2p")
 OPTIONS = {
     "data": {
         "config_path": "--config_path",
+        "windows_file": "--windows-file",
         "graph": "--graph",
         "num_workers": "--num_workers",
     },
@@ -44,6 +45,7 @@ OPTIONS = {
         "seed": "--seed",
         "inference_chunk_rows": "--inference-chunk-rows",
         "metrics_json": "--metrics-json",
+        "study_dir": "--study-dir",
         "warmup_steps": "--warmup-steps",
     },
 }
@@ -150,7 +152,7 @@ def experiment_arguments(path):
             elif key in OPTIONS[section]:
                 if type(value) not in (str, int):
                     raise ValueError(f"{name} requires a string or integer")
-                if name == "data.config_path":
+                if name in ("data.config_path", "data.windows_file", "run.study_dir"):
                     value = input_path(value)
                 for flag in OPTIONS[section][key].split():
                     args.extend((flag, str(value)))
@@ -165,9 +167,17 @@ def launch_experiments(path, cpus, module, overrides):
     selection = take_run_selection(settings)
     cases = [[]]
     if selection == "all":
+        backends = HALO_BACKENDS
+        # A one-GPU study uses the original model and has no halo exchange.
+        if (
+            settings.get("data", {}).get("windows_file")
+            and os.getenv("SLURM_GPUS_ON_NODE") == "1"
+            and settings.get("run", {}).get("impl", "auto") != "parallel"
+        ):
+            backends = HALO_BACKENDS[:1]
         cases = [
             ["--architecture", architecture, "--halo-backend", backend]
-            for architecture, backend in product(ARCHITECTURES, HALO_BACKENDS)
+            for architecture, backend in product(ARCHITECTURES, backends)
         ]
 
     # Read the user's YAML and any base files once for the entire job.

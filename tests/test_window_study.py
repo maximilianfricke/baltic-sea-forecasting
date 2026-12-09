@@ -1,0 +1,148 @@
+import csv
+import json
+from datetime import date, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+import xarray as xr
+
+from neural_lam.experiment_config import launch_experiments
+from neural_lam.study_windows import read_windows, window_indices
+from neural_lam.window_study import PhasePeaks, WindowStudy, forecast_mse
+
+
+class DailyDataset:
+    """Split-local time coordinate with the same length convention as WeatherDataset."""
+
+    def __init__(self):
+        dates = np.arange("2023-01-01", "2024-01-01", dtype="datetime64[D]")
+        self.da_state = xr.DataArray(dates, coords={"time": dates}, dims="time")
+        self.da_forcing = self.da_atmosphere_forcing = self.da_state
+        self.da_boundary_forcing = None
+        self.datastore = SimpleNamespace(is_forecast=False)
+        self.split = "train"
+        self.input_steps = self.num_past_forcing_steps = self.num_past_atmosphere_steps = 2
+        self.num_past_boundary_steps = self.num_future_boundary_steps = 0
+        self.num_future_forcing_steps = self.num_future_atmosphere_steps = 0
+        self.ar_steps = 4
+
+    def __len__(self):
+        return len(self.da_state) - self.input_steps - self.ar_steps
+
+
+@pytest.mark.parametrize("gpus,expected_cases", [(1, 2), (2, 4), (4, 4)])
+def test_production_yaml_launches_unique_cases(monkeypatch, gpus, expected_cases):
+    experiment = Path(__file__).resolve().parents[1] / "training_scripts/experiments/njord_200d.yaml"
+    cases = []
+    monkeypatch.setenv("SLURM_GPUS_ON_NODE", str(gpus))
+    monkeypatch.setattr(
+        "neural_lam.experiment_config.subprocess.run",
+        lambda command, check: cases.append((command[-3], command[-1])),
+    )
+    launch_experiments(experiment, str(2 * gpus), "neural_lam.graph_parallel_run", [])
+    assert len(cases) == len(set(cases)) == expected_cases
+    assert {architecture for architecture, _ in cases} == {"interaction_network", "graph_transformer"}
+
+
+def test_every_legal_start_and_no_gaps():
+    ds = DailyDataset()
+    blocks = [(date(2023, m, 1), date(2023, m, 1) + timedelta(days=34)) for m in (1, 4, 7, 10)]
+    starts = window_indices(ds, blocks)
+    assert len(starts) == 120
+    assert starts[:30] == list(range(30))
+    assert starts[30] == 90
+    assert starts[-1] == 302
+    ds.num_future_atmosphere_steps = 1
+    assert len(window_indices(ds, blocks)) == 116
+    with pytest.raises(ValueError, match="too short"):
+        window_indices(ds, [(date(2023, 1, 1), date(2023, 1, 6))])
+
+
+def test_overlapping_validation_and_incomplete_copy(tmp_path):
+    path = tmp_path / "windows.json"
+    records = [dict(split=s, start="2023-01-01", end="2023-01-31") for s in ("train", "val")]
+    path.write_text(json.dumps({"windows": records}))
+    with pytest.raises(ValueError, match="Overlapping"):
+        read_windows(path, tmp_path / "input.yaml")
+    path.write_text(json.dumps({"windows": records, "bytes": 300, "file_count": 20}))
+    with pytest.raises(ValueError, match="Incomplete dataset"):
+        read_windows(path, tmp_path / "input.yaml")
+
+
+def test_validation_weights_and_excludes_auxiliary_channel(monkeypatch):
+    monkeypatch.setattr(torch.distributed, "all_reduce", lambda tensor: None)
+    # The two water cells have unequal area. The dry cell and the density
+    # channel would dominate the result if either leaked into the metric.
+    model = SimpleNamespace(eval=lambda: None, loss_mask=torch.tensor([[1., 1.], [3., 1.], [0., 1.]]))
+    pred = torch.tensor([[[[1., 999.], [3., 999.], [float("nan"), 999.]],
+                          [[2., 999.], [4., 999.], [float("nan"), 999.]]]])
+    model.unroll_prediction = lambda *args: (pred, None)
+    batch = [None, torch.zeros_like(pred), None, None, None, None]
+    mse = forecast_mse(model, [batch, batch], lambda x: x, seed=42, nvar=1)
+    torch.testing.assert_close(mse, torch.tensor([[7.], [13.]], dtype=torch.float64))
+
+
+def test_cuda_phase_peaks_preserve_run_peak_and_measure_each_phase(monkeypatch):
+    allocated = [5]
+    gib = 2**30
+    monkeypatch.setattr(torch.cuda, "max_memory_allocated", lambda device: allocated[0] * gib)
+    monkeypatch.setattr(torch.cuda, "max_memory_reserved", lambda device: (allocated[0] + 1) * gib)
+    monkeypatch.setattr(torch.cuda, "reset_peak_memory_stats", lambda device: None)
+    monkeypatch.setattr(torch.distributed, "get_rank", lambda: 2)
+    peaks = PhasePeaks(torch.device("cuda:2"))
+    for forward, backward in [(2, 4), (3, 2)]:
+        peaks.reset()
+        allocated[0] = forward
+        peaks.finish("forward")
+        peaks.reset()
+        allocated[0] = backward
+        peaks.finish("backward")
+    assert peaks.overall == 5 * gib
+    assert peaks.record()["phases"] == {
+        "forward": {"allocated_gib": 3, "reserved_gib": 4},
+        "backward": {"allocated_gib": 4, "reserved_gib": 5},
+    }
+
+
+def test_test_metrics_use_best_validation_weights(tmp_path, monkeypatch):
+    store = SimpleNamespace(
+        get_vars_names=lambda _: ["temperature"],
+        get_vars_units=lambda _: ["K"],
+        step_length=24,
+    )
+    samples = torch.utils.data.Subset(SimpleNamespace(datastore=store), [0])
+    loader = torch.utils.data.DataLoader(samples)
+    loaders = {split: loader for split in ("train", "val", "test")}
+    monkeypatch.setattr("neural_lam.window_study.study_loaders", lambda *a: loaders)
+    monkeypatch.setattr(torch.distributed, "get_rank", lambda: 0)
+    monkeypatch.setattr(torch.distributed, "get_world_size", lambda: 1)
+    monkeypatch.setattr(torch.distributed, "barrier", lambda: None)
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    manifest = tmp_path / "windows.json"
+    manifest.write_text(json.dumps({"windows": []}))
+    run = SimpleNamespace(
+        window_limit=None, warmup_steps=0, windows_file=manifest,
+        study_dir=tmp_path, architecture="graph_transformer", impl="original",
+    )
+    args = SimpleNamespace(epochs=2, seed=42)
+    study = WindowStudy(run, args, None, torch.device("cpu"), {})
+    model = torch.nn.Linear(1, 1, bias=False)
+    model.register_buffer("state_std", torch.tensor([3.0]))
+    monkeypatch.setattr(
+        "neural_lam.window_study.forecast_mse",
+        lambda model, *a: model.weight.detach().square(),
+    )
+    with torch.no_grad():
+        for epoch, value in [(1, 2.0), (2, 5.0)]:
+            model.weight.fill_(value)
+            study.validate(model, None, epoch, train_loss=1, train_seconds=1)
+    study.test_best(model, None)
+    with (study.directory / "test_rmse.csv").open() as stream:
+        row, = csv.DictReader(stream)
+    assert int(row["best_epoch"]) == 1
+    assert int(row["lead_hours"]) == 24
+    assert float(row["standardized_rmse"]) == 2.0
+    assert float(row["rmse"]) == 6.0

@@ -1,0 +1,26 @@
+base: base.yaml
+data:
+  config_path: /scratch/users/$USER/baltic-sea-forecasting-data/njord-025-200d/source_chunks/configs/analysis_ocean.yaml
+  windows_file: ../../windows.json   # relative to analysis_ocean.yaml
+  graph: global_cluster_analysis
+  preload: false
+  num_workers: 0                    # each rank reads a full grid on the host before slicing
+model:
+  hidden_dim: 64
+  hidden_dim_grid: 32
+  hidden_dim_mesh_nodes: 32
+  hidden_dim_edge: 16
+  processor_layers: 3
+  encoder_processor_layers: 1
+  prior_processor_layers: 1
+parallel:
+  partition: rcb
+run:
+  combinations: all
+  batch_size: 1
+  ar_steps: 4
+  epochs: 10
+  seed: 42
+  grad_checkpointing: true
+  warmup_steps: 5
+  study_dir: /scratch/users/$USER/njord-results/200d

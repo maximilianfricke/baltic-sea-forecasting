@@ -4,6 +4,8 @@ One run YAML selects the dataset, model architecture, halo exchange backend and 
 The same Slurm script can train one selected combination, run all four in sequence, or check
 each selection against its unpartitioned reference model.
 
+For the 200-day analysis subset, see [held-out training and benchmarking](njord-200d.md).
+
 ## Configure your first run
 
 Run the commands in this guide from the repository root. On the ETH cluster, run
