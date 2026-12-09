@@ -47,11 +47,15 @@ else
 fi
 HIDDEN_GRID=${HIDDEN_GRID:-$((HIDDEN / 2))} HIDDEN_MESH=${HIDDEN_MESH:-$((HIDDEN / 2))}
 HIDDEN_EDGE=${HIDDEN_EDGE:-$((HIDDEN / 8))}
-# Default: the study's fastest split, with the paper model's cost model, on the
-# default 3-level cluster meshes; plain RCB on other graphs
+# Default: the fastest split in the partition study (docs/partition-study.md),
+# with the paper model's cost model, on the default 3-level cluster meshes:
+# model_bands at 1°, model_refined at 0.25°. Plain RCB on other graphs.
 if [[ -z $PARTITION ]]; then
-    if [[ $GRAPH == global_cluster_paper_1deg || $GRAPH == global_cluster_1_4_deg_20_refinement_3_levels ]]; then
+    if [[ $GRAPH == global_cluster_paper_1deg ]]; then
         PARTITION=model_bands
+        COST=${COST:-neural_lam/graph_viewer/weights/paper_model_cluster_3level.json}
+    elif [[ $GRAPH == global_cluster_1_4_deg_20_refinement_3_levels ]]; then
+        PARTITION=model_refined
         COST=${COST:-neural_lam/graph_viewer/weights/paper_model_cluster_3level.json}
     else
         PARTITION=rcb
