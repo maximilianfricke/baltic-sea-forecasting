@@ -20,12 +20,14 @@ the same sender states share one exchange.
 GPUs wait for each other at every application, so two step-level numbers
 take the slowest GPU per operation instead of per step:
 
-    W(p, s) = E(p, s) + NODE_UPDATE_COST * N(p, receiver layer of s)
+    W(p, s) = e(s) E(p, s) + v(s) N(p, receiver layer of s)
     S       = sum_s u(s) max_p W(p, s) / sum_s u(s) mean_p W(p, s)
     C_sync  = sum_s x(s) max_p H(p, s)
 
 W is the compute of one application (one edge MLP per edge, one node-update
-MLP per receiver node), S the resulting slowdown against a perfectly balanced
+MLP per receiver node; e(s) and v(s) are their multiply-adds relative to an
+Interaction Network edge MLP with all widths equal, 1 and NODE_UPDATE_COST
+when not measured), S the resulting slowdown against a perfectly balanced
 split and C_sync the halo states received when every exchange waits for its
 busiest receiver (>= max_p C(p)).
 
@@ -66,6 +68,10 @@ class CostModel:
     measured: bool = True
     # usage: edge set name -> x(s); edge sets left out default to u(s)
     exchanges: Dict[str, float] = field(default_factory=dict)
+    # usage: work per edge e(s) and per receiver node v(s) of one application;
+    # edge sets left out default to 1 and NODE_UPDATE_COST
+    edge_cost: Dict[str, float] = field(default_factory=dict)
+    node_cost: Dict[str, float] = field(default_factory=dict)
     # Optional fitted step-time model (constant_ms, span_us, traffic_us), see
     # step_model.py
     step_time: Dict[str, object] = field(default_factory=dict)
@@ -98,6 +104,8 @@ class CostModel:
             memory.get("notes", []),
             memory.get("total_per_step_values", 0.0),
             exchanges=usage.get("exchanges", {}),
+            edge_cost=usage.get("edge_cost", {}),
+            node_cost=usage.get("node_cost", {}),
             step_time=d.get("step_time", {}),
         )
 
@@ -117,12 +125,21 @@ class CostModel:
                 "edge": self.uses,
                 "exchanges_unit": EXCHANGES_UNIT,
                 "exchanges": self.exchanges,
+                **({"edge_cost": self.edge_cost} if self.edge_cost else {}),
+                **({"node_cost": self.node_cost} if self.node_cost else {}),
             },
         }
         if self.step_time:
             d["step_time"] = self.step_time
         with open(path, "w", encoding="utf-8") as f:
             json.dump(d, f, indent=2)
+
+    def work_weights(self, edge_set: str):
+        """(e(s), v(s)): work per edge and per receiver node of edge_set."""
+        return (
+            self.edge_cost.get(edge_set, 1.0),
+            self.node_cost.get(edge_set, NODE_UPDATE_COST),
+        )
 
     def check(self, graph: ViewerGraph):
         missing = [
@@ -261,9 +278,8 @@ def partition_costs(
         src_p, dst_p = parts[es.src], parts[es.dst]
         edges = np.bincount(dst_p[es.edge_index[1]], minlength=k)
         costs.edge_terms[es.name] = w.edge[es.name] * edges
-        costs.work[es.name] = (
-            edges + NODE_UPDATE_COST * costs.nodes[graph.layers[es.dst].name]
-        )
+        e, v = w.work_weights(es.name)
+        costs.work[es.name] = e * edges + v * costs.nodes[graph.layers[es.dst].name]
         costs.halo[es.name] = halo_counts(es.edge_index, src_p, dst_p, k)
         costs.halo_terms[es.name] = w.exchanges[es.name] * costs.halo[es.name]
         sends_to[src_p[es.edge_index[0]], dst_p[es.edge_index[1]]] = True

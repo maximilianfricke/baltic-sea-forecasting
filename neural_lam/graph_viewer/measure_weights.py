@@ -116,9 +116,25 @@ def _edge_set_matcher(graph):
     return match
 
 
+def _mlp_macs(mlp):
+    """Multiply-adds per row of an MLP (SplitMLPs: weighted by chunk size)."""
+    if hasattr(mlp, "mlps") and hasattr(mlp, "chunk_sizes"):
+        total = sum(mlp.chunk_sizes)
+        return sum(
+            _mlp_macs(m) * c for m, c in zip(mlp.mlps, mlp.chunk_sizes)
+        ) / total
+    return sum(
+        layer.in_features * layer.out_features
+        for layer in mlp.modules()
+        if isinstance(layer, torch.nn.Linear)
+    )
+
+
 def measure(model, step_args, graph, hidden_dim):
     match = _edge_set_matcher(graph)
     uses = defaultdict(int)
+    # Multiply-adds of the edge and node-update MLPs, summed over applications
+    edge_macs, node_macs = defaultdict(float), defaultdict(float)
     # Sender tensors read by each edge set. An application whose sender
     # states were already read by an earlier application of the same edge set
     # (same tensor, not modified in place) can reuse that halo exchange.
@@ -129,8 +145,12 @@ def measure(model, step_args, graph, hidden_dim):
         if isinstance(edge_index, torch.Tensor) and edge_index.dim() == 2:
             name = match(edge_index)
 
-            def count(_module, inputs, name=name):
+            def count(module, inputs, name=name):
                 uses[name] += 1
+                if hasattr(module, "edge_mlp"):
+                    edge_macs[name] += _mlp_macs(module.edge_mlp)
+                if hasattr(module, "aggr_mlp"):
+                    node_macs[name] += _mlp_macs(module.aggr_mlp)
                 send_rep = inputs[0]
                 if not any(
                     t is send_rep and version == send_rep._version
@@ -208,7 +228,18 @@ def measure(model, step_args, graph, hidden_dim):
     }
     uses = {es.name: uses[es.name] for es in graph.edge_sets}
     exchanges = {es.name: len(senders[es.name]) for es in graph.edge_sets}
-    return node, edge, uses, exchanges, notes, int(round(total))
+    # Work per edge and per receiver node of one application, relative to the
+    # edge MLP of an Interaction Network with all widths hidden_dim (4 d^2)
+    unit = 4 * hidden_dim**2
+    edge_cost = {
+        name: round(edge_macs[name] / uses[name] / unit, 4)
+        for name in uses if uses[name] and edge_macs[name]
+    }
+    node_cost = {
+        name: round(node_macs[name] / uses[name] / unit, 4)
+        for name in uses if uses[name] and node_macs[name]
+    }
+    return node, edge, uses, exchanges, edge_cost, node_cost, notes, int(round(total))
 
 
 def _git_commit():
@@ -247,7 +278,7 @@ def main(input_args=None):
         train_arg("--config_path"), train_arg("--graph", "multiscale")
     )
     model, step_args = _build_model_and_batch(train_args)
-    node, edge, uses, exchanges, notes, total = measure(
+    node, edge, uses, exchanges, edge_cost, node_cost, notes, total = measure(
         model, step_args, graph, hidden_dim
     )
 
@@ -257,6 +288,8 @@ def main(input_args=None):
         edge,
         uses,
         exchanges=exchanges,
+        edge_cost=edge_cost,
+        node_cost=node_cost,
         source={
             "train_model_args": " ".join(train_args),
             "graph": graph.name,
@@ -275,7 +308,8 @@ def main(input_args=None):
     for name in edge:
         print(
             f"  m({name}) = {edge[name]:.1f}   u = {uses[name]}   "
-            f"x = {exchanges[name]}"
+            f"x = {exchanges[name]}   work/edge {edge_cost.get(name, 1):.3f}"
+            f"   work/node {node_cost.get(name, 0.75):.3f}"
         )
 
 

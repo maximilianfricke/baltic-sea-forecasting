@@ -1,0 +1,90 @@
+{
+  "name": "Paper model (6/1/1 layers; mesh 256, grid and mesh nodes 128, edges 32), 3-level cluster mesh",
+  "source": {
+    "train_model_args": "--config_path sample_data/global_ocean_1.yaml --model graph_efm --graph global_cluster_3level --hidden_dim 256 --hidden_dim_grid 128 --hidden_dim_mesh_nodes 128 --hidden_dim_edge 32 --processor_layers 6 --encoder_processor_layers 1 --prior_processor_layers 1 --ar_steps_train 1 --ar_steps_eval 1 --num_workers 0",
+    "graph": "global_cluster_3level",
+    "git_commit": "ca32fa6",
+    "measured": "2026-12-09",
+    "batch_size": 1,
+    "device": "cpu"
+  },
+  "memory": {
+    "unit": "values stored per item / hidden_dim, one forecast step",
+    "node": {
+      "Grid": 9.984,
+      "Mesh 0": 39.737,
+      "Mesh 1": 41.069,
+      "Mesh 2": 75.109
+    },
+    "edge": {
+      "g2m": 8.281,
+      "m2g": 3.016,
+      "m2m 0": 87.117,
+      "m2m 1": 87.117,
+      "m2m 2": 51.07,
+      "up 0->1": 39.737,
+      "up 1->2": 41.069,
+      "down 1->0": 39.737,
+      "down 2->1": 41.069
+    },
+    "total_per_step_values": 2070790787,
+    "notes": [
+      "Mesh 0, up 0->1, down 1->0 have equal size (8462); their stored values are split evenly",
+      "Mesh 1, up 1->2, down 2->1 have equal size (2106); their stored values are split evenly"
+    ]
+  },
+  "usage": {
+    "unit": "applications per forecast step",
+    "edge": {
+      "g2m": 3,
+      "m2g": 1,
+      "m2m 0": 14,
+      "m2m 1": 14,
+      "m2m 2": 8,
+      "up 0->1": 3,
+      "up 1->2": 3,
+      "down 1->0": 1,
+      "down 2->1": 1
+    },
+    "exchanges_unit": "halo exchanges per forecast step",
+    "exchanges": {
+      "g2m": 2,
+      "m2g": 1,
+      "m2m 0": 14,
+      "m2m 1": 14,
+      "m2m 2": 8,
+      "up 0->1": 3,
+      "up 1->2": 3,
+      "down 1->0": 1,
+      "down 2->1": 1
+    },
+    "edge_cost": {
+      "g2m": 0.2031,
+      "m2g": 0.2031,
+      "m2m 0": 1.0,
+      "m2m 1": 1.0,
+      "m2m 2": 1.0,
+      "up 0->1": 1.0,
+      "up 1->2": 1.0,
+      "down 1->0": 1.0,
+      "down 2->1": 1.0
+    },
+    "node_cost": {
+      "g2m": 0.1875,
+      "m2g": 0.1875,
+      "m2m 0": 0.75,
+      "m2m 1": 0.75,
+      "m2m 2": 0.75,
+      "up 0->1": 0.75,
+      "up 1->2": 0.75,
+      "down 1->0": 0.75,
+      "down 2->1": 0.75
+    }
+  },
+  "step_time": {
+    "constant_ms": 69.8,
+    "span_us": 0.579,
+    "traffic_us": 0.252,
+    "source": "fit on 18 partitions of global_cluster_paper_1deg with the exact paper model (11 strategies, 7 synthetic), job 10330, 20th percentile of 117 steps per partition, R2 0.984. The 0.25-degree half-width model (job 10331) gives 446.0 + 0.182 x span + 0.093 x traffic (ratio 0.51 against 0.44 here)."
+  }
+}

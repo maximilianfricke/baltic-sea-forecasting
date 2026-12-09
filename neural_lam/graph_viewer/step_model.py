@@ -33,7 +33,7 @@ from typing import Dict, List, Optional
 import numpy as np
 
 # Local
-from .costs import NODE_UPDATE_COST, CostModel, node_weights
+from .costs import CostModel, node_weights
 
 # Fit on all 14 measured partitions (six strategies and eight synthetic
 # partitions; jobs 6088, 6104, 6116 and 6133), message-passing
@@ -66,7 +66,7 @@ def step_terms(graph, owners, k, model: CostModel) -> StepTerms:
     span = ideal = 0.0
     traffic = np.zeros(k)
     for es in graph.edge_sets:
-        work = _work(graph, es, owners[es.dst], k)
+        work = _work(model, es, owners[es.dst], k)
         span += model.uses[es.name] * work.max()
         ideal += model.uses[es.name] * work.mean()
         traffic += model.exchanges[es.name] * _halo(
@@ -81,10 +81,11 @@ def step_terms(graph, owners, k, model: CostModel) -> StepTerms:
     return StepTerms(float(span), float(ideal), traffic, float(time_ms))
 
 
-def _work(graph, es, dst_owners, k):
-    """W(p, s): edges received plus NODE_UPDATE_COST per receiver node."""
+def _work(model, es, dst_owners, k):
+    """W(p, s): weighted edges received plus weighted receiver nodes."""
+    e, v = model.work_weights(es.name)
     edges = np.bincount(dst_owners[es.edge_index[1]], minlength=k)
-    return edges + NODE_UPDATE_COST * np.bincount(dst_owners, minlength=k)
+    return e * edges + v * np.bincount(dst_owners, minlength=k)
 
 
 def _halo(edge_index, src_owners, dst_owners, k, n_src):
@@ -132,9 +133,8 @@ class _BandSearch:
         self.prefix = []
         for es in self.sets:
             n = len(graph.layers[es.dst])
-            work = (
-                np.bincount(es.edge_index[1], minlength=n) + NODE_UPDATE_COST
-            )
+            e, v = model.work_weights(es.name)
+            work = e * np.bincount(es.edge_index[1], minlength=n) + v
             self.prefix.append(
                 np.concatenate([[0.0], np.cumsum(work[self.order[es.dst]])])
             )
@@ -278,7 +278,8 @@ class _Refiner:
             n_dst = len(graph.layers[es.dst])
             n_src = len(graph.layers[es.src])
             src, dst = es.edge_index
-            work = np.bincount(dst, minlength=n_dst) + NODE_UPDATE_COST
+            e, v = model.work_weights(es.name)
+            work = e * np.bincount(dst, minlength=n_dst) + v
             self.node_work.append(work)
             self.W[i] = np.bincount(self.owners[es.dst], work, minlength=k)
             order = np.argsort(dst, kind="stable")

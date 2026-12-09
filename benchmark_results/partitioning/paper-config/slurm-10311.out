@@ -1,0 +1,19 @@
+model: paper-config (--processor_layers 6 --encoder_processor_layers 1 --prior_processor_layers 1 --hidden_dim_grid 128 --hidden_dim_mesh_nodes 128 --hidden_dim_edge 32)
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+686a8be Point the study page at the renamed folders
+settings: --num_workers 0 --hidden_dim 256 --hidden_dim_grid 128 --hidden_dim_mesh_nodes 128 --hidden_dim_edge 32 --processor_layers 6 --encoder_processor_layers 1 --prior_processor_layers 1 --hidden_layers 1 --mesh_aggr sum --prior_dist isotropic --learn_prior 1 --num_past_forcing_steps 2 --num_future_forcing_steps 0 --num_past_atmosphere_steps 2 --num_future_atmosphere_steps 0 --input_steps 2 --current_forcing_step 1 --current_atmosphere_step 1
+parameters: main 22,025,372, checkpoint 22,025,377
+missing in checkpoint: 0 []
+not in main's model: 0 []
+shape differences: 0 []
+strict load OK: main builds the checkpoint's architecture
+=== fit-0.25-4gpu-rcb (4 GPUs) start 01:22:23
+[rank3]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 248.00 MiB. GPU 3 has a total capacity of 10.90 GiB of which 233.25 MiB is free. Including non-PyTorch memory, this process has 10.67 GiB memory in use. Of the allocated memory 10.14 GiB is allocated by PyTorch, and 210.40 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+=== fit-0.25-4gpu-rcb exit 1 01:23:25
+[rank0]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 54.00 MiB. GPU 0 has a total capacity of 10.90 GiB of which 23.25 MiB is free. Including non-PyTorch memory, this process has 10.88 GiB memory in use. Of the allocated memory 10.40 GiB is allocated by PyTorch, and 157.43 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+[rank3]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 248.00 MiB. GPU 3 has a total capacity of 10.90 GiB of which 233.25 MiB is free. Including non-PyTorch memory, this process has 10.67 GiB memory in use. Of the allocated memory 10.14 GiB is allocated by PyTorch, and 210.40 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

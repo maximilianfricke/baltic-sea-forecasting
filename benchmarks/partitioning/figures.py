@@ -1,7 +1,11 @@
 """Slide figures from an ``analyse.py`` summary (16:9, slide style of the
 partition study).
 
-    python -m benchmarks.partitioning.figures SUMMARY.json OUT_DIR "SETUP TEXT"
+    python -m benchmarks.partitioning.figures SUMMARY.json OUT_DIR "SETUP TEXT" [HALO_DIM]
+
+HALO_DIM is the width of the exchanged node features (default: the summary's
+hidden size). The paper model exchanges 128-wide grid and mesh features even
+though its hidden size is 256.
 """
 
 # Standard library
@@ -123,8 +127,8 @@ def box_figure(s, out, setup):
     best_mem = min(rows, key=lambda k: rows[k]["peak_gib"])
     fig = page(
         "Training step time and peak memory by partitioning strategy",
-        "Measured training step on main, ranked by mean step time. "
-        "Lower is better; bold: best; green: model-optimised.",
+        f"Measured training step on main, ranked by {s.get('stat', 'mean')} "
+        "step time. Lower is better; bold: best; green: model-optimised.",
     )
     ax1 = fig.add_axes([0.245, 0.17, 0.46, 0.64])
     ax2 = fig.add_axes([0.75, 0.17, 0.205, 0.64], sharey=ax1)
@@ -180,7 +184,7 @@ def box_figure(s, out, setup):
     footer(fig, [
         f"Box: middle half of all measured steps ({per_run} per run, "
         f"{runs[0]}{'' if len(runs) == 1 else '–' + str(runs[-1])} interleaved runs per "
-        "strategy), line: median, diamond: mean, whiskers: 1.5 × IQR. "
+        "strategy), line: median, diamond: " + s.get("stat", "mean") + ", whiskers: 1.5 × IQR. "
         "Outliers beyond the axis are not drawn.",
         setup,
     ])
@@ -190,14 +194,16 @@ def box_figure(s, out, setup):
 
 def scatter_figure(s, out, setup, x_key, title, subtitle, xlabel, log=False,
                    note=""):
-    rows = s["strategies"]
+    # Synthetic partitions exist to spread the fit; they clutter these plots.
+    rows = {k: v for k, v in s["strategies"].items()
+            if not k.startswith("syn_")}
     fig = page(title, subtitle)
     ax = fig.add_axes([0.09, 0.17, 0.86, 0.64])
     x = {k: rows[k][x_key] for k in rows}
     if x_key == "span":
         x = {k: v / 1e3 for k, v in x.items()}
     elif x_key == "traffic":  # MB per step per sample, fp32
-        hidden = s.get("hidden_dim", 256)
+        hidden = s.get("halo_dim") or s.get("hidden_dim", 256)
         x = {k: v * hidden * 4 / 1e6 for k, v in x.items()}
     t = {k: rows[k]["time_ms"] for k in rows}
     keys = list(rows)
@@ -258,10 +264,11 @@ def scatter_figure(s, out, setup, x_key, title, subtitle, xlabel, log=False,
     ax.legend(loc="upper left" if log else "lower right", frameon=False,
               fontsize=15, handlelength=2.5)
     ax.set_xlabel(xlabel, color=MUTED, fontsize=15)
-    ax.set_ylabel("Mean time per training step (ms)", color=MUTED, fontsize=15)
+    ax.set_ylabel(f"Time per training step, {s.get('stat', 'mean')} (ms)", color=MUTED, fontsize=15)
     style(ax)
     footer(fig, [
-        "Large dot: mean of all measured steps; small dots: individual runs. "
+        f"Large dot: {s.get('stat', 'mean')} of all measured steps; small "
+        "dots: individual runs. "
         + note,
         setup,
     ])
@@ -301,12 +308,14 @@ def model_figure(s, out, setup):
     style(ax)
     order = sorted(rows, key=lambda k: meas[k])
     fig.text(0.63, 0.79, "measured − predicted", fontsize=14, color=MUTED)
+    step = min(0.045, 0.56 / max(len(order), 1))
+    size = 14 if step >= 0.04 else 12
     for i, k in enumerate(order):
-        y = 0.75 - i * 0.045
-        fig.text(0.63, y, rows[k]["name"], fontsize=14,
+        y = 0.75 - i * step
+        fig.text(0.63, y, rows[k]["name"], fontsize=size,
                  color=HIGHLIGHT if is_model(k) else INK,
                  weight="bold" if is_model(k) else "normal")
-        fig.text(0.95, y, f"{meas[k] - pred[k]:+.1f} ms", fontsize=14,
+        fig.text(0.95, y, f"{meas[k] - pred[k]:+.1f} ms", fontsize=size,
                  color=INK, ha="right")
     footer(fig, [
         "span: edge and node updates on the critical path (slowest GPU per "
@@ -322,6 +331,8 @@ def main():
     summary_path, out_dir, setup = sys.argv[1:4]
     with open(summary_path, encoding="utf-8") as f:
         s = json.load(f)
+    if len(sys.argv) > 4:
+        s["halo_dim"] = int(sys.argv[4])
     os.makedirs(out_dir, exist_ok=True)
     rows = s["strategies"]
     ideal = next(iter(rows.values()))["span_ideal"] / 1e3
@@ -342,7 +353,7 @@ def main():
         "Halo traffic of the busiest GPU (MB per step per sample, fp32, "
         "log scale)",
         log=True,
-        note="Halo: cost-model node copies × hidden × 4 bytes.",
+        note="Halo: cost-model node copies × exchanged feature width × 4 bytes.",
     )
     if s.get("fit"):
         model_figure(s, os.path.join(out_dir, "step_model_fit.png"), setup)
