@@ -10,8 +10,8 @@ raw results, job scripts, partition files and figure scripts are on the branch
 ## Rerun on main (December 2026)
 
 Job scripts, analysis and figure code are in
-[`benchmarks/main_study/`](../benchmarks/main_study/); results, summaries and figures in
-[`benchmark_results/main-study/`](../benchmark_results/main-study/). Training step, batch 2
+[`benchmarks/partitioning/`](../benchmarks/partitioning/); results, summaries and figures in
+[`benchmark_results/partitioning/2-layer-uniform-width/`](../benchmark_results/partitioning/2-layer-uniform-width/). Training step, batch 2
 (0.25°: batch 1), one AR step, `processor_layers 2`, no gradient checkpointing, PhysicsNeMo
 halo exchange unless stated. Every job runs all strategies interleaved, 2–4 times, 15–45
 measured steps each.
@@ -45,7 +45,7 @@ median the order is the same (`model_bands` 335.7, `rcb` 347.6 ms). An earlier, 
 (10161; 2 runs of 15 steps) also had `model_bands` fastest (324.3 ms mean, `rcb` 338.2 ms).
 
 Full tables, with every strategy, in
-[`configs.md`](../benchmark_results/main-study/configs.md).
+[`configs.md`](../benchmark_results/partitioning/2-layer-uniform-width/configs.md).
 
 - At hidden 64 all strategies are within run-to-run noise (spreads up to 12 ms): the step is
   dominated by fixed costs, and even node-ID chunks is not slower.
