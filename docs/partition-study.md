@@ -4,8 +4,9 @@ Measurements on GTX 1080 Ti GPUs (one node, at most 4 GPUs). The baseline is the
 model; earlier studies with a smaller model are summarised [at the end](#earlier-studies) and
 kept on archive branches.
 
-**Short answer:** use `model_bands` with a cost model that matches the graph and the model.
-With the paper's model it trains 8% faster than main's default (`rcb`).
+**Short answer:** with a cost model that matches the graph and the model, use `model_bands`
+at 1° and `model_refined` at 0.25° (the defaults). With the paper's model at 1°,
+`model_bands` trains 8% faster than main's old default (`rcb`).
 
 ## Baseline: the paper's model (December 2026)
 
@@ -54,7 +55,15 @@ balanced strategies, 8.07 GiB for `rcb`.
 **At 0.25° the partition matters less:** the step is 64% fixed cost (446 ms of 700), and the
 balanced strategies are within 1.3% of each other (696–705 ms; the per-layer split and plain
 longitude bands are among them). `rcb` is 2% slower, METIS on mesh 0 4% and chunks 12%.
-Here `model_refined` is the fastest, unlike with the 2-layer model of the earlier runs.
+Here `model_refined` is the fastest, unlike with the 2-layer model of the earlier runs, and
+`model_bands` is fifth: 8 ms (1.1%) behind in every run and 7 ms slower than modelled, so
+something the step-time model does not capture costs it time at 0.25° (not investigated).
+The strategies optimised for the November ratio (0.66), not this fit's 0.51, but that is not
+the cause: recomputed with the 0.25° fit (job 11349), `model_bands` moves 134 of 719,493
+nodes for no modelled change (698.3 ms) and `model_refined` moves 1.6% of grid nodes for
+0.4 ms. The 0.25° fit is in `paper_model_cluster_3level_025.json`, which the run script uses
+at 0.25°.
+`model_refined` is therefore the default at 0.25°.
 
 **The step-time model fits the paper's model better than the 2-layer one.** At 1°, over the
 11 strategies and 7 synthetic partitions:

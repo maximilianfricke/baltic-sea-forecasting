@@ -51,8 +51,9 @@ a run uses it. It needs 4 GPUs, about 8 GiB each, which is what `run_experiment.
 
 `parallel.partition` takes the name of a registered strategy. The default run YAML trains the
 paper's model at 1° and uses `model_bands` with the cost model measured for that model: in
-the [partition study](partition-study.md) it trains 8% faster than `rcb`, and it was the
-fastest or tied for fastest in every configuration measured. A cost model fits a model's
+the [partition study](partition-study.md) it was the fastest split at 1°, 8% faster than
+`rcb`. At 0.25° use `model_refined` instead (the run script's default there): it was the
+fastest at 0.25°, where `model_bands` came fifth, 1.1% behind. A cost model fits a model's
 layer counts and width ratios and a graph's number of mesh levels; for anything else, measure
 one with the [graph viewer](../neural_lam/graph_viewer/README.md) or use a strategy that needs
 none. The runner's own default, without a YAML, stays `rcb`.
@@ -64,8 +65,8 @@ none. The runner's own default, without a YAML, stays `rcb`.
 | `per_layer_geo_rcb` | Every layer split on its own: north/south halves, then east/west (2 or 4 GPUs). |
 | `chunks` | Contiguous node-ID ranges per layer (PhysicsNeMo's default split). |
 | `mesh0_rcb`, `mesh0_metis`, `mesh0_mtkahypar` | Split mesh level 0, weighted by attached grid nodes; every other node joins its nearest mesh-0 node. `_unweighted` variants weight mesh nodes equally. METIS and Mt-KaHyPar need `pymetis` and `mtkahypar` (both in `requirements.lock`). |
-| `model_bands` | Longitude bands with separate borders per layer, searched to minimise the modelled step time (span and halo traffic, see the [partition study](partition-study.md)). Needs a `cost_model`. |
-| `model_refined` | `model_bands`, then single nodes moved between GPUs while the modelled step time falls. Needs a `cost_model`. Use `model_bands` at 0.25°: there the scattered single-node moves cost more than the model predicts (5% slower than `rcb` in the study). |
+| `model_bands` | Longitude bands with separate borders per layer, searched to minimise the modelled step time (span and halo traffic, see the [partition study](partition-study.md)). Needs a `cost_model`. The default at 1°. |
+| `model_refined` | `model_bands`, then single nodes moved between GPUs while the modelled step time falls. Needs a `cost_model`. The default at 0.25°. Takes longer to compute (about 10 s at 1° and 60 s at 0.25°, against 5 s and 40 s for `model_bands`). |
 
 By default `rcb` and `lon_bands` balance the number of grid nodes. Give them a cost model to
 balance the modelled work of all layers instead (grid, mesh levels and the edges each node
@@ -86,9 +87,11 @@ partition's work and halo traffic per GPU.
 
 `model_bands` and `model_refined` take a cost model the same way and need one. Its optional
 `step_time` section holds the fitted coefficients of the step-time model; without it, the
-partition study's fit is used. The 0.25° cost model carries a fit on that graph. Only the
-ratio of the traffic and span coefficients changes the partition; it is about 0.67 both at
-0.25° and in the 1° fit, and recomputing with either gives the same `model_bands` split.
+partition study's fit is used. The paper model's cost model carries the fit of the 1°
+baseline; `paper_model_cluster_3level_025.json` is the same with the 0.25° fit, which the
+run script uses at 0.25°. Only the ratio of the traffic and span coefficients changes the partition; it is
+0.44 at 1° and 0.51 at 0.25° for the paper's model, against 0.66 in the default fit, and
+the splits optimised for 0.66 are within 3 ms of the best possible under either fit.
 
 ## Submit one case or all four
 

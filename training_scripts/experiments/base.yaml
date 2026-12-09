@@ -23,10 +23,11 @@ model:
 
 parallel:
   halo_backend: physicsnemo          # physicsnemo or p2p
-  # Fastest split in the partition study (docs/partition-study.md): 8% faster
-  # than rcb for this model and graph. The cost model matches the model above and
-  # any 3-level cluster mesh; for another graph or model use a matching cost
-  # model or a strategy that needs none, e.g. partition: rcb
+  # Fastest split at 1° in the partition study (docs/partition-study.md): 8%
+  # faster than rcb for this model and graph. At 0.25° use model_refined, which
+  # was fastest there. The cost model matches the model above and any 3-level
+  # cluster mesh; for another graph or model use a matching cost model or a
+  # strategy that needs none, e.g. partition: rcb
   partition:
     method: model_bands
     cost_model: neural_lam/graph_viewer/weights/paper_model_cluster_3level.json

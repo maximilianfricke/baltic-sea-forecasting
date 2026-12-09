@@ -524,7 +524,7 @@ IMPL=parallel RES=0.25 PERIOD=1m AR=1 PARTITION=lon_bands CKPT=0 \
 | `LAYERS` | `6`, any | decoder processor layers (encoder and prior: 1). With the defaults this is the paper's model, which needs 4 GPUs at 1° (about 8 GiB each); on one GPU use e.g. `HIDDEN=64` |
 | `BATCH` | `1`, any | batch size (incomplete last batch is dropped) |
 | `PRELOAD` | `1`, `0` | `1`: whole period loaded onto the GPU before the loop; `0`: stream from disk |
-| `PARTITION` | `model_bands` with the paper model's cost model on the default graphs, `rcb` on other graphs; any [registered strategy](docs/graph-experiments.md#choose-a-partition), `owners.npz` | partitioning strategy, or own rank arrays saved with `np.savez(path, grid=..., mesh_0=..., mesh_1=...)` (other keys are ignored; `K` or `world_size` is checked against the GPU count). Set `COST=<json>` to balance `rcb` or `lon_bands` by modelled work; `model_bands` and `model_refined` need one |
+| `PARTITION` | with the paper model's cost model, `model_bands` on the default 1° graph and `model_refined` on the default 0.25° graph (the fastest in the partition study); `rcb` on other graphs; any [registered strategy](docs/graph-experiments.md#choose-a-partition), `owners.npz` | partitioning strategy, or own rank arrays saved with `np.savez(path, grid=..., mesh_0=..., mesh_1=...)` (other keys are ignored; `K` or `world_size` is checked against the GPU count). Set `COST=<json>` to balance `rcb` or `lon_bands` by modelled work; `model_bands` and `model_refined` need one |
 | `CKPT` | `1`, `0` | gradient checkpointing |
 | `EPOCHS` | `1`, any | passes over the period |
 
@@ -543,7 +543,7 @@ Each GPU computes the loss and KL on its own nodes only. They are sums over node
 
 **Check** correctness against the original single-GPU model in about 15 minutes: `sbatch training_scripts/graph_parallel_check.sbatch`, optionally with the switches above (e.g. `AR=1 HIDDEN=128 sbatch --gpus=2 ...`). It first compares loss, every gradient and a forecast in float64 and float32. It then runs the pipeline as original on 1 GPU and as parallel on all GPUs, compares the loss of every step, and ends with `OK` or `FAILED`.
 
-**Which partition?** [docs/partition-study.md](docs/partition-study.md) benchmarks every partitioning strategy with the paper's model on 4 GPUs and gives a model of step time from each partition's critical-path work and halo traffic. Short answer: `model_bands` with a matching cost model.
+**Which partition?** [docs/partition-study.md](docs/partition-study.md) benchmarks every partitioning strategy with the paper's model on 4 GPUs and gives a model of step time from each partition's critical-path work and halo traffic. Short answer: with a matching cost model, `model_bands` at 1° and `model_refined` at 0.25°.
 
 ## Evaluate Models
 Evaluation is also done using `python -m neural_lam.train_model --config_path <config-path>`, but using the `--eval` option.
