@@ -88,7 +88,8 @@ partition's work and halo traffic per GPU.
 `model_bands` and `model_refined` take a cost model the same way and need one. Its optional
 `step_time` section holds the fitted coefficients of the step-time model; without it, the
 partition study's fit is used. The paper model's cost model carries the fit of the 1°
-baseline. Only the ratio of the traffic and span coefficients changes the partition; it is
+baseline; `paper_model_cluster_3level_025.json` is the same with the 0.25° fit, which the
+run script uses at 0.25°. Only the ratio of the traffic and span coefficients changes the partition; it is
 0.44 at 1° and 0.51 at 0.25° for the paper's model, against 0.66 in the default fit, and
 the splits optimised for 0.66 are within 3 ms of the best possible under either fit.
 

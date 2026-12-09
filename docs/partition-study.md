@@ -58,6 +58,11 @@ longitude bands are among them). `rcb` is 2% slower, METIS on mesh 0 4% and chun
 Here `model_refined` is the fastest, unlike with the 2-layer model of the earlier runs, and
 `model_bands` is fifth: 8 ms (1.1%) behind in every run and 7 ms slower than modelled, so
 something the step-time model does not capture costs it time at 0.25° (not investigated).
+The strategies optimised for the November ratio (0.66), not this fit's 0.51, but that is not
+the cause: recomputed with the 0.25° fit (job 11349), `model_bands` moves 134 of 719,493
+nodes for no modelled change (698.3 ms) and `model_refined` moves 1.6% of grid nodes for
+0.4 ms. The 0.25° fit is in `paper_model_cluster_3level_025.json`, which the run script uses
+at 0.25°.
 `model_refined` is therefore the default at 0.25°.
 
 **The step-time model fits the paper's model better than the 2-layer one.** At 1°, over the

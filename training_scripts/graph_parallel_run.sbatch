@@ -56,7 +56,7 @@ if [[ -z $PARTITION ]]; then
         COST=${COST:-neural_lam/graph_viewer/weights/paper_model_cluster_3level.json}
     elif [[ $GRAPH == global_cluster_1_4_deg_20_refinement_3_levels ]]; then
         PARTITION=model_refined
-        COST=${COST:-neural_lam/graph_viewer/weights/paper_model_cluster_3level.json}
+        COST=${COST:-neural_lam/graph_viewer/weights/paper_model_cluster_3level_025.json}
     else
         PARTITION=rcb
     fi
