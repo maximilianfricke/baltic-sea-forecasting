@@ -374,3 +374,22 @@ def test_refiner_bookkeeping_matches_recomputation():
     assert step_terms(graph, refiner.owners, 3, model).time_ms == pytest.approx(
         refiner.exact() + constant
     )
+
+
+def test_work_weights_scale_span():
+    from neural_lam.graph_viewer.costs import CostModel
+    from neural_lam.graph_viewer.step_model import step_terms
+
+    graph = _viewer_graph()
+    owners = [np.zeros(36, dtype=np.int64), np.zeros(12, dtype=np.int64)]
+    uniform = CostModel.uniform(graph)
+    weighted = CostModel.uniform(graph)
+    weighted.edge_cost = {"m2g": 0.2}
+    weighted.node_cost = {"m2g": 0.1}
+    m2g = next(es for es in graph.edge_sets if es.name == "m2g")
+    # Only the m2g term changes: 0.2 per edge and 0.1 per receiver instead of 1 and 0.75
+    expected = step_terms(graph, owners, 2, uniform).span - (
+        0.8 * m2g.n_edges + 0.65 * 36
+    )
+    assert step_terms(graph, owners, 2, weighted).span == pytest.approx(expected)
+    assert weighted.work_weights("g2m") == (1.0, 0.75)
