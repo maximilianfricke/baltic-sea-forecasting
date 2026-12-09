@@ -1,0 +1,2975 @@
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+neural_lam from /home/lluukkonen/bsf-partition-benchmark/neural_lam/__init__.py
+0, NVIDIA GeForce GTX 1080 Ti, GPU-797b4c3e-395f-5519-64bd-4c4eed549483, 11264 MiB, 580.178.04
+1, NVIDIA GeForce GTX 1080 Ti, GPU-0282a621-321e-42e6-6e31-a5989682e7cd, 11264 MiB, 580.178.04
+2, NVIDIA GeForce GTX 1080 Ti, GPU-bb86488d-6aa6-e16f-9f7d-5c1668ca4b31, 11264 MiB, 580.178.04
+3, NVIDIA GeForce GTX 1080 Ti, GPU-a381803b-d438-7f6e-aa71-807a651da0f3, 11264 MiB, 580.178.04
+Graph: global_hierarchical_graph
+Strategies: geographic lon_bands nils_weighted_metis nils_weighted_chunks; hidden: 256; GPUs: 4
+Repetitions: 3; warm-up 5; steps 25
+=== 20:06:35 h256-4gpu-geographic-rep1
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:06:58.153226+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:06:58.157240+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+
+g2m_dim.shape: 4, m2g_dim.shape: 4
+Loaded hierarchical graph with structure:GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+
+level 0 - 7193 nodes, 40638 same-level edges
+Loaded hierarchical graph with structure:  0<->1
+
+level 0 - 7193 nodes, 40638 same-level edges - 7193 up edges, 7193 down edges
+
+  0<->1level 1 - 1812 nodes, 9860 same-level edges
+
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edgesLoaded graph with 51353 nodes (42348 grid, 9005 mesh)
+
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:07:10.477398+00:00] real workload loaded in 12.32s; global_dataset_loaded=True
+[2026-11-25T20:07:10.486418+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:07:10.791117+00:00] sharded GNN core ready in 0.30s; partition_strategy=geographic
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:07:35.518264+00:00] optimizer and batch stream ready in 24.71s
+[2026-11-25T20:07:35.527243+00:00] preflight: distributing first physical batch
+[2026-11-25T20:07:37.209763+00:00] preflight batch ready in 1.68s
+[2026-11-25T20:07:37.253459+00:00] preflight: forward pass started
+[2026-11-25T20:07:37.855629+00:00] preflight forward completed in 0.60s; global_loss=1.91477e+07
+[2026-11-25T20:08:07.287058+00:00] collecting per-rank records
+[2026-11-25T20:08:07.527426+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-geographic-rep1.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-geographic-rep1.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 129.7049560546875,
+    "mean": 129.1110412597656,
+    "median": 129.0608673095703,
+    "min": 128.56626892089844,
+    "p95": 129.6670684814453,
+    "std": 0.3217655638476258
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1644.0789990592748,
+    "mean": 748.4824740514159,
+    "median": 1003.9105069590732,
+    "min": 7.148388074710965,
+    "p95": 1643.223708961159,
+    "std": 642.1752224073706
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 244.68377685546875,
+    "mean": 243.02554626464843,
+    "median": 243.09654235839844,
+    "min": 241.81350708007812,
+    "p95": 243.9167938232422,
+    "std": 0.5682035068413385
+  },
+  "compute_samples_per_second": 8.229587509380815,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1644.626755034551,
+    "mean": 748.9552123239264,
+    "median": 1004.4691630173475,
+    "min": 7.388580939732492,
+    "p95": 1643.578717019409,
+    "std": 642.4139608524658
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 3.1079580076038837,
+    "mean": 0.5966668948531151,
+    "median": 0.4530809819698334,
+    "min": 0.34594302996993065,
+    "p95": 0.7528070127591491,
+    "std": 0.5236804443502715
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1636.3704230170697,
+    "mean": 740.8374193077907,
+    "median": 996.3634120067582,
+    "min": 0.116123934276402,
+    "p95": 1635.51050494425,
+    "std": 641.9103773226693
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1887.1928253825754,
+    "mean": 992.1441575418413,
+    "median": 1247.5295771239325,
+    "min": 250.33575373422354,
+    "p95": 1886.5951266456395,
+    "std": 642.3913366750439
+  },
+  "end_to_end_samples_per_second": 2.0158360907504056,
+  "forward_ms": {
+    "count": 25,
+    "max": 106.95372772216797,
+    "mean": 105.87905456542968,
+    "median": 105.8160629272461,
+    "min": 105.1514892578125,
+    "p95": 106.3526382446289,
+    "std": 0.3645018824973935
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 6.995967864990234,
+    "mean": 6.741401596069336,
+    "median": 6.723584175109863,
+    "min": 6.392831802368164,
+    "p95": 6.940671920776367,
+    "std": 0.11960459304447811
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 6.151442998088896,
+    "mean": 3.6956554744392633,
+    "median": 3.601465024985373,
+    "min": 3.339648013934493,
+    "p95": 3.6877969978377223,
+    "std": 0.5064424295764219
+  },
+  "loss": {
+    "count": 25,
+    "max": 7640328.5,
+    "mean": 2325245.885,
+    "median": 1721650.0,
+    "min": 561056.125,
+    "p95": 4891983.0,
+    "std": 1739303.786031706
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.3896639943122864,
+    "mean": 0.25947775900363923,
+    "median": 0.2711679935455322,
+    "min": 0.1568319946527481,
+    "p95": 0.3646399974822998,
+    "std": 0.05869925041804547
+  },
+  "observed_samples_per_second": 2.0109203536490807,
+  "observed_window_ms": 24864.236870082095,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.2231040000915527,
+    "mean": 2.2132325649261473,
+    "median": 2.2118399143218994,
+    "min": 2.2077438831329346,
+    "p95": 2.2220799922943115,
+    "std": 0.004105032566932574
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4935996928,
+  "peak_memory_reserved_bytes_per_gpu": 5853151232,
+  "step_ms": {
+    "count": 25,
+    "max": 244.9370880126953,
+    "mean": 243.22307678222657,
+    "median": 243.28182983398438,
+    "min": 241.92591857910156,
+    "p95": 244.1743621826172,
+    "std": 0.5897369884679365
+  }
+}
+=== 20:08:12 h256-4gpu-geographic-rep1: exit 0
+=== 20:08:12 h256-4gpu-lon_bands-rep1
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:08:35.899248+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:08:35.910018+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:08:37.834864+00:00] real workload loaded in 1.92s; global_dataset_loaded=True
+[2026-11-25T20:08:37.846817+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:08:38.091695+00:00] sharded GNN core ready in 0.24s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:09:02.211555+00:00] optimizer and batch stream ready in 24.11s
+[2026-11-25T20:09:02.211756+00:00] preflight: distributing first physical batch
+[2026-11-25T20:09:03.979030+00:00] preflight batch ready in 1.77s
+[2026-11-25T20:09:04.012076+00:00] preflight: forward pass started
+[2026-11-25T20:09:04.580505+00:00] preflight forward completed in 0.57s; global_loss=1.91477e+07
+[2026-11-25T20:09:33.345362+00:00] collecting per-rank records
+[2026-11-25T20:09:33.387610+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-lon_bands-rep1.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-lon_bands-rep1.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 132.52301025390625,
+    "mean": 131.69919006347655,
+    "median": 131.54098510742188,
+    "min": 131.08837890625,
+    "p95": 132.5015106201172,
+    "std": 0.4181930444269616
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1635.0775819737464,
+    "mean": 724.8007391532883,
+    "median": 981.5148910274729,
+    "min": 7.23068998195231,
+    "p95": 1624.8254880774766,
+    "std": 626.4835606231856
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 257.5063171386719,
+    "mean": 247.71946838378906,
+    "median": 246.6354522705078,
+    "min": 245.69842529296875,
+    "p95": 253.02224731445312,
+    "std": 2.7585129243906685
+  },
+  "compute_samples_per_second": 8.073648845804165,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1635.424081934616,
+    "mean": 725.2851416822523,
+    "median": 982.1208990179002,
+    "min": 7.444499060511589,
+    "p95": 1625.3953620325774,
+    "std": 626.6524013411478
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 3.4942920319736004,
+    "mean": 0.628696121275425,
+    "median": 0.4858210450038314,
+    "min": 0.3634239546954632,
+    "p95": 0.7957309717312455,
+    "std": 0.5983261444657967
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1627.321397070773,
+    "mean": 717.0972981676459,
+    "median": 974.0372570231557,
+    "min": 0.11703697964549065,
+    "p95": 1617.228280985728,
+    "std": 626.1129425152873
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1888.6779424082488,
+    "mean": 973.1678756199404,
+    "median": 1228.4694534707814,
+    "min": 254.1466419696808,
+    "p95": 1872.1232185382396,
+    "std": 627.39346355205
+  },
+  "end_to_end_samples_per_second": 2.0551438761025,
+  "forward_ms": {
+    "count": 25,
+    "max": 117.2838363647461,
+    "mean": 107.85836395263672,
+    "median": 106.89625549316406,
+    "min": 105.99833679199219,
+    "p95": 113.53190612792969,
+    "std": 2.7328453253298437
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 8.919039726257324,
+    "mean": 8.487485427856445,
+    "median": 8.544256210327148,
+    "min": 8.194047927856445,
+    "p95": 8.756223678588867,
+    "std": 0.18993675668951301
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 5.906900041736662,
+    "mean": 3.6897283978760242,
+    "median": 3.5340130561962724,
+    "min": 3.386436030268669,
+    "p95": 4.889131989330053,
+    "std": 0.528499560837728
+  },
+  "loss": {
+    "count": 25,
+    "max": 7640328.0,
+    "mean": 2325245.8325,
+    "median": 1721649.875,
+    "min": 561056.125,
+    "p95": 4891983.0,
+    "std": 1739303.735760018
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.5040959715843201,
+    "mean": 0.4417267167568207,
+    "median": 0.4498240053653717,
+    "min": 0.33113598823547363,
+    "p95": 0.49689599871635437,
+    "std": 0.045656268290513904
+  },
+  "observed_samples_per_second": 2.0500137054915117,
+  "observed_window_ms": 24390.0808399776,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.386944055557251,
+    "mean": 2.378301429748535,
+    "median": 2.37772798538208,
+    "min": 2.372607946395874,
+    "p95": 2.382848024368286,
+    "std": 0.003403405107281763
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4919856640,
+  "peak_memory_reserved_bytes_per_gpu": 5838471168,
+  "step_ms": {
+    "count": 25,
+    "max": 257.6873474121094,
+    "mean": 247.92703308105467,
+    "median": 246.9071044921875,
+    "min": 245.820068359375,
+    "p95": 253.30096435546875,
+    "std": 2.769539796050274
+  }
+}
+=== 20:09:38 h256-4gpu-lon_bands-rep1: exit 0
+=== 20:09:38 h256-4gpu-nils_weighted_metis-rep1
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:10:01.855371+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:10:06.872775+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:10:08.715008+00:00] real workload loaded in 1.84s; global_dataset_loaded=True
+[2026-11-25T20:10:08.725983+00:00] building graph partition and sharded GNN core
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:10:08.978605+00:00] sharded GNN core ready in 0.25s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:10:32.526807+00:00] optimizer and batch stream ready in 23.54s
+[2026-11-25T20:10:32.531128+00:00] preflight: distributing first physical batch
+[2026-11-25T20:10:34.246644+00:00] preflight batch ready in 1.72s
+[2026-11-25T20:10:34.279872+00:00] preflight: forward pass started
+[2026-11-25T20:10:34.783308+00:00] preflight forward completed in 0.50s; global_loss=1.91477e+07
+[2026-11-25T20:11:04.558815+00:00] collecting per-rank records
+[2026-11-25T20:11:04.595939+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_metis-rep1.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_metis-rep1.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 132.17996215820312,
+    "mean": 131.03972290039061,
+    "median": 130.8231658935547,
+    "min": 130.16473388671875,
+    "p95": 131.9751739501953,
+    "std": 0.5548040333675317
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1711.3991170190275,
+    "mean": 751.1900752456859,
+    "median": 1025.4569909302518,
+    "min": 7.294358103536069,
+    "p95": 1658.8269450003281,
+    "std": 647.1071466478281
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 250.24217224121094,
+    "mean": 248.42300476074217,
+    "median": 248.37632751464844,
+    "min": 247.1320343017578,
+    "p95": 249.84063720703125,
+    "std": 0.835953511976923
+  },
+  "compute_samples_per_second": 8.050784193381016,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1711.7348879110068,
+    "mean": 751.5849736705422,
+    "median": 1025.818943977356,
+    "min": 7.4726559687405825,
+    "p95": 1659.382072975859,
+    "std": 647.232463525179
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 1.3400960015133023,
+    "mean": 0.5345131270587444,
+    "median": 0.4939479986205697,
+    "min": 0.37563906516879797,
+    "p95": 0.7502420339733362,
+    "std": 0.19179675338030935
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1703.6450039595366,
+    "mean": 743.650596360676,
+    "median": 1017.9804880172014,
+    "min": 0.11517899110913277,
+    "p95": 1650.9619859280065,
+    "std": 646.9751715859975
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1961.2793814642355,
+    "mean": 1000.272995990552,
+    "median": 1273.8813371658325,
+    "min": 255.6074438514188,
+    "p95": 1908.9766079569235,
+    "std": 647.036426596378
+  },
+  "end_to_end_samples_per_second": 1.9994541570318378,
+  "forward_ms": {
+    "count": 25,
+    "max": 109.92230224609375,
+    "mean": 109.0243276977539,
+    "median": 108.93721771240234,
+    "min": 108.2429428100586,
+    "p95": 109.91820526123047,
+    "std": 0.4495161899577984
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 7.287807941436768,
+    "mean": 6.837821426391602,
+    "median": 6.7993597984313965,
+    "min": 6.444032192230225,
+    "p95": 7.251967906951904,
+    "std": 0.20960255873961584
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 3.7492059636861086,
+    "mean": 3.598723798058927,
+    "median": 3.586648963391781,
+    "min": 3.3940899884328246,
+    "p95": 3.730857977643609,
+    "std": 0.079248187090972
+  },
+  "loss": {
+    "count": 25,
+    "max": 7638791.5,
+    "mean": 2324917.14,
+    "median": 1720983.25,
+    "min": 560917.4375,
+    "p95": 4891559.0,
+    "std": 1739011.3230180969
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 2.7307839393615723,
+    "mean": 0.3676300781965256,
+    "median": 0.2778880000114441,
+    "min": 0.143327996134758,
+    "p95": 0.4424000084400177,
+    "std": 0.4860409274105525
+  },
+  "observed_samples_per_second": 1.9947158156485323,
+  "observed_window_ms": 25066.227282979526,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.2220799922943115,
+    "mean": 2.2138572311401368,
+    "median": 2.2128639221191406,
+    "min": 2.2067201137542725,
+    "p95": 2.2210559844970703,
+    "std": 0.004080317510055677
+  },
+  "peak_memory_allocated_bytes_per_gpu": 5075757568,
+  "peak_memory_reserved_bytes_per_gpu": 5880414208,
+  "step_ms": {
+    "count": 25,
+    "max": 251.03030395507812,
+    "mean": 248.72458190917968,
+    "median": 248.595458984375,
+    "min": 247.295654296875,
+    "p95": 250.45362854003906,
+    "std": 0.975774708165489
+  }
+}
+=== 20:11:09 h256-4gpu-nils_weighted_metis-rep1: exit 0
+=== 20:11:09 h256-4gpu-nils_weighted_chunks-rep1
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:11:32.792998+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:11:32.796712+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+Loaded hierarchical graph with structure:GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:11:39.623639+00:00] real workload loaded in 6.83s; global_dataset_loaded=True
+[2026-11-25T20:11:39.623762+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:11:39.883228+00:00] sharded GNN core ready in 0.26s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:12:04.125173+00:00] optimizer and batch stream ready in 24.24s
+[2026-11-25T20:12:04.125420+00:00] preflight: distributing first physical batch
+[2026-11-25T20:12:05.866186+00:00] preflight batch ready in 1.74s
+[2026-11-25T20:12:05.899446+00:00] preflight: forward pass started
+[2026-11-25T20:12:06.471160+00:00] preflight forward completed in 0.57s; global_loss=1.91477e+07
+[2026-11-25T20:12:35.561489+00:00] collecting per-rank records
+[2026-11-25T20:12:35.596952+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_chunks-rep1.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_chunks-rep1.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 148.6366729736328,
+    "mean": 147.64453857421876,
+    "median": 147.57785034179688,
+    "min": 146.83135986328125,
+    "p95": 148.30694580078125,
+    "std": 0.3905020095113184
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1623.6427860567346,
+    "mean": 702.3675351729617,
+    "median": 922.1223859349266,
+    "min": 7.2764570359140635,
+    "p95": 1618.3633300242946,
+    "std": 614.3744531159375
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 282.2840270996094,
+    "mean": 277.6986364746094,
+    "median": 277.55316162109375,
+    "min": 276.6264343261719,
+    "p95": 278.6068420410156,
+    "std": 1.0738916546182073
+  },
+  "compute_samples_per_second": 7.202051927190015,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1624.0132170496508,
+    "mean": 702.8078946424648,
+    "median": 922.4189489614218,
+    "min": 7.456663995981216,
+    "p95": 1621.0142159834504,
+    "std": 614.5953198618382
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 2.659423043951392,
+    "mean": 0.581341371871531,
+    "median": 0.4502630326896906,
+    "min": 0.35180302802473307,
+    "p95": 0.770543934777379,
+    "std": 0.44152432803205005
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1615.9379630116746,
+    "mean": 694.6829481422901,
+    "median": 914.3509690184146,
+    "min": 0.12451596558094025,
+    "p95": 1609.3791999155656,
+    "std": 614.153502940275
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1902.0361052332446,
+    "mean": 980.6911514668911,
+    "median": 1199.1536901723593,
+    "min": 284.58424179721624,
+    "p95": 1899.3110118890181,
+    "std": 614.7916250019481
+  },
+  "end_to_end_samples_per_second": 2.039378041709109,
+  "forward_ms": {
+    "count": 25,
+    "max": 126.7957763671875,
+    "mean": 121.93434478759765,
+    "median": 121.77708435058594,
+    "min": 120.98150634765625,
+    "p95": 122.47859191894531,
+    "std": 1.0535454965439073
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 7.4106879234313965,
+    "mean": 6.922197761535645,
+    "median": 6.853631973266602,
+    "min": 6.589439868927002,
+    "p95": 7.398367881774902,
+    "std": 0.24215763200084756
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 5.847824038937688,
+    "mean": 3.7661641743034124,
+    "median": 3.6329920403659344,
+    "min": 3.4314150689169765,
+    "p95": 4.985118983313441,
+    "std": 0.5059211120516222
+  },
+  "loss": {
+    "count": 25,
+    "max": 7638791.5,
+    "mean": 2324917.24,
+    "median": 1720983.25,
+    "min": 560917.5625,
+    "p95": 4891559.0,
+    "std": 1739011.3944972663
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.3898560106754303,
+    "mean": 0.27749631881713865,
+    "median": 0.28012800216674805,
+    "min": 0.1746560037136078,
+    "p95": 0.36902400851249695,
+    "std": 0.04677359173148561
+  },
+  "observed_samples_per_second": 2.0341838738333684,
+  "observed_window_ms": 24579.882203950547,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.219007968902588,
+    "mean": 2.2107750034332274,
+    "median": 2.210815906524658,
+    "min": 2.199552059173584,
+    "p95": 2.2159359455108643,
+    "std": 0.004404167536225566
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4991580160,
+  "peak_memory_reserved_bytes_per_gpu": 5905580032,
+  "step_ms": {
+    "count": 25,
+    "max": 282.4692687988281,
+    "mean": 277.92870849609375,
+    "median": 277.7878723144531,
+    "min": 276.73992919921875,
+    "p95": 278.8134460449219,
+    "std": 1.0759340248043476
+  }
+}
+=== 20:12:40 h256-4gpu-nils_weighted_chunks-rep1: exit 0
+=== 20:12:40 h256-4gpu-geographic-rep2
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:13:03.876762+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:13:03.880699+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:13:05.394278+00:00] real workload loaded in 1.51s; global_dataset_loaded=True
+[2026-11-25T20:13:05.394399+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:13:05.685479+00:00] sharded GNN core ready in 0.29s; partition_strategy=geographic
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:13:29.071345+00:00] optimizer and batch stream ready in 23.39s
+[2026-11-25T20:13:29.071595+00:00] preflight: distributing first physical batch
+[2026-11-25T20:13:30.796338+00:00] preflight batch ready in 1.72s
+[2026-11-25T20:13:30.829613+00:00] preflight: forward pass started
+[2026-11-25T20:13:31.407769+00:00] preflight forward completed in 0.58s; global_loss=1.91477e+07
+[2026-11-25T20:14:00.390340+00:00] collecting per-rank records
+[2026-11-25T20:14:00.427235+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-geographic-rep2.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-geographic-rep2.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 133.6616973876953,
+    "mean": 133.29268615722657,
+    "median": 133.18963623046875,
+    "min": 132.84249877929688,
+    "p95": 133.63507080078125,
+    "std": 0.21853968848031513
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1694.8277859482914,
+    "mean": 729.2794617125764,
+    "median": 987.679326091893,
+    "min": 7.309340056963265,
+    "p95": 1657.8697509830818,
+    "std": 631.6601384667624
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 258.5262145996094,
+    "mean": 248.71357543945314,
+    "median": 247.84690856933594,
+    "min": 247.20179748535156,
+    "p95": 257.88519287109375,
+    "std": 2.8461767481719793
+  },
+  "compute_samples_per_second": 8.041378507249517,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1695.5806791083887,
+    "mean": 729.6521439310163,
+    "median": 988.2219330174848,
+    "min": 7.507772068493068,
+    "p95": 1658.2167589804158,
+    "std": 631.7645231100398
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 0.8005109848454595,
+    "mean": 0.4971132893115282,
+    "median": 0.4580989480018616,
+    "min": 0.34922303166240454,
+    "p95": 0.7603020640090108,
+    "std": 0.12309084074549241
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1684.88791200798,
+    "mean": 721.3875831617042,
+    "median": 980.2281480515376,
+    "min": 0.1325090415775776,
+    "p95": 1650.3142800647765,
+    "std": 631.0254489918362
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1944.4688943820074,
+    "mean": 978.5531299300119,
+    "median": 1246.825591715984,
+    "min": 255.5059284484014,
+    "p95": 1907.8570985440165,
+    "std": 632.5267114404742
+  },
+  "end_to_end_samples_per_second": 2.0438338387850683,
+  "forward_ms": {
+    "count": 25,
+    "max": 117.29510498046875,
+    "mean": 107.4087548828125,
+    "median": 106.5195541381836,
+    "min": 105.82733154296875,
+    "p95": 116.3325424194336,
+    "std": 2.8131876811749894
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 8.452095985412598,
+    "mean": 8.013864974975586,
+    "median": 8.043519973754883,
+    "min": 7.455743789672852,
+    "p95": 8.279040336608887,
+    "std": 0.20473460021223489
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 9.51603299472481,
+    "mean": 3.98636672180146,
+    "median": 3.597511909902096,
+    "min": 3.472839016467333,
+    "p95": 5.868425010703504,
+    "std": 1.2388863892659496
+  },
+  "loss": {
+    "count": 25,
+    "max": 7640328.5,
+    "mean": 2325245.9025,
+    "median": 1721649.875,
+    "min": 561056.1875,
+    "p95": 4891983.0,
+    "std": 1739303.7850108526
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.5321599841117859,
+    "mean": 0.4312064003944397,
+    "median": 0.43539199233055115,
+    "min": 0.2951039969921112,
+    "p95": 0.5200960040092468,
+    "std": 0.06239766223511315
+  },
+  "observed_samples_per_second": 2.0386082395512006,
+  "observed_window_ms": 24526.536796009168,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.3961598873138428,
+    "mean": 2.379898872375488,
+    "median": 2.3787519931793213,
+    "min": 2.3705599308013916,
+    "p95": 2.3941121101379395,
+    "std": 0.006625678966944928
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4935996928,
+  "peak_memory_reserved_bytes_per_gpu": 5853151232,
+  "step_ms": {
+    "count": 25,
+    "max": 258.74444580078125,
+    "mean": 248.93043518066406,
+    "median": 248.05453491210938,
+    "min": 247.3311004638672,
+    "p95": 258.10760498046875,
+    "std": 2.854286054635985
+  }
+}
+=== 20:14:05 h256-4gpu-geographic-rep2: exit 0
+=== 20:14:05 h256-4gpu-lon_bands-rep2
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:14:33.803721+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:14:33.807778+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:14:40.810212+00:00] real workload loaded in 7.00s; global_dataset_loaded=True
+[2026-11-25T20:14:40.810332+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:14:41.028940+00:00] sharded GNN core ready in 0.22s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:15:04.581283+00:00] optimizer and batch stream ready in 23.55s
+[2026-11-25T20:15:04.581499+00:00] preflight: distributing first physical batch
+[2026-11-25T20:15:06.339673+00:00] preflight batch ready in 1.76s
+[2026-11-25T20:15:06.369551+00:00] preflight: forward pass started
+[2026-11-25T20:15:06.941391+00:00] preflight forward completed in 0.57s; global_loss=1.91477e+07
+[2026-11-25T20:15:36.130836+00:00] collecting per-rank records
+[2026-11-25T20:15:36.168539+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-lon_bands-rep2.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-lon_bands-rep2.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 129.73977661132812,
+    "mean": 128.66215911865234,
+    "median": 128.5939178466797,
+    "min": 127.96927642822266,
+    "p95": 129.2410888671875,
+    "std": 0.4083827638464427
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1693.8778780167922,
+    "mean": 744.3051947187632,
+    "median": 1021.8662669649348,
+    "min": 7.184311980381608,
+    "p95": 1651.0971389943734,
+    "std": 644.5555513055947
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 245.18553161621094,
+    "mean": 243.1906524658203,
+    "median": 243.3105926513672,
+    "min": 242.2353973388672,
+    "p95": 243.8358154296875,
+    "std": 0.5932447744861807
+  },
+  "compute_samples_per_second": 8.22400030478595,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1694.4181269500405,
+    "mean": 744.7143743559718,
+    "median": 1022.1857640426606,
+    "min": 7.404814008623362,
+    "p95": 1651.640409952961,
+    "std": 644.6966303366243
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 0.9040939621627331,
+    "mean": 0.5215166136622429,
+    "median": 0.48246094956994057,
+    "min": 0.3610620042309165,
+    "p95": 0.7630869513377547,
+    "std": 0.14339110445030714
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1686.1726499628276,
+    "mean": 736.7479775939137,
+    "median": 1014.3914470681921,
+    "min": 0.11590798385441303,
+    "p95": 1643.4184869285673,
+    "std": 644.3022442608369
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1937.6026250291616,
+    "mean": 988.0523756291717,
+    "median": 1264.9487156532705,
+    "min": 250.58015922270715,
+    "p95": 1894.7878824211657,
+    "std": 644.5796347479521
+  },
+  "end_to_end_samples_per_second": 2.0241841923880206,
+  "forward_ms": {
+    "count": 25,
+    "max": 107.66233825683594,
+    "mean": 106.66512084960938,
+    "median": 106.64447784423828,
+    "min": 105.72803497314453,
+    "p95": 107.59577941894531,
+    "std": 0.3915195737631163
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 7.34003210067749,
+    "mean": 6.830935020446777,
+    "median": 6.817791938781738,
+    "min": 6.465536117553711,
+    "p95": 7.176191806793213,
+    "std": 0.19357613550303546
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 6.037120008841157,
+    "mean": 3.671235926449299,
+    "median": 3.5954429768025875,
+    "min": 3.3426840091124177,
+    "p95": 3.6564830224961042,
+    "std": 0.4884469841171951
+  },
+  "loss": {
+    "count": 25,
+    "max": 7638791.5,
+    "mean": 2324917.2075,
+    "median": 1720983.25,
+    "min": 560917.5,
+    "p95": 4891559.0,
+    "std": 1739011.3502549855
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.38144001364707947,
+    "mean": 0.2807270407676697,
+    "median": 0.2794240117073059,
+    "min": 0.19420799612998962,
+    "p95": 0.3500480055809021,
+    "std": 0.04542684271770239
+  },
+  "observed_samples_per_second": 2.019182247176429,
+  "observed_window_ms": 24762.499804026447,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.2220799922943115,
+    "mean": 2.213648586273193,
+    "median": 2.2128639221191406,
+    "min": 2.20467209815979,
+    "p95": 2.220031976699829,
+    "std": 0.0038438747488597673
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4919856640,
+  "peak_memory_reserved_bytes_per_gpu": 5836374016,
+  "step_ms": {
+    "count": 25,
+    "max": 245.38943481445312,
+    "mean": 243.3926873779297,
+    "median": 243.53846740722656,
+    "min": 242.36647033691406,
+    "p95": 244.12051391601562,
+    "std": 0.6147189824665428
+  }
+}
+=== 20:15:41 h256-4gpu-lon_bands-rep2: exit 0
+=== 20:15:41 h256-4gpu-nils_weighted_metis-rep2
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:16:03.895539+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:16:03.899017+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:16:10.841243+00:00] real workload loaded in 6.94s; global_dataset_loaded=True
+[2026-11-25T20:16:10.841365+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:16:11.068459+00:00] sharded GNN core ready in 0.23s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:16:34.878126+00:00] optimizer and batch stream ready in 23.81s
+[2026-11-25T20:16:34.878361+00:00] preflight: distributing first physical batch
+[2026-11-25T20:16:36.694654+00:00] preflight batch ready in 1.82s
+[2026-11-25T20:16:36.737797+00:00] preflight: forward pass started
+[2026-11-25T20:16:37.257593+00:00] preflight forward completed in 0.52s; global_loss=1.91477e+07
+[2026-11-25T20:17:06.231140+00:00] collecting per-rank records
+[2026-11-25T20:17:06.268219+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_metis-rep2.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_metis-rep2.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 132.0253448486328,
+    "mean": 131.0118310546875,
+    "median": 130.9767608642578,
+    "min": 130.50265502929688,
+    "p95": 131.78265380859375,
+    "std": 0.43727022608291866
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1641.200390062295,
+    "mean": 728.9320904156193,
+    "median": 991.800733958371,
+    "min": 7.304083090275526,
+    "p95": 1616.974288946949,
+    "std": 628.4953339185143
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 249.75975036621094,
+    "mean": 248.56137268066405,
+    "median": 248.4469757080078,
+    "min": 247.46188354492188,
+    "p95": 249.53549194335938,
+    "std": 0.6226349453099246
+  },
+  "compute_samples_per_second": 8.046302522514122,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1641.5543019538745,
+    "mean": 729.3122267490253,
+    "median": 992.2316080192104,
+    "min": 7.517277030274272,
+    "p95": 1617.3393320059404,
+    "std": 628.6154253055098
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 0.778920017182827,
+    "mean": 0.5146308382973075,
+    "median": 0.4621989792212844,
+    "min": 0.3670810256153345,
+    "p95": 0.7705279858782887,
+    "std": 0.13464966058653632
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1633.4063230315223,
+    "mean": 721.3171282643452,
+    "median": 984.4970590202138,
+    "min": 0.12499990407377481,
+    "p95": 1609.331863000989,
+    "std": 628.3031469375609
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1891.2278593275696,
+    "mean": 978.0529050186649,
+    "median": 1240.4269968131557,
+    "min": 255.8893679222092,
+    "p95": 1866.4778207754716,
+    "std": 628.6505524694948
+  },
+  "end_to_end_samples_per_second": 2.044879157085917,
+  "forward_ms": {
+    "count": 25,
+    "max": 110.29503631591797,
+    "mean": 109.18964508056641,
+    "median": 109.11027526855469,
+    "min": 108.24908447265625,
+    "p95": 109.9315185546875,
+    "std": 0.44052990923256913
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 7.390207767486572,
+    "mean": 6.878126068115234,
+    "median": 6.807551860809326,
+    "min": 6.586368083953857,
+    "p95": 7.185408115386963,
+    "std": 0.19888889833292978
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 5.84704102948308,
+    "mean": 3.7500422541052103,
+    "median": 3.6090289941057563,
+    "min": 3.454972058534622,
+    "p95": 4.966538050211966,
+    "std": 0.5083182774356385
+  },
+  "loss": {
+    "count": 25,
+    "max": 7638800.0,
+    "mean": 2324918.9275,
+    "median": 1720987.0,
+    "min": 560917.75,
+    "p95": 4891561.5,
+    "std": 1739013.2074316766
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.4721919894218445,
+    "mean": 0.2798041582107544,
+    "median": 0.2658880054950714,
+    "min": 0.1812800019979477,
+    "p95": 0.44764798879623413,
+    "std": 0.07149274052621181
+  },
+  "observed_samples_per_second": 2.039696971474151,
+  "observed_window_ms": 24513.445231947117,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.225152015686035,
+    "mean": 2.213688268661499,
+    "median": 2.2128639221191406,
+    "min": 2.2026240825653076,
+    "p95": 2.2231040000915527,
+    "std": 0.005123825474576622
+  },
+  "peak_memory_allocated_bytes_per_gpu": 5075757568,
+  "peak_memory_reserved_bytes_per_gpu": 5878317056,
+  "step_ms": {
+    "count": 25,
+    "max": 249.96307373046875,
+    "mean": 248.7899920654297,
+    "median": 248.6210174560547,
+    "min": 247.5750732421875,
+    "p95": 249.75628662109375,
+    "std": 0.6434036032662881
+  }
+}
+=== 20:17:11 h256-4gpu-nils_weighted_metis-rep2: exit 0
+=== 20:17:11 h256-4gpu-nils_weighted_chunks-rep2
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:17:34.549076+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:17:34.552724+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:17:41.409265+00:00] real workload loaded in 6.86s; global_dataset_loaded=True
+[2026-11-25T20:17:41.409362+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:17:41.619836+00:00] sharded GNN core ready in 0.21s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:18:05.897884+00:00] optimizer and batch stream ready in 24.28s
+[2026-11-25T20:18:05.898059+00:00] preflight: distributing first physical batch
+[2026-11-25T20:18:07.667552+00:00] preflight batch ready in 1.77s
+[2026-11-25T20:18:07.705848+00:00] preflight: forward pass started
+[2026-11-25T20:18:08.294958+00:00] preflight forward completed in 0.59s; global_loss=1.91477e+07
+[2026-11-25T20:18:38.188271+00:00] collecting per-rank records
+[2026-11-25T20:18:38.225876+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_chunks-rep2.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_chunks-rep2.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 148.27008056640625,
+    "mean": 147.63720764160155,
+    "median": 147.67103576660156,
+    "min": 147.13754272460938,
+    "p95": 148.20352172851562,
+    "std": 0.3547294314234524
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1698.6513059819117,
+    "mean": 729.996056961827,
+    "median": 961.0687340609729,
+    "min": 7.272365037351847,
+    "p95": 1653.7178710568696,
+    "std": 638.1333929411824
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 278.3406066894531,
+    "mean": 277.5731689453125,
+    "median": 277.57464599609375,
+    "min": 276.5875244140625,
+    "p95": 278.2791748046875,
+    "std": 0.4574011275116741
+  },
+  "compute_samples_per_second": 7.205307370302928,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1699.2862049955875,
+    "mean": 730.3334697894752,
+    "median": 961.3805770641193,
+    "min": 7.477698032744229,
+    "p95": 1654.0746300015599,
+    "std": 638.2138004233684
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 0.7498170016333461,
+    "mean": 0.47034580260515213,
+    "median": 0.46657503116875887,
+    "min": 0.34686399158090353,
+    "p95": 0.6638469640165567,
+    "std": 0.0889041594262655
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1690.889326040633,
+    "mean": 722.2575045237318,
+    "median": 953.456429997459,
+    "min": 0.12456008698791265,
+    "p95": 1643.5927338898182,
+    "std": 637.7014289810235
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1977.692571958527,
+    "mean": 1008.0947888823226,
+    "median": 1239.4818510366604,
+    "min": 284.6638344414532,
+    "p95": 1932.4879295621067,
+    "std": 638.1475117824616
+  },
+  "end_to_end_samples_per_second": 1.9839404211357994,
+  "forward_ms": {
+    "count": 25,
+    "max": 122.85337829589844,
+    "mean": 121.78480804443359,
+    "median": 121.79046630859375,
+    "min": 121.21289825439453,
+    "p95": 122.16217803955078,
+    "std": 0.3224665757026569
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 7.43936014175415,
+    "mean": 6.868787231445313,
+    "median": 6.775807857513428,
+    "min": 6.429696083068848,
+    "p95": 7.333888053894043,
+    "std": 0.23277159026235697
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 8.209608029574156,
+    "mean": 3.8103316724300385,
+    "median": 3.607669030316174,
+    "min": 3.374268999323249,
+    "p95": 3.7898560985922813,
+    "std": 0.9016381535872076
+  },
+  "loss": {
+    "count": 25,
+    "max": 7638791.5,
+    "mean": 2324917.21,
+    "median": 1720983.25,
+    "min": 560917.4375,
+    "p95": 4891559.0,
+    "std": 1739011.3668824001
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.41894400119781494,
+    "mean": 0.27759104132652285,
+    "median": 0.2720319926738739,
+    "min": 0.16566400229930878,
+    "p95": 0.4005439877510071,
+    "std": 0.05581327446835838
+  },
+  "observed_samples_per_second": 1.9789733746455422,
+  "observed_window_ms": 25265.62542002648,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.2159359455108643,
+    "mean": 2.2093823528289795,
+    "median": 2.208767890930176,
+    "min": 2.203648090362549,
+    "p95": 2.214911937713623,
+    "std": 0.0029959181205727733
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4990597120,
+  "peak_memory_reserved_bytes_per_gpu": 5905580032,
+  "step_ms": {
+    "count": 25,
+    "max": 278.57965087890625,
+    "mean": 277.79638916015625,
+    "median": 277.82220458984375,
+    "min": 276.9696044921875,
+    "p95": 278.486083984375,
+    "std": 0.47257512112919503
+  }
+}
+=== 20:18:43 h256-4gpu-nils_weighted_chunks-rep2: exit 0
+=== 20:18:43 h256-4gpu-geographic-rep3
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:19:06.155580+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:19:06.158959+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:19:12.998500+00:00] real workload loaded in 6.84s; global_dataset_loaded=True
+[2026-11-25T20:19:12.998619+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:19:13.276045+00:00] sharded GNN core ready in 0.28s; partition_strategy=geographic
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:19:36.994611+00:00] optimizer and batch stream ready in 23.72s
+[2026-11-25T20:19:36.994789+00:00] preflight: distributing first physical batch
+[2026-11-25T20:19:38.778878+00:00] preflight batch ready in 1.78s
+[2026-11-25T20:19:38.811504+00:00] preflight: forward pass started
+[2026-11-25T20:19:39.395446+00:00] preflight forward completed in 0.58s; global_loss=1.91477e+07
+[2026-11-25T20:20:08.409318+00:00] collecting per-rank records
+[2026-11-25T20:20:08.449519+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-geographic-rep3.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-geographic-rep3.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 130.14425659179688,
+    "mean": 129.2500616455078,
+    "median": 129.16326904296875,
+    "min": 128.76902770996094,
+    "p95": 129.77049255371094,
+    "std": 0.31118252975645705
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1661.523196962662,
+    "mean": 729.7684504278004,
+    "median": 983.5077950265259,
+    "min": 7.278259028680623,
+    "p95": 1646.7408690368757,
+    "std": 632.1104665508317
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 244.01715087890625,
+    "mean": 243.35705932617188,
+    "median": 243.5133514404297,
+    "min": 241.9896697998047,
+    "p95": 244.0069122314453,
+    "std": 0.44480554546267764
+  },
+  "compute_samples_per_second": 8.218376756925702,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1662.0205419603735,
+    "mean": 730.157792950049,
+    "median": 983.8398320134729,
+    "min": 7.493000011891127,
+    "p95": 1647.347962949425,
+    "std": 632.2540187250174
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 0.8009700104594231,
+    "mean": 0.5087053077295423,
+    "median": 0.45352301094681025,
+    "min": 0.3625480458140373,
+    "p95": 0.7850730326026678,
+    "std": 0.13065108713427204
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1653.792236931622,
+    "mean": 722.1749321650714,
+    "median": 973.2585699530318,
+    "min": 0.11849799193441868,
+    "p95": 1639.1332609346136,
+    "std": 631.9471463273742
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1905.8294430337846,
+    "mean": 973.6803854452073,
+    "median": 1226.910511277616,
+    "min": 250.97412506025285,
+    "p95": 1891.0763079626486,
+    "std": 632.1084688910154
+  },
+  "end_to_end_samples_per_second": 2.054062123358392,
+  "forward_ms": {
+    "count": 25,
+    "max": 106.47449493408203,
+    "mean": 106.05969024658204,
+    "median": 106.10380554199219,
+    "min": 105.26822662353516,
+    "p95": 106.41510772705078,
+    "std": 0.29071873836260775
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 7.1045122146606445,
+    "mean": 6.670540809631348,
+    "median": 6.67852783203125,
+    "min": 6.387712001800537,
+    "p95": 6.9324798583984375,
+    "std": 0.15185228906021897
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 3.7436699494719505,
+    "mean": 3.588611353188753,
+    "median": 3.577468916773796,
+    "min": 3.4779940033331513,
+    "p95": 3.722416004166007,
+    "std": 0.06409801439166457
+  },
+  "loss": {
+    "count": 25,
+    "max": 7640329.0,
+    "mean": 2325245.9175,
+    "median": 1721649.875,
+    "min": 561056.1875,
+    "p95": 4891983.0,
+    "std": 1739303.8485456354
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.3835200071334839,
+    "mean": 0.27031552255153657,
+    "median": 0.2744320034980774,
+    "min": 0.14627200365066528,
+    "p95": 0.3814080059528351,
+    "std": 0.058081382090610936
+  },
+  "observed_samples_per_second": 2.0489257918375277,
+  "observed_window_ms": 24403.031187946908,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.220031976699829,
+    "mean": 2.2124952983856203,
+    "median": 2.2128639221191406,
+    "min": 2.20467209815979,
+    "p95": 2.219007968902588,
+    "std": 0.004043227587751869
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4935996928,
+  "peak_memory_reserved_bytes_per_gpu": 5853151232,
+  "step_ms": {
+    "count": 25,
+    "max": 244.22950744628906,
+    "mean": 243.57011291503906,
+    "median": 243.72726440429688,
+    "min": 242.08956909179688,
+    "p95": 244.12355041503906,
+    "std": 0.4725979392464725
+  }
+}
+=== 20:20:13 h256-4gpu-geographic-rep3: exit 0
+=== 20:20:13 h256-4gpu-lon_bands-rep3
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:20:36.590809+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:20:36.594590+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:20:38.155107+00:00] real workload loaded in 1.56s; global_dataset_loaded=True
+[2026-11-25T20:20:38.155224+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:20:38.388163+00:00] sharded GNN core ready in 0.23s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:21:02.168109+00:00] optimizer and batch stream ready in 23.78s
+[2026-11-25T20:21:02.168275+00:00] preflight: distributing first physical batch
+[2026-11-25T20:21:03.929709+00:00] preflight batch ready in 1.76s
+[2026-11-25T20:21:03.959192+00:00] preflight: forward pass started
+[2026-11-25T20:21:04.507922+00:00] preflight forward completed in 0.55s; global_loss=1.91477e+07
+[2026-11-25T20:21:33.538396+00:00] collecting per-rank records
+[2026-11-25T20:21:33.573006+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-lon_bands-rep3.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-lon_bands-rep3.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 133.25106811523438,
+    "mean": 132.26566162109376,
+    "median": 132.2239990234375,
+    "min": 131.80723571777344,
+    "p95": 132.60902404785156,
+    "std": 0.28660822912586165
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1658.5024159867316,
+    "mean": 729.5176220824942,
+    "median": 986.1910280305892,
+    "min": 7.250828086398542,
+    "p95": 1633.5588450310752,
+    "std": 628.8512488799345
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 254.46185302734375,
+    "mean": 248.07681701660155,
+    "median": 247.5335693359375,
+    "min": 246.57510375976562,
+    "p95": 252.9935302734375,
+    "std": 1.775839107747763
+  },
+  "compute_samples_per_second": 8.062018950630755,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1659.0871970402077,
+    "mean": 729.954765313305,
+    "median": 986.5052839741111,
+    "min": 7.492315955460072,
+    "p95": 1636.1542210215703,
+    "std": 629.0715643179218
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 2.5462929625064135,
+    "mean": 0.5764376511797309,
+    "median": 0.45083905570209026,
+    "min": 0.34412601962685585,
+    "p95": 0.8606369374319911,
+    "std": 0.421231988996304
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1651.1070979759097,
+    "mean": 721.7509251506999,
+    "median": 978.7884739926085,
+    "min": 0.11746399104595184,
+    "p95": 1623.6806919332594,
+    "std": 628.2895777719928
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1907.442629779689,
+    "mean": 978.217044195719,
+    "median": 1234.135077659972,
+    "min": 254.92040280252695,
+    "p95": 1883.5617709150538,
+    "std": 629.3997806485917
+  },
+  "end_to_end_samples_per_second": 2.044536038159488,
+  "forward_ms": {
+    "count": 25,
+    "max": 114.39094543457031,
+    "mean": 107.60862976074219,
+    "median": 107.17388916015625,
+    "min": 106.38540649414062,
+    "p95": 112.7372817993164,
+    "std": 1.813610317396093
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 8.749055862426758,
+    "mean": 8.075830993652344,
+    "median": 8.055808067321777,
+    "min": 7.249919891357422,
+    "p95": 8.449024200439453,
+    "std": 0.2642540365415713
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 9.572357987053692,
+    "mean": 3.883150606416166,
+    "median": 3.559270058758557,
+    "min": 3.3954629907384515,
+    "p95": 5.996200023218989,
+    "std": 1.257821772971164
+  },
+  "loss": {
+    "count": 25,
+    "max": 7638791.5,
+    "mean": 2324917.22,
+    "median": 1720983.5,
+    "min": 560917.4375,
+    "p95": 4891559.0,
+    "std": 1739011.3433763043
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.5431680083274841,
+    "mean": 0.4381145620346069,
+    "median": 0.44207999110221863,
+    "min": 0.3247680068016052,
+    "p95": 0.5198079943656921,
+    "std": 0.05178015566131975
+  },
+  "observed_samples_per_second": 2.039389543799055,
+  "observed_window_ms": 24517.140510026366,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.3941121101379395,
+    "mean": 2.3796582412719727,
+    "median": 2.3787519931793213,
+    "min": 2.368511915206909,
+    "p95": 2.3889920711517334,
+    "std": 0.00577974320044957
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4919856640,
+  "peak_memory_reserved_bytes_per_gpu": 5836374016,
+  "step_ms": {
+    "count": 25,
+    "max": 254.71615600585938,
+    "mean": 248.29717224121094,
+    "median": 247.73635864257812,
+    "min": 246.7079620361328,
+    "p95": 253.19577026367188,
+    "std": 1.7861127905514438
+  }
+}
+=== 20:21:38 h256-4gpu-lon_bands-rep3: exit 0
+=== 20:21:38 h256-4gpu-nils_weighted_metis-rep3
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:22:01.818730+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:22:01.821835+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:22:08.690122+00:00] real workload loaded in 6.87s; global_dataset_loaded=True
+[2026-11-25T20:22:08.690246+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:22:08.936727+00:00] sharded GNN core ready in 0.25s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:22:32.450958+00:00] optimizer and batch stream ready in 23.51s
+[2026-11-25T20:22:32.451218+00:00] preflight: distributing first physical batch
+[2026-11-25T20:22:34.212133+00:00] preflight batch ready in 1.76s
+[2026-11-25T20:22:34.250436+00:00] preflight: forward pass started
+[2026-11-25T20:22:34.748545+00:00] preflight forward completed in 0.50s; global_loss=1.91477e+07
+[2026-11-25T20:23:03.697663+00:00] collecting per-rank records
+[2026-11-25T20:23:03.731486+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_metis-rep3.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_metis-rep3.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 132.3335723876953,
+    "mean": 131.06573608398438,
+    "median": 130.9337615966797,
+    "min": 130.3838653564453,
+    "p95": 132.06016540527344,
+    "std": 0.495169057328339
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1644.6406230097637,
+    "mean": 726.9734549289569,
+    "median": 996.0563220083714,
+    "min": 7.234478020109236,
+    "p95": 1612.6756990561262,
+    "std": 627.3349289795834
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 252.3822021484375,
+    "mean": 248.8378479003906,
+    "median": 248.74188232421875,
+    "min": 247.1925811767578,
+    "p95": 250.34445190429688,
+    "std": 1.0160171343598967
+  },
+  "compute_samples_per_second": 8.037362551056127,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1645.1813289895654,
+    "mean": 727.4176407326013,
+    "median": 996.3981220498681,
+    "min": 7.488675997592509,
+    "p95": 1612.9954300122336,
+    "std": 627.543531683251
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 2.5273070205003023,
+    "mean": 0.5980305653065443,
+    "median": 0.4975300980731845,
+    "min": 0.3811620408669114,
+    "p95": 0.7755709812045097,
+    "std": 0.411059456698233
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1636.9841339765117,
+    "mean": 719.4118797406554,
+    "median": 988.5018310742453,
+    "min": 0.12411200441420078,
+    "p95": 1604.8996640602127,
+    "std": 627.0951672263202
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1897.6217239946127,
+    "mean": 976.429600020498,
+    "median": 1246.5557605996728,
+    "min": 255.89277427084744,
+    "p95": 1862.616874714382,
+    "std": 627.9520901190689
+  },
+  "end_to_end_samples_per_second": 2.0482787493927,
+  "forward_ms": {
+    "count": 25,
+    "max": 112.97074890136719,
+    "mean": 109.39157409667969,
+    "median": 109.15532684326172,
+    "min": 108.30540466308594,
+    "p95": 111.4101791381836,
+    "std": 1.0225601376770586
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 7.151616096496582,
+    "mean": 6.842531833648682,
+    "median": 6.866943836212158,
+    "min": 6.482944011688232,
+    "p95": 7.093247890472412,
+    "std": 0.1675595796961775
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 5.150034907273948,
+    "mean": 3.635687348432839,
+    "median": 3.5787440137937665,
+    "min": 3.4028380177915096,
+    "p95": 3.702907939441502,
+    "std": 0.3179876990334296
+  },
+  "loss": {
+    "count": 25,
+    "max": 7639651.0,
+    "mean": 2325097.6775,
+    "median": 1721351.875,
+    "min": 560995.5625,
+    "p95": 4891776.0,
+    "std": 1739172.6887452763
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.34755200147628784,
+    "mean": 0.2748710399866104,
+    "median": 0.2864319980144501,
+    "min": 0.18758399784564972,
+    "p95": 0.3335680067539215,
+    "std": 0.04241471769611193
+  },
+  "observed_samples_per_second": 2.043110120424556,
+  "observed_window_ms": 24472.493920009583,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.2261760234832764,
+    "mean": 2.2123276233673095,
+    "median": 2.210815906524658,
+    "min": 2.20467209815979,
+    "p95": 2.2220799922943115,
+    "std": 0.005002021510448757
+  },
+  "peak_memory_allocated_bytes_per_gpu": 5075757568,
+  "peak_memory_reserved_bytes_per_gpu": 5878317056,
+  "step_ms": {
+    "count": 25,
+    "max": 252.6239013671875,
+    "mean": 249.06115539550783,
+    "median": 248.96710205078125,
+    "min": 247.34725952148438,
+    "p95": 250.65394592285156,
+    "std": 1.030585122815721
+  }
+}
+=== 20:23:08 h256-4gpu-nils_weighted_metis-rep3: exit 0
+=== 20:23:08 h256-4gpu-nils_weighted_chunks-rep3
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:23:31.960331+00:00] distributed runtime ready: rank=0, world_size=4, device=cuda:0
+[2026-11-25T20:23:31.963277+00:00] loading real workload from /scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 7193 nodes, 40638 same-level edges
+  0<->1
+ - 7193 up edges, 7193 down edges
+level 1 - 1812 nodes, 9860 same-level edges
+Loaded graph with 51353 nodes (42348 grid, 9005 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+[2026-11-25T20:23:38.823973+00:00] real workload loaded in 6.86s; global_dataset_loaded=True
+[2026-11-25T20:23:38.824104+00:00] building graph partition and sharded GNN core
+[2026-11-25T20:23:39.033571+00:00] sharded GNN core ready in 0.21s; partition_strategy=file
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-11-25T20:24:02.362140+00:00] optimizer and batch stream ready in 23.33s
+[2026-11-25T20:24:02.362359+00:00] preflight: distributing first physical batch
+[2026-11-25T20:24:04.109568+00:00] preflight batch ready in 1.75s
+[2026-11-25T20:24:04.145456+00:00] preflight: forward pass started
+[2026-11-25T20:24:04.724307+00:00] preflight forward completed in 0.58s; global_loss=1.91477e+07
+[2026-11-25T20:24:33.656660+00:00] collecting per-rank records
+[2026-11-25T20:24:33.691457+00:00] result JSON safely written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_chunks-rep3.json
+Real-data model-parallel benchmark written to benchmark_results/partition-comparison/6088/h256-4gpu-nils_weighted_chunks-rep3.json
+{
+  "backward_ms": {
+    "count": 25,
+    "max": 148.0017852783203,
+    "mean": 147.5503253173828,
+    "median": 147.60549926757812,
+    "min": 146.98086547851562,
+    "p95": 147.78778076171875,
+    "std": 0.23504564899099983
+  },
+  "batch_broadcast_ms": {
+    "count": 25,
+    "max": 1632.1566590340808,
+    "mean": 696.5343607868999,
+    "median": 885.2524739922956,
+    "min": 7.1703779976814985,
+    "p95": 1620.9104910958558,
+    "std": 616.2577957494509
+  },
+  "compute_ms": {
+    "count": 25,
+    "max": 278.23614501953125,
+    "mean": 277.5072326660156,
+    "median": 277.5224304199219,
+    "min": 276.51788330078125,
+    "p95": 278.2074890136719,
+    "std": 0.47041958638488285
+  },
+  "compute_samples_per_second": 7.207019365895345,
+  "data_distribution_ms": {
+    "count": 25,
+    "max": 1632.5575970113277,
+    "mean": 696.9957659114152,
+    "median": 885.8481229981408,
+    "min": 7.4409160297364,
+    "p95": 1621.494685066864,
+    "std": 616.5040197926461
+  },
+  "data_rank_wait_ms": {
+    "count": 25,
+    "max": 2.5949509581550956,
+    "mean": 0.598904499784112,
+    "median": 0.4651539493352175,
+    "min": 0.3661189693957567,
+    "p95": 0.8343119407072663,
+    "std": 0.42855755592600014
+  },
+  "data_read_ms": {
+    "count": 25,
+    "max": 1623.2342940056697,
+    "mean": 688.4761052019894,
+    "median": 877.3406608961523,
+    "min": 0.12582202907651663,
+    "p95": 1613.1294770166278,
+    "std": 615.327272939408
+  },
+  "end_to_end_ms": {
+    "count": 25,
+    "max": 1910.7012156937271,
+    "mean": 974.6702265186235,
+    "median": 1163.9145597657189,
+    "min": 285.0060500446707,
+    "p95": 1899.27109777648,
+    "std": 616.5445346983876
+  },
+  "end_to_end_samples_per_second": 2.0519760895371775,
+  "forward_ms": {
+    "count": 25,
+    "max": 122.83904266357422,
+    "mean": 121.88687744140626,
+    "median": 121.80070495605469,
+    "min": 121.26822662353516,
+    "p95": 122.38848114013672,
+    "std": 0.3936682276725722
+  },
+  "global_batch_size": 2,
+  "gradient_sync_ms": {
+    "count": 25,
+    "max": 7.284736156463623,
+    "mean": 6.8098867225646975,
+    "median": 6.765567779541016,
+    "min": 6.436863899230957,
+    "p95": 7.151616096496582,
+    "std": 0.1867346262694297
+  },
+  "host_to_device_ms": {
+    "count": 25,
+    "max": 9.585797088220716,
+    "mean": 3.9683498349040747,
+    "median": 3.6009280011057854,
+    "min": 3.3444809960201383,
+    "p95": 5.806147935800254,
+    "std": 1.254927407189922
+  },
+  "loss": {
+    "count": 25,
+    "max": 7638791.5,
+    "mean": 2324917.225,
+    "median": 1720983.25,
+    "min": 560917.4375,
+    "p95": 4891559.0,
+    "std": 1739011.3747500726
+  },
+  "metric_reduce_ms": {
+    "count": 25,
+    "max": 0.4359680116176605,
+    "mean": 0.26531456112861634,
+    "median": 0.25760000944137573,
+    "min": 0.1607999950647354,
+    "p95": 0.4136640131473541,
+    "std": 0.06722404574417228
+  },
+  "observed_samples_per_second": 2.0466834353113192,
+  "observed_window_ms": 24429.767269990407,
+  "optimizer_ms": {
+    "count": 25,
+    "max": 2.2169599533081055,
+    "mean": 2.2103243923187255,
+    "median": 2.209791898727417,
+    "min": 2.2056961059570312,
+    "p95": 2.2169599533081055,
+    "std": 0.00276472923377747
+  },
+  "peak_memory_allocated_bytes_per_gpu": 4989729280,
+  "peak_memory_reserved_bytes_per_gpu": 5907677184,
+  "step_ms": {
+    "count": 25,
+    "max": 278.4613952636719,
+    "mean": 277.73218139648435,
+    "median": 277.7669372558594,
+    "min": 276.6506042480469,
+    "p95": 278.42291259765625,
+    "std": 0.5059536111403518
+  }
+}
+=== 20:24:38 h256-4gpu-nils_weighted_chunks-rep3: exit 0
+Results: benchmark_results/partition-comparison/6088

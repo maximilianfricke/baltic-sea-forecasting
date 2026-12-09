@@ -1,0 +1,443 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=64, hidden_dim=64
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 8456 nodes, 48546 same-level edges
+  0<->1
+ - 8456 up edges, 8456 down edges
+level 1 - 2097 nodes, 11640 same-level edges
+Loaded graph with 52901 nodes (42348 grid, 10553 mesh)
+HiGraphLatentEncoder hidden_dim: 64, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 64, hidden_dim_grid: 64
+{"hidden": 64, "parameters": 645020, "weights_bytes": 30024224, "inputs_bytes": 14567712, "step_ms": 53.76138596329838, "peak_allocated_bytes": 409876992, "activation_peak_bytes": 356697088, "status": "ok"}
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 8456 nodes, 48546 same-level edges
+  0<->1
+ - 8456 up edges, 8456 down edges
+level 1 - 2097 nodes, 11640 same-level edges
+Loaded graph with 52901 nodes (42348 grid, 10553 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+{"hidden": 256, "parameters": 9952796, "weights_bytes": 67255328, "inputs_bytes": 14567712, "step_ms": 143.49287596996874, "peak_allocated_bytes": 1543233024, "activation_peak_bytes": 1421762560, "status": "ok"}
+1-degree status: 0
+/scratch/users/lluukkonen/njord-venv/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/models/ar_model.py:115: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=64, hidden_dim=64
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 64, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 64, hidden_dim_grid: 64
+{"hidden": 64, "parameters": 955356, "weights_bytes": 346128956, "inputs_bytes": 232275336, "step_ms": 586.660846020095, "peak_allocated_bytes": 5623193600, "activation_peak_bytes": 5034299904, "status": "ok"}
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/models/ar_model.py:115: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+Using hidden_dim_grid=96, hidden_dim_mesh_nodes=96, hidden_dim_edge=96, hidden_dim=96
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 96, hidden_dim_grid: 96
+HiGraphLatentEncoder hidden_dim: 96, hidden_dim_grid: 96
+{"hidden": 96, "parameters": 2121148, "weights_bytes": 350792124, "inputs_bytes": 232275336, "step_ms": 623.3859430067241, "peak_allocated_bytes": 8481770496, "activation_peak_bytes": 7541488640, "status": "ok"}
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/models/ar_model.py:115: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+[W1125 15:30:54.435488759 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 903872512 bytes (free: 601096192, total: 11707809792).
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+Using hidden_dim_grid=112, hidden_dim_mesh_nodes=112, hidden_dim_edge=112, hidden_dim=112
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 112, hidden_dim_grid: 112
+HiGraphLatentEncoder hidden_dim: 112, hidden_dim_grid: 112
+{"hidden": 112, "parameters": 2876076, "weights_bytes": 353811836, "inputs_bytes": 232275336, "step_ms": 734.778639045544, "peak_allocated_bytes": 10093118976, "activation_peak_bytes": 8797301248, "status": "ok"}
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/models/ar_model.py:115: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+[W1125 15:31:12.650630794 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3097493504 bytes (free: 2022965248, total: 11707809792).
+[W1125 15:31:13.908515429 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1033895936 bytes (free: 720633856, total: 11707809792).
+[W1125 15:31:13.908725353 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1033895936 bytes (free: 720633856, total: 11707809792).
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+Using hidden_dim_grid=128, hidden_dim_mesh_nodes=128, hidden_dim_edge=128, hidden_dim=128
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 128
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 128
+{"hidden": 128, "status": "oom", "error": "CUDA out of memory. Tried to allocate 986.00 MiB. GPU 0 has a total capacity of 10.90 GiB of which 687.25 MiB is free. Including non-PyTorch memory, this process has 10.23 GiB memory in use. Of the allocated memory 8.96 GiB is allocated by PyTorch, and 1.11 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"}
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/models/ar_model.py:115: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+[W1125 15:31:30.127990211 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 895483904 bytes (free: 536084480, total: 11707809792).
+[W1125 15:31:30.417372040 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 895483904 bytes (free: 789839872, total: 11707809792).
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+Using hidden_dim_grid=192, hidden_dim_mesh_nodes=192, hidden_dim_edge=192, hidden_dim=192
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 192, hidden_dim_grid: 192
+HiGraphLatentEncoder hidden_dim: 192, hidden_dim_grid: 192
+{"hidden": 192, "status": "oom", "error": "CUDA out of memory. Tried to allocate 854.00 MiB. GPU 0 has a total capacity of 10.90 GiB of which 753.25 MiB is free. Including non-PyTorch memory, this process has 10.16 GiB memory in use. Of the allocated memory 9.10 GiB is allocated by PyTorch, and 929.38 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"}
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-partition-benchmark/neural_lam/models/ar_model.py:115: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+[W1125 15:31:46.246193640 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3581935616 bytes (free: 842268672, total: 11707809792).
+[W1125 15:31:46.597469532 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3581935616 bytes (free: 1096024064, total: 11707809792).
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+Using hidden_dim_grid=256, hidden_dim_mesh_nodes=256, hidden_dim_edge=256, hidden_dim=256
+g2m_dim.shape: 4, m2g_dim.shape: 4
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 256
+{"hidden": 256, "status": "oom", "error": "CUDA out of memory. Tried to allocate 3.34 GiB. GPU 0 has a total capacity of 10.90 GiB of which 1.02 GiB is free. Including non-PyTorch memory, this process has 9.88 GiB memory in use. Of the allocated memory 8.54 GiB is allocated by PyTorch, and 1.18 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"}
+0.25-degree status: 0
