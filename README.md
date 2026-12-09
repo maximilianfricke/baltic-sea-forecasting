@@ -507,8 +507,9 @@ When using on a system without SLURM, where all GPU's are visible, it is possibl
 
 **Run** with [`training_scripts/graph_parallel_run.sbatch`](training_scripts/graph_parallel_run.sbatch). Create the environment once with `bash setup_env.sh`, which installs the exact versions in [`requirements.lock`](requirements.lock) to `/scratch/users/$USER/venvs/njord-pascal`. The script works on one node; set the switches as environment variables:
 ```bash
-IMPL=original sbatch --gpus=1 training_scripts/graph_parallel_run.sbatch
-IMPL=parallel RES=0.25 PERIOD=1m AR=1 HIDDEN=128 PARTITION=lon_bands CKPT=0 \
+sbatch --gpus=4 training_scripts/graph_parallel_run.sbatch       # the paper's model at 1°
+IMPL=original HIDDEN=64 sbatch --gpus=1 training_scripts/graph_parallel_run.sbatch
+IMPL=parallel RES=0.25 PERIOD=1m AR=1 PARTITION=lon_bands CKPT=0 \
     sbatch --gpus=4 training_scripts/graph_parallel_run.sbatch
 ```
 | Switch | Values (default first) | Meaning |
@@ -516,13 +517,14 @@ IMPL=parallel RES=0.25 PERIOD=1m AR=1 HIDDEN=128 PARTITION=lon_bands CKPT=0 \
 | `--gpus` | `4`, any | number of GPUs (sbatch option) |
 | `IMPL` | `parallel`, `original` | graph-parallel or original model (original: 1 GPU) |
 | `MODE` | `train`, `forecast` | training step or inference rollout |
-| `RES` | `1`, `0.25` | dataset resolution in degrees (`GRAPH` overrides the graph) |
+| `RES` | `1`, `0.25` | dataset resolution in degrees. Default graphs: a 3-level cluster mesh with the paper's mesh sizes at 1° (built on first use), a 3-level cluster mesh at 0.25°; `GRAPH` overrides |
 | `PERIOD` | `1w`, e.g. `3d`, `2w`, `6m` | how many forecast start times of the train split to use (`m` = 30 days) |
 | `AR` | `4`, `1` | autoregressive steps |
-| `HIDDEN` | `64`, any | hidden size |
-| `BATCH` | `2`, any | batch size (incomplete last batch is dropped) |
+| `HIDDEN` | `256` at 1°, `128` at 0.25°; any | mesh width. Grid, mesh-node and grid–mesh edge widths default to 1/2, 1/2 and 1/8 of it, as in the paper (`HIDDEN_GRID`, `HIDDEN_MESH`, `HIDDEN_EDGE` override) |
+| `LAYERS` | `6`, any | decoder processor layers (encoder and prior: 1). With the defaults this is the paper's model, which needs 4 GPUs at 1° (about 8 GiB each); on one GPU use e.g. `HIDDEN=64` |
+| `BATCH` | `1`, any | batch size (incomplete last batch is dropped) |
 | `PRELOAD` | `1`, `0` | `1`: whole period loaded onto the GPU before the loop; `0`: stream from disk |
-| `PARTITION` | `rcb`, `lon_bands`, any [registered strategy](docs/graph-experiments.md#choose-a-partition), `owners.npz` | partitioning strategy, or own rank arrays saved with `np.savez(path, grid=..., mesh_0=..., mesh_1=...)` (other keys are ignored; `K` or `world_size` is checked against the GPU count). Append `--partition-cost-model <json>` to balance `rcb` or `lon_bands` by modelled work; `model_bands` and `model_refined` need one |
+| `PARTITION` | `model_bands` with the paper model's cost model on the default graphs, `rcb` on other graphs; any [registered strategy](docs/graph-experiments.md#choose-a-partition), `owners.npz` | partitioning strategy, or own rank arrays saved with `np.savez(path, grid=..., mesh_0=..., mesh_1=...)` (other keys are ignored; `K` or `world_size` is checked against the GPU count). Set `COST=<json>` to balance `rcb` or `lon_bands` by modelled work; `model_bands` and `model_refined` need one |
 | `CKPT` | `1`, `0` | gradient checkpointing |
 | `EPOCHS` | `1`, any | passes over the period |
 

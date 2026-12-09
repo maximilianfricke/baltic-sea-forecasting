@@ -63,12 +63,8 @@ nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader
 git log --oneline -1
 echo "configuration: $NAME"
 
-# The paper-sized 1° mesh is not shipped with the data: build it once.
-if [[ ! -d $(dirname "$CONFIG")/graphs/$GRAPH && $GRAPH == global_cluster_paper_1deg ]]; then
-    OMP_NUM_THREADS=8 "$PYTHON" -m neural_lam.create_global_graph --config_path "$CONFIG" \
-        --name "$GRAPH" --type cluster --levels 3 \
-        --grid_to_first_mesh_refinement 1.2537 --mesh_refinement_factor 4.0167 | tail -n 3
-fi
+# The paper-sized 1° mesh is not shipped with the data: built on first use.
+OMP_NUM_THREADS=8 "$PYTHON" -m neural_lam.known_graphs "$CONFIG" "$GRAPH"
 
 # Synthetic partitions (shifted borders, random moves) spread balance and
 # traffic for the step-time fit; only in the baseline.

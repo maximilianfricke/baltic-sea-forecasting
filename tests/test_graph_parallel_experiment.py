@@ -393,3 +393,23 @@ def test_work_weights_scale_span():
     )
     assert step_terms(graph, owners, 2, weighted).span == pytest.approx(expected)
     assert weighted.work_weights("g2m") == (1.0, 0.75)
+
+
+def test_default_yaml_uses_model_bands_with_a_matching_cost_model():
+    from neural_lam.graph_viewer.costs import CostModel
+
+    run, train = parse_args(["--experiment", str(RUN_YAML)])
+    assert run.partition == "model_bands"
+    model = CostModel.load(run.partition_cost_model)
+    settings = yaml.safe_load(RUN_YAML.read_text())
+    # The cost model is measured for the default model settings ...
+    measured = model.source["train_model_args"].split()
+    for key in (
+        "hidden_dim", "hidden_dim_grid", "hidden_dim_mesh_nodes", "hidden_dim_edge",
+        "processor_layers", "encoder_processor_layers", "prior_processor_layers",
+    ):
+        assert measured[measured.index(f"--{key}") + 1] == str(settings["model"][key])
+    # ... and the default graph is built on first use from a recipe
+    from neural_lam.known_graphs import RECIPES
+
+    assert settings["data"]["graph"] in RECIPES

@@ -1,36 +1,42 @@
 # Paths are relative to the repository root or absolute.
 data:
   config_path: "data/global_ocean_1.yaml"
-  graph: global_hierarchical_graph
+  # 3-level cluster mesh with the paper's mesh sizes, built on first use
+  # (neural_lam/known_graphs.py). The paper's 0.25° data does not fit this
+  # model in 4 x 11 GB; see docs/partition-study.md.
+  graph: global_cluster_paper_1deg
   loading: global_then_slice
   preload: true
   num_workers: 2
 
 model:
   architecture: interaction_network  # interaction_network or graph_transformer
-  hidden_dim: 64
+  # The paper's model (its published checkpoint loads into this configuration).
   # Optional dimension overrides use the same names as neural_lam.train_model.
-  # hidden_dim_grid: 64
-  # hidden_dim_mesh_nodes: 64
-  # hidden_dim_edge: 64
-  processor_layers: 3                # decoder
+  hidden_dim: 256                    # mesh
+  hidden_dim_grid: 128
+  hidden_dim_mesh_nodes: 128
+  hidden_dim_edge: 32                # grid-mesh edges
+  processor_layers: 6                # decoder
   encoder_processor_layers: 1
   prior_processor_layers: 1
 
 parallel:
   halo_backend: physicsnemo          # physicsnemo or p2p
-  partition: rcb                     # strategy name, see docs/graph-experiments.md
-  # Balance modelled work instead of grid nodes (rcb and lon_bands only):
-  # partition:
-  #   method: lon_bands
-  #   cost_model: neural_lam/graph_viewer/weights/global_hierarchical_graph_h256.json
+  # Fastest split in the partition study (docs/partition-study.md): 8% faster
+  # than rcb for this model and graph. The cost model matches the model above and
+  # any 3-level cluster mesh; for another graph or model use a matching cost
+  # model or a strategy that needs none, e.g. partition: rcb
+  partition:
+    method: model_bands
+    cost_model: neural_lam/graph_viewer/weights/paper_model_cluster_3level.json
 
 run:
   combinations: single               # single uses the selected pair, all runs all four pairs
   impl: auto
   mode: train
   period: 1w
-  batch_size: 2
+  batch_size: 1
   ar_steps: 4                        # forecast steps per rollout, for training and evaluation
   epochs: 1
   seed: 42
