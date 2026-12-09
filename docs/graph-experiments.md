@@ -49,8 +49,8 @@ This is an excerpt from the run YAML. The other settings in that file apply to e
 `parallel.partition` takes the name of a registered strategy. The default run YAML uses
 `model_bands` with a cost model measured for its graph and model settings: in the
 [partition study](partition-study.md) it was the fastest or tied for fastest in every
-configuration, 2–5% faster than `rcb` at hidden size 128 and above (at hidden 64 all
-strategies were within noise). The runner's own default, without a YAML, stays `rcb`, which
+configuration: 2–5% faster than `rcb` at hidden size 128 and above with a 2-layer model (at
+hidden 64 all strategies were within noise), and 8% faster with the paper's model at 1°. The runner's own default, without a YAML, stays `rcb`, which
 needs no cost model.
 
 | Name | Assignment |
