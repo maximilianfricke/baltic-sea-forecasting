@@ -308,6 +308,8 @@ def gain_figure(rows, out, setup):
     """model_bands' speed-up over RCB in every case that ran both."""
     pairs = []
     for study, case in {(r["study"], r["case"]) for r in rows.values()}:
+        if study.startswith("breakdown"):  # timed with extra synchronisation
+            continue
         rs = {r["strategy"]: r for r in rows.values()
               if r["case"] == case and r["study"] == study}
         best = rs.get("model_bands")

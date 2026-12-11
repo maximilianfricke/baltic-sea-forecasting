@@ -1,0 +1,30 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+415f5ec Benchmark case runner, shuffled sweep order and Alex's per-layer RCB
+cases: benchmarks/cases/scaling-1deg.txt
+=== w64-2gpu: 2 GPUs, res 1, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:21:35)
+=== w64-2gpu done (6 runs)
+=== w64-3gpu: 3 GPUs, res 1, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:23:46)
+=== w64-3gpu done (6 runs)
+=== w64-4gpu: 4 GPUs, res 1, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:25:51)
+=== w64-4gpu done (6 runs)
+=== w128-2gpu: 2 GPUs, res 1, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:28:04)
+=== w128-2gpu done (6 runs)
+=== w128-3gpu: 3 GPUs, res 1, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:30:46)
+=== w128-3gpu done (6 runs)
+=== w128-4gpu: 4 GPUs, res 1, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:33:13)
+=== w128-4gpu done (6 runs)
+=== w192-2gpu: 2 GPUs, res 1, width 192, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:35:41)
+=== w192-2gpu FAILED: out of memory
+=== w192-3gpu: 3 GPUs, res 1, width 192, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:36:45)
+=== w192-3gpu done (6 runs)
+=== w192-4gpu: 4 GPUs, res 1, width 192, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:39:32)
+=== w192-4gpu done (6 runs)
+=== w256-2gpu: 2 GPUs, res 1, width 256, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:42:20)
+=== w256-2gpu FAILED: out of memory
+=== w256-3gpu: 3 GPUs, res 1, width 256, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands (19:43:23)
+=== w256-3gpu FAILED: out of memory
+=== w256-4gpu: 4 GPUs, res 1, width 256, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands,model_refined,per_layer_geo_rcb,per_layer_rcb,mesh0_metis_unweighted (19:45:04)
+=== w256-4gpu done (18 runs)

@@ -1,0 +1,84 @@
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+[rank: 0] Seed set to 42
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=32, hidden_dim_mesh_nodes=32, hidden_dim_edge=8, hidden_dim=64
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33772 nodes, 196964 same-level edges
+  0<->1
+ - 33772 up edges, 33772 down edges
+level 1 - 8390 nodes, 48148 same-level edges
+  1<->2
+ - 8390 up edges, 8390 down edges
+level 2 - 2076 nodes, 11526 same-level edges
+Loaded graph with 86586 nodes (42348 grid, 44238 mesh)
+HiGraphLatentEncoder hidden_dim: 64, hidden_dim_grid: 32
+HiGraphLatentEncoder hidden_dim: 64, hidden_dim_grid: 32
+architecture=interaction_network halo_backend=none partition=rcb ranks=1 config=/scratch/users/lluukkonen/njord-data/global_ocean_1.yaml
+train epoch 0 step 0: 3.27537e+07
+train epoch 0 step 1: 1.22016e+07
+train epoch 0 step 2: 8.32033e+06
+train epoch 0 step 3: 5.69566e+06
+train epoch 0 step 4: 4.81471e+06
+train epoch 0 step 5: 4.13481e+06
+train epoch 0 step 6: 3.38324e+06
+train epoch 0 step 7: 2.76608e+06
+train epoch 0 step 8: 2.33362e+06
+train epoch 0 step 9: 2.062e+06
+train epoch 0 step 10: 1.83284e+06
+train epoch 1 step 0: 2.79989e+06
+train epoch 1 step 1: 2.40323e+06
+train epoch 1 step 2: 1.95904e+06
+train epoch 1 step 3: 1.61654e+06
+train epoch 1 step 4: 1.41205e+06
+train epoch 1 step 5: 1.32455e+06
+train epoch 1 step 6: 1.31351e+06
+train epoch 1 step 7: 1.32557e+06
+train epoch 1 step 8: 1.3064e+06
+train epoch 1 step 9: 1.22885e+06
+train epoch 1 step 10: 1.10415e+06
+metrics: 19 steps, mean 839.0 ms, median 839.2 ms, peak 7.37 GiB -> benchmark_results/scaling-1gpu/w64-original/13057/w64-original-original-rep1.json

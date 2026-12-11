@@ -1,0 +1,1036 @@
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[rank: 0] Seed set to 42
+[rank: 2] Seed set to 42
+[rank: 3] Seed set to 42
+[rank: 1] Seed set to 42
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+model built in 0.0 s
+rep 1 model_refined: last loss 2.52294e+08
+metrics: 19 steps, mean 2885.9 ms, median 2842.9 ms, peak 8.03 GiB -> benchmark_results/settings-extra/q128-ar4/13121/q128-ar4-model_refined-rep1.json
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+[rank: 2] Seed set to 42
+[rank: 0] Seed set to 42
+[rank: 1] Seed set to 42
+[rank: 3] Seed set to 42
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+model built in 7.9 s
+rep 1 rcb: last loss 2.52294e+08
+metrics: 19 steps, mean 2923.1 ms, median 2890.3 ms, peak 8.36 GiB -> benchmark_results/settings-extra/q128-ar4/13121/q128-ar4-rcb-rep1.json
+[rank: 3] Seed set to 42
+[rank: 2] Seed set to 42
+[rank: 1] Seed set to 42
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+model built in 2.9 s
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+rep 2 model_refined: last loss 2.52294e+08
+metrics: 19 steps, mean 2809.5 ms, median 2788.1 ms, peak 8.04 GiB -> benchmark_results/settings-extra/q128-ar4/13121/q128-ar4-model_refined-rep2.json
+[rank: 2] Seed set to 42
+[rank: 3] Seed set to 42
+[rank: 1] Seed set to 42
+[rank: 0] Seed set to 42
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+model built in 2.7 s
+rep 2 rcb: last loss 2.52294e+08
+metrics: 19 steps, mean 2914.2 ms, median 2894.0 ms, peak 8.36 GiB -> benchmark_results/settings-extra/q128-ar4/13121/q128-ar4-rcb-rep2.json
+[rank: 1] Seed set to 42
+[rank: 2] Seed set to 42
+[rank: 3] Seed set to 42
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+model built in 2.7 s
+rep 3 model_refined: last loss 2.52294e+08
+metrics: 19 steps, mean 2811.3 ms, median 2790.4 ms, peak 8.04 GiB -> benchmark_results/settings-extra/q128-ar4/13121/q128-ar4-model_refined-rep3.json
+[rank: 3] Seed set to 42
+[rank: 2] Seed set to 42
+[rank: 1] Seed set to 42
+[rank: 0] Seed set to 42
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-30T00:00
+ val     : 2023-01-01T00:00 to 2023-01-30T00:00
+ test    : 2023-01-01T00:00 to 2023-01-30T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 1993-01-01T00:00 to 2021-12-31T00:00
+ val     : 2022-01-01T00:00 to 2022-12-31T00:00
+ test    : 2023-01-01T00:00 to 2023-12-31T00:00
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+/home/lluukkonen/bsf-main/neural_lam/models/ar_model.py:113: UserWarning: Replacing 14 static grid values with 0
+  warnings.warn(f"Replacing {n_bad} static grid values with 0")
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+Using hidden_dim_grid=64, hidden_dim_mesh_nodes=64, hidden_dim_edge=16, hidden_dim=128
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33777 nodes, 197348 same-level edges
+  0<->1
+ - 33777 up edges, 33777 down edges
+level 1 - 8409 nodes, 48198 same-level edges
+  1<->2
+ - 8409 up edges, 8409 down edges
+level 2 - 2088 nodes, 11592 same-level edges
+Loaded graph with 719493 nodes (675219 grid, 44274 mesh)
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+HiGraphLatentEncoder hidden_dim: 128, hidden_dim_grid: 64
+model built in 2.7 s
+rep 3 rcb: last loss 2.52294e+08
+metrics: 19 steps, mean 2916.0 ms, median 2894.9 ms, peak 8.36 GiB -> benchmark_results/settings-extra/q128-ar4/13121/q128-ar4-rcb-rep3.json
