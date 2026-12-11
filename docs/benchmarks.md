@@ -23,9 +23,10 @@ interleaved with the other strategies. Numbers are medians of all measured steps
    GPUs. At 0.25° nothing fits on one GPU, and half the paper's widths need all four.
    *Figures: `memory-1deg.png`, `memory-025.png`.*
 
-2. **Speed-up.** Our code on one GPU is as fast as the original model (844 vs 839 ms at
-   width 64). With the model-optimised partition, width 64 trains 2.2× faster on 2 GPUs,
-   2.7× on 3 and 3.0× on 4. Wider models need more GPUs, so their speed-up is measured from
+2. **Speed-up.** On one GPU our code is 14% faster than the original model at width 64
+   (713 vs 830 ms, same launcher, one model per fresh process, interleaved; job 13206) at
+   the same memory (7.43 vs 7.37 GiB). From that one-GPU time, width 64 trains 1.9× faster
+   on 2 GPUs, 2.3× on 3 and 2.6× on 4 with the model-optimised partition. Wider models need more GPUs, so their speed-up is measured from
    the smallest GPU count that fits: width 128 goes from 638 ms (2 GPUs) to 362 ms (4 GPUs,
    1.8×); width 256 from 919 ms (3 GPUs) to 714 ms (4 GPUs, 1.3×). *Figures: `scaling-1deg.png`,
    `scaling-025.png`.*
@@ -98,9 +99,12 @@ interleaved with the other strategies. Numbers are medians of all measured steps
 - **The earlier 0.25° ranking did not replicate.** An earlier job (10331) had `model_bands`
   8 ms behind `model_refined` at 0.25°; with shuffled order they tie (698 vs 697 ms).
   `model_refined` stays the 0.25° default, but as tied for fastest, not as the clear winner.
-- **Speed-up from 1 to 2 GPUs at width 64 is above linear** (2.2×). One GPU spends more time
-  outside GPU kernels per step than two do (kernel time halves, step time more than halves);
-  not investigated further.
+- **On one GPU, models rebuilt inside one sweep process run ~15% slower** than the first
+  model of the process (about 850 vs 720 ms at width 64), with identical losses and steady
+  GPU clocks (jobs 13197, 13206). Fresh processes, as in real training, get the fast time,
+  so the one-GPU reference comes from the launcher (job 13206). The earlier "above linear"
+  2-GPU speed-up (2.2×) came from using a slow in-process one-GPU time; the cause of the
+  slowdown is not known.
 
 ## Reproducing
 
@@ -114,6 +118,7 @@ from the repository root (see its header for the case format):
 | Scaling at 0.25° and capacity | `CASES="benchmarks/cases/scaling-025.txt benchmarks/cases/capacity.txt" sbatch benchmarks/matrix.sbatch` | 37 min |
 | Training settings | `CASES="benchmarks/cases/settings-1deg.txt benchmarks/cases/settings-extra.txt" sbatch benchmarks/matrix.sbatch` | 55 min |
 | Time breakdown | `CASES=benchmarks/cases/breakdown.txt SWEEP_ARGS="--phases --profile-steps 5" sbatch benchmarks/matrix.sbatch` (and `breakdown-w64.txt`, `breakdown-1gpu.txt` on 1 GPU) | 17 min |
+| One-GPU launcher check | `CASES=benchmarks/cases/diag-launcher.txt GPU_LOG=1 sbatch --account=dphpc --gpus=1080ti:1 --cpus-per-task=2 benchmarks/matrix.sbatch` | 7 min |
 | Graph Transformer | `CASES=benchmarks/cases/transformer.txt SWEEP_ARGS="--architecture graph_transformer" sbatch benchmarks/matrix.sbatch` | 8 min |
 
 Then `python -m benchmarks.report benchmark_results/report benchmark_results/<study> ...`

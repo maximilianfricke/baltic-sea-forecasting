@@ -664,72 +664,49 @@ def s16_capacity(out):
 
 
 def one_gpu_runs():
-    """Per-run medians (ms) and peaks (GiB) at hidden size 64 on one GPU.
+    """Per-run medians (ms) and peaks (GiB) at width 64 on one GPU, job 13206:
+    the original model and our code through the same launcher, one model per
+    fresh process, interleaved."""
+    def runs(pattern):
+        files = sorted(glob.glob(os.path.join(R, "diag-launcher", pattern)))
+        ds = [json.load(open(f)) for f in files]
+        return [d["median_ms"] for d in ds], [max(d["peak_gib_per_rank"]) for d in ds]
 
-    first: the first model built in a sweep process; later: every model
-    rebuilt after it in the same process; original: the unpartitioned model,
-    one fresh process per run.
-    """
-    def runs(*patterns):
-        files = [f for pat in patterns for f in glob.glob(os.path.join(R, pat))]
-        return [json.load(open(f)) for f in sorted(files)]
-
-    first = runs("scaling-1gpu/w64-1gpu/*/w64-1gpu-rcb-rep1.json",
-                 "diag-1gpu/w64-1gpu/*/w64-1gpu-lon_bands-rep1.json")
-    later = runs("scaling-1gpu/w64-1gpu/*/w64-1gpu-rcb-rep[23].json",
-                 "diag-1gpu/w64-1gpu/*/w64-1gpu-rcb-rep?.json",
-                 "diag-1gpu/w64-1gpu/*/w64-1gpu-lon_bands-rep[23].json")
-    original = runs("scaling-1gpu/w64-original/*/*-rep1.json",
-                    "diag-1gpu/w64-original-?/*/*-rep1.json")
-    return {k: ([d["median_ms"] for d in v], [max(d["peak_gib_per_rank"]) for d in v])
-            for k, v in (("first", first), ("later", later), ("original", original))}
+    return {"original": runs("orig-?/*/*-rep1.json"), "ours": runs("ours-?/*/*-rep1.json")}
 
 
 def s17_one_gpu(out):
     runs = one_gpu_runs()
-    fig = slide("On one GPU, our parallel code adds no overhead",
+    t0, t1 = np.median(runs["original"][0]), np.median(runs["ours"][0])
+    fig = slide(f"On one GPU, our code is already {100 * (1 - t1 / t0):.0f}% faster "
+                "than the original",
                 "Paper's model at hidden size 64 (the largest that fits), 1°, one GPU")
-    bars = [("original", "Original\nmodel", OTHER),
-            ("first", "Our code,\nfirst model", OURS),
-            ("later", "Our code,\nlater models", OURS)]
-    ax = fig.add_axes([0.07, 0.17, 0.5, 0.5])
-    for x, (k, name, col) in enumerate(bars):
-        t = runs[k][0]
-        ax.bar(x, np.median(t), width=0.6, color=col)
-        lo, hi = min(t), max(t)
-        label = f"{lo:.0f} ms" if hi - lo < 1 else f"{lo:.0f}–{hi:.0f} ms"
-        ax.text(x, np.median(t) + 18, label, ha="center", fontsize=21, color=INK)
-    ax.set_xticks(range(3))
-    ax.set_xticklabels([f"{b[1]}\n({len(runs[b[0]][0])} runs)" for b in bars], fontsize=18)
-    ink_labels(ax, "x")
-    ax.set_ylim(0, 1000)
-    ax.set_yticks([])
-    ax.set_title("Time per training step", fontsize=20, color=MUTED, loc="left")
-    clean(ax, grid=None)
-    ax.spines["left"].set_visible(False)
-    ax2 = fig.add_axes([0.66, 0.17, 0.3, 0.5])
-    for x, (k, name, col) in enumerate((bars[0], ("later", "Our code", OURS))):
-        m = max(runs[k][1])
-        ax2.bar(x, m, width=0.6, color=col)
-        ax2.text(x, m + 0.15, f"{m:.2f} GiB", ha="center", fontsize=21, color=INK)
-    ax2.set_xticks([0, 1])
-    ax2.set_xticklabels(["Original\nmodel", "Our\ncode"], fontsize=18)
-    ink_labels(ax2, "x")
-    ax2.set_ylim(0, 9.2)
-    ax2.set_yticks([])
-    ax2.set_title("Peak memory", fontsize=20, color=MUTED, loc="left")
-    clean(ax2, grid=None)
-    ax2.spines["left"].set_visible(False)
-    note(fig, "The first model built in a process runs ~15% faster than every later one: same "
-              "results, steady GPU clocks, cause still open.")
-    banner(fig, "WORK IN PROGRESS: being re-measured")
+    bars = [("original", "Original\nmodel", OTHER), ("ours", "Our code", OURS)]
+    for panel, (metric, unit, title, top) in enumerate(
+            ((0, "ms", "Time per training step", 1000), (1, "GiB", "Peak memory", 9.2))):
+        ax = fig.add_axes([0.08 + panel * 0.47, 0.17, 0.38, 0.5])
+        for x, (k, name, col) in enumerate(bars):
+            v = np.median(runs[k][metric])
+            ax.bar(x, v, width=0.55, color=col)
+            ax.text(x, v + top * 0.02, f"{v:.0f} ms" if metric == 0 else f"{v:.2f} GiB",
+                    ha="center", fontsize=24, color=INK, weight="bold" if k == "ours" else "normal")
+        ax.set_xticks([0, 1])
+        ax.set_xticklabels([b[1] for b in bars], fontsize=19)
+        ink_labels(ax, "x")
+        ax.set_ylim(0, top)
+        ax.set_yticks([])
+        ax.set_title(title, fontsize=20, color=MUTED, loc="left")
+        clean(ax, grid=None)
+        ax.spines["left"].set_visible(False)
+    n = len(runs["ours"][0])
+    note(fig, f"Same launcher and timing for both, {n} runs each, one model per fresh process, "
+              "interleaved; every run within 1 ms of its median.")
     save(fig, out, "17-one-gpu.png")
 
 
 def s17_scaling(out, rs):
-    # Perfect scaling is drawn from the fastest one-GPU time (the first model
-    # of a process, slide 17): the conservative reference.
-    t1 = min(one_gpu_runs()["first"][0])
+    # One-GPU reference: our code through the launcher (slide 17, job 13206)
+    t1 = np.median(one_gpu_runs()["ours"][0])
     pts = [(g, row(rs, "scaling-1deg", f"w64-{g}gpu", "model_bands")["median"])
            for g in (2, 3, 4)]
     fig = slide(f"4 GPUs make a training step {t1 / pts[-1][1]:.1f}× shorter, "
@@ -752,7 +729,7 @@ def s17_scaling(out, rs):
     ax.set_ylabel("ms per training step", fontsize=18, color=MUTED)
     ax.set_ylim(0, t1 * 1.25)
     clean(ax, grid="y")
-    note(fig, "Our code throughout; 1 GPU: the fastest measured run. "
+    note(fig, "Our code throughout; 1 GPU as on the previous slide. "
               "Communication grows with the GPU count.")
     save(fig, out, "18-scaling.png")
 
