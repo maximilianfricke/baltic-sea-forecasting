@@ -1,0 +1,6 @@
+# Time breakdown at width 64 on 2 and 4 GPUs (run with
+# SWEEP_ARGS="--phases --profile-steps 5"), against the one-GPU reference in
+# breakdown-1gpu.txt: how the communication share grows with the GPU count.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+bd-w64-2gpu        2    1   64    6      1  1     1    physicsnemo 2      rcb,model_bands
+bd-w64-4gpu        4    1   64    6      1  1     1    physicsnemo 2      rcb,model_bands
