@@ -1,0 +1,10 @@
+# Follow-ups to settings-1deg.txt: checkpointing with a 4-step rollout (where
+# it saves memory), batch 2 at a width that fits, and longer rollouts at 0.25°,
+# whose 30-day data allows the paper's 7 steps (1° validation data has 8 days).
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+ar4-nockpt         4    1   256   6      4  1     0    physicsnemo 2      rcb,model_bands
+w128-ar4           4    1   128   6      4  1     1    physicsnemo 2      rcb,model_bands
+w128-ar4-nockpt    4    1   128   6      4  1     0    physicsnemo 2      rcb,model_bands
+w128-batch2        4    1   128   6      1  2     1    physicsnemo 4      rcb,model_bands
+q128-ar4           4    025 128   6      4  1     1    physicsnemo 3      rcb,model_refined
+q128-ar7           4    025 128   6      7  1     1    physicsnemo 3      rcb,model_refined
