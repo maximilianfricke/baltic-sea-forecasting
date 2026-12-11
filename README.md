@@ -543,6 +543,8 @@ Each GPU computes the loss and KL on its own nodes only. They are sums over node
 
 **Check** correctness against the original single-GPU model in about 15 minutes: `sbatch training_scripts/graph_parallel_check.sbatch`, optionally with the switches above (e.g. `AR=1 HIDDEN=128 sbatch --gpus=2 ...`). It first compares loss, every gradient and a forecast in float64 and float32. It then runs the pipeline as original on 1 GPU and as parallel on all GPUs, compares the loss of every step, and ends with `OK` or `FAILED`.
 
+**How fast, how big?** [docs/benchmarks.md](docs/benchmarks.md) has scaling over 1–4 GPUs, the largest model per GPU count, training settings and a time breakdown.
+
 **Which partition?** [docs/partition-study.md](docs/partition-study.md) benchmarks every partitioning strategy with the paper's model on 4 GPUs and gives a model of step time from each partition's critical-path work and halo traffic. Short answer: with a matching cost model, `model_bands` at 1° and `model_refined` at 0.25°.
 
 ## Evaluate Models

@@ -5,8 +5,9 @@ model; earlier studies with a smaller model are summarised [at the end](#earlier
 kept on archive branches.
 
 **Short answer:** with a cost model that matches the graph and the model, use `model_bands`
-at 1° and `model_refined` at 0.25° (the defaults). With the paper's model at 1°,
-`model_bands` trains 8% faster than main's old default (`rcb`).
+at 1° and `model_refined` at 0.25° (the defaults; at 0.25° the two tie). With the paper's
+model at 1°, `model_bands` trains 8–11% faster than main's old default (`rcb`). Scaling,
+memory and training-setting benchmarks are in [benchmarks](benchmarks.md).
 
 ## Baseline: the paper's model (December 2026)
 
@@ -63,7 +64,10 @@ the cause: recomputed with the 0.25° fit (job 11349), `model_bands` moves 134 o
 nodes for no modelled change (698.3 ms) and `model_refined` moves 1.6% of grid nodes for
 0.4 ms. The 0.25° fit is in `paper_model_cluster_3level_025.json`, which the run script uses
 at 0.25°.
-`model_refined` is therefore the default at 0.25°.
+`model_refined` was therefore made the default at 0.25°. **A later rerun with the strategy
+order shuffled every round (December, [benchmarks](benchmarks.md)) did not reproduce the
+gap:** `model_refined` 697 ms, `model_bands` 698, per-layer split 704, `rcb` 723. At 0.25°
+the two model strategies tie; the earlier gap was at least partly an ordering effect.
 
 **The step-time model fits the paper's model better than the 2-layer one.** At 1°, over the
 11 strategies and 7 synthetic partitions:
