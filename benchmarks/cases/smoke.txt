@@ -1,0 +1,4 @@
+# Quick check of the case runner (REPS=1): one partitioned and one original case.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+smoke-2gpu         2    1   64    6      1  1     1    physicsnemo 1      rcb,model_bands
+smoke-original     1    1   64    6      1  1     1    physicsnemo 1      original

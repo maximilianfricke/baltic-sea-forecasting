@@ -1,0 +1,17 @@
+# Strong scaling at 1° with the paper's layers and width ratios: mesh width
+# 64-256 on 2, 3 and 4 GPUs (1 GPU: scaling-1gpu.txt). Training step, 1-step
+# rollout, batch 1, checkpointing, PhysicsNeMo. The 4-GPU width-256 case is the
+# paper model and compares all strategies of interest (teammates' included).
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+w64-2gpu           2    1   64    6      1  1     1    physicsnemo 2      rcb,model_bands
+w64-3gpu           3    1   64    6      1  1     1    physicsnemo 2      rcb,model_bands
+w64-4gpu           4    1   64    6      1  1     1    physicsnemo 2      rcb,model_bands
+w128-2gpu          2    1   128   6      1  1     1    physicsnemo 2      rcb,model_bands
+w128-3gpu          3    1   128   6      1  1     1    physicsnemo 2      rcb,model_bands
+w128-4gpu          4    1   128   6      1  1     1    physicsnemo 2      rcb,model_bands
+w192-2gpu          2    1   192   6      1  1     1    physicsnemo 2      rcb,model_bands
+w192-3gpu          3    1   192   6      1  1     1    physicsnemo 2      rcb,model_bands
+w192-4gpu          4    1   192   6      1  1     1    physicsnemo 2      rcb,model_bands
+w256-2gpu          2    1   256   6      1  1     1    physicsnemo 2      rcb,model_bands
+w256-3gpu          3    1   256   6      1  1     1    physicsnemo 2      rcb,model_bands
+w256-4gpu          4    1   256   6      1  1     1    physicsnemo 2      rcb,model_bands,model_refined,per_layer_geo_rcb,per_layer_rcb,mesh0_metis_unweighted

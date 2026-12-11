@@ -1,0 +1,10 @@
+# Strong scaling at 0.25° (the paper's graph, 30-day benchmark data): mesh width
+# 64 and 128 (half the paper's) on 2, 3 and 4 GPUs. The 4-GPU width-128 case
+# compares all strategies of interest.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+q64-2gpu           2    025 64    6      1  1     1    physicsnemo 4      rcb,model_bands,model_refined
+q64-3gpu           3    025 64    6      1  1     1    physicsnemo 4      rcb,model_bands,model_refined
+q64-4gpu           4    025 64    6      1  1     1    physicsnemo 4      rcb,model_bands,model_refined
+q128-2gpu          2    025 128   6      1  1     1    physicsnemo 4      rcb,model_bands,model_refined
+q128-3gpu          3    025 128   6      1  1     1    physicsnemo 4      rcb,model_bands,model_refined
+q128-4gpu          4    025 128   6      1  1     1    physicsnemo 4      rcb,model_bands,model_refined,per_layer_geo_rcb,per_layer_rcb,mesh0_metis_unweighted

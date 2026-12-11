@@ -19,6 +19,7 @@ model_* strategies always get ``--cost``.
 import argparse
 import gc
 import os
+import random
 import time
 
 # Third-party
@@ -68,6 +69,10 @@ def main():
         "--cost-variant", action="append", default=[], metavar="NAME=JSON",
         help="Cost model used by labels NAME+VARIANT",
     )
+    sweep.add_argument(
+        "--shuffle", action="store_true",
+        help="Run the strategies in a different (seeded) order every round",
+    )
     options, rest = sweep.parse_known_args()
     run, train_argv = parse_args(rest)
     device = torch.device("cpu")
@@ -85,7 +90,10 @@ def main():
     variants = dict(v.split("=", 1) for v in options.cost_variant)
     cache = {}  # label -> (owners, seconds): partitions are deterministic
     for rep in range(1, options.reps + 1):
-        for label in labels:
+        order = list(labels)
+        if options.shuffle:  # same seed on every rank, so the same order
+            random.Random(rep).shuffle(order)
+        for label in order:
             partition, cost = strategy(label, options.cost, variants)
             run.partition, run.partition_cost_model = partition, cost
             run.metrics_json = os.path.join(

@@ -208,6 +208,41 @@ class PerLayerGeographicRCB(PerLayerPartitioner):
         return owners
 
 
+class PerLayerRCB(PerLayerPartitioner):
+    """Recursive coordinate bisection of every layer on its own, by node count.
+
+    A port of ``spatial_owners`` in ``neural_lam/graphs/partition.py`` on the
+    ``alex`` branch: each level is bisected along the axis of largest extent
+    of its 3D positions, at the node count that matches the partition counts
+    on each side. Ignores weights and other layers, and works for any k.
+    """
+
+    name = "per_layer_rcb"
+
+    def partition_layer(self, lon_lat):
+        # Local
+        from .graph import lon_lat_to_xyz
+
+        xyz = lon_lat_to_xyz(np.asarray(lon_lat, dtype=np.float64))
+        owners = np.empty(len(xyz), dtype=np.int64)
+
+        def bisect(ids, first, parts):
+            if parts == 1:
+                owners[ids] = first
+                return
+            left = parts // 2
+            if len(ids):
+                points = xyz[ids]
+                axis = np.argmax(points.max(0) - points.min(0))
+                ids = ids[np.argsort(points[:, axis], kind="stable")]
+            cut = len(ids) * left // parts
+            bisect(ids[:cut], first, left)
+            bisect(ids[cut:], first + left, parts - left)
+
+        bisect(np.arange(len(xyz)), 0, self.k)
+        return owners
+
+
 class GraphPartitioner(Partitioner):
     """Base class for strategies that need the graph, not only positions.
 
@@ -550,6 +585,7 @@ STRATEGIES: Dict[str, Callable[[int], Partitioner]] = {
     LongitudeBands.name: LongitudeBands,
     RecursiveCoordinateBisection.name: RecursiveCoordinateBisection,
     PerLayerGeographicRCB.name: PerLayerGeographicRCB,
+    PerLayerRCB.name: PerLayerRCB,
     Chunks.name: Chunks,
     Mesh0RCB.name: Mesh0RCB,
     Mesh0RCBUnweighted.name: Mesh0RCBUnweighted,

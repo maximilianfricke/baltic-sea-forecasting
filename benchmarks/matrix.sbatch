@@ -1,0 +1,95 @@
+#!/bin/bash
+# Run a list of benchmark cases, one after another, in one allocation.
+#
+#   CASES=benchmarks/cases/scaling-1deg.txt sbatch benchmarks/matrix.sbatch
+#   CASES=... sbatch --account=dphpc --gpus=1080ti:1 --cpus-per-task=2 benchmarks/matrix.sbatch
+#
+# Every non-comment line of the CASES file is one case:
+#
+#   name gpus res width layers ar batch ckpt backend epochs strategies
+#
+#   gpus        GPUs used by the case (at most the allocation's)
+#   res         1 (1°, paper-sized mesh) or 025 (0.25°, the paper's graph)
+#   width       mesh width; grid and mesh-node widths are width/2 and the
+#               grid-mesh edge width width/8, the paper's ratios
+#   layers      decoder processor layers (encoder and prior: 1)
+#   ar, batch   rollout steps in training, batch size
+#   ckpt        1 or 0: gradient checkpointing
+#   backend     physicsnemo or p2p
+#   epochs      passes over the period (1°: 2 weeks, 0.25°: 1 week)
+#   strategies  comma list for benchmarks/partitioning/sweep.py (3 shuffled,
+#               interleaved rounds), or "original" for the unpartitioned
+#               single-GPU model (neural_lam.graph_parallel_run --impl original)
+#
+# Results: benchmark_results/<STUDY>/<name>/<job id>/ (STUDY defaults to the
+# CASES file name). A case that fails (e.g. out of memory) is logged as
+# FAILED and the next case runs.
+#SBATCH --job-name=njord-matrix
+#SBATCH --account=dphpc_4gpu
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --gpus=1080ti:4
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=01:20:00
+#SBATCH --output=benchmark_results/slurm-%j.out
+set -uo pipefail
+cd "${SLURM_SUBMIT_DIR:?Submit from the repository root}"
+. /etc/profile.d/modules.sh
+module load cuda/12.6.3
+PYTHON=${PYTHON:-/scratch/users/$USER/venvs/njord-pascal/bin/python}
+DATA1=${DATA1:-/scratch/users/$USER/njord-data}
+DATA025=${DATA025:-/scratch/users/$USER/njord-data-025/configs}
+CASES=${CASES:?Set CASES to a case file}
+STUDY=${STUDY:-$(basename "$CASES" .txt)}
+REPS=${REPS:-3}
+export OMP_NUM_THREADS=1 MLFLOW_DISABLE_AGENT_HINT=1 TORCH_NCCL_ASYNC_ERROR_HANDLING=1
+nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader
+git log --oneline -1
+echo "cases: $CASES"
+
+grep -v -E '^\s*(#|$)' "$CASES" | while read -r name gpus res width layers ar batch ckpt backend epochs strategies; do
+    out=benchmark_results/$STUDY/$name/$SLURM_JOB_ID
+    mkdir -p "$out"
+    if [[ $res == 1 ]]; then
+        config=$DATA1/global_ocean_1.yaml graph=global_cluster_paper_1deg
+        cost=neural_lam/graph_viewer/weights/paper_model_cluster_3level.json
+        data=(--period 2w --warmup-steps 3 --preload)
+    else
+        config=$DATA025/analysis_ocean_30d.yaml graph=global_cluster_analysis
+        cost=neural_lam/graph_viewer/weights/paper_model_cluster_3level_025.json
+        data=(--period 1w --warmup-steps 2 --preload)
+    fi
+    "$PYTHON" -m neural_lam.known_graphs "$config" "$graph" >/dev/null 2>&1 < /dev/null
+    flags=(--config_path "$config" --graph "$graph"
+           --hidden_dim "$width" --hidden_dim_grid $((width / 2))
+           --hidden_dim_mesh_nodes $((width / 2)) --hidden_dim_edge $((width / 8))
+           --processor_layers "$layers" --encoder_processor_layers 1
+           --prior_processor_layers 1 --batch_size "$batch"
+           --ar_steps_train "$ar" --ar_steps_eval "$ar" --epochs "$epochs"
+           --num_workers 0 --halo-backend "$backend" "${data[@]}")
+    [[ $ckpt == 1 ]] && flags+=(--grad_checkpointing) || flags+=(--no-grad_checkpointing)
+    echo "=== $name: $gpus GPUs, res $res, width $width, layers $layers, ar $ar, batch $batch, ckpt $ckpt, $backend, $strategies ($(date +%T))"
+    devices=$(seq -s, 0 $((gpus - 1)))
+    if [[ $strategies == original ]]; then
+        CUDA_VISIBLE_DEVICES=$devices timeout "${CASE_TIMEOUT:-1500}" "$PYTHON" \
+            -m torch.distributed.run --standalone --nproc_per_node=1 \
+            -m neural_lam.graph_parallel_run --impl original --mode train \
+            --metrics-json "$out/$name-original-rep1.json" "${flags[@]}" \
+            > "$out/$name.log" 2>&1 < /dev/null
+    else
+        CUDA_VISIBLE_DEVICES=$devices timeout "${CASE_TIMEOUT:-1500}" "$PYTHON" \
+            -m torch.distributed.run --standalone --nproc_per_node="$gpus" \
+            -m benchmarks.partitioning.sweep --strategies "$strategies" \
+            --reps "$REPS" --shuffle --cost "$cost" --out "$out" --tag "$name" \
+            --impl parallel --mode train "${flags[@]}" > "$out/$name.log" 2>&1 < /dev/null
+    fi
+    status=$?
+    if grep -q -E "OutOfMemoryError|CUDA out of memory" "$out/$name.log"; then
+        echo "=== $name FAILED: out of memory"
+    elif [[ $status != 0 ]]; then
+        echo "=== $name FAILED: exit $status"; grep -E "Error" "$out/$name.log" | tail -n 2
+    else
+        echo "=== $name done ($(ls "$out"/*.json | wc -l) runs)"
+    fi
+done

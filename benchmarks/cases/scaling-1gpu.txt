@@ -1,0 +1,17 @@
+# One-GPU reference (run on the dphpc account, 1 GPU): the original
+# unpartitioned model and our parallel code on one GPU, widths 64-256 at 1° and
+# 64-128 at 0.25°. Widths that do not fit fail with out of memory; that is the
+# one-GPU capacity.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+w64-original       1    1   64    6      1  1     1    physicsnemo 2      original
+w64-1gpu           1    1   64    6      1  1     1    physicsnemo 2      rcb
+w96-original       1    1   96    6      1  1     1    physicsnemo 2      original
+w128-original      1    1   128   6      1  1     1    physicsnemo 2      original
+w128-1gpu          1    1   128   6      1  1     1    physicsnemo 2      rcb
+w160-original      1    1   160   6      1  1     1    physicsnemo 2      original
+w192-original      1    1   192   6      1  1     1    physicsnemo 2      original
+w192-1gpu          1    1   192   6      1  1     1    physicsnemo 2      rcb
+w256-original      1    1   256   6      1  1     1    physicsnemo 2      original
+q64-original       1    025 64    6      1  1     1    physicsnemo 4      original
+q96-original       1    025 96    6      1  1     1    physicsnemo 4      original
+q128-original      1    025 128   6      1  1     1    physicsnemo 4      original

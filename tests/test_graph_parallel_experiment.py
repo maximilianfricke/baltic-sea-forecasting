@@ -413,3 +413,17 @@ def test_default_yaml_uses_model_bands_with_a_matching_cost_model():
     from neural_lam.known_graphs import RECIPES
 
     assert settings["data"]["graph"] in RECIPES
+
+
+@pytest.mark.parametrize("k", [2, 3, 4])
+def test_per_layer_rcb_balances_every_layer_by_node_count(k):
+    from neural_lam.graph_viewer.partition import partition_layers
+
+    graph = _viewer_graph()
+    owners = partition_layers(
+        [layer.xyz for layer in graph.layers], "per_layer_rcb", k,
+        layer_lon_lat=[layer.lon_lat for layer in graph.layers],
+    )
+    for layer, o in zip(graph.layers, owners):
+        counts = np.bincount(o, minlength=k)
+        assert counts.max() - counts.min() <= 1, (layer.name, counts)
