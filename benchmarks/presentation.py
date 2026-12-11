@@ -766,9 +766,9 @@ def s03_setup(out):
                                                     "grid–mesh edge features 32"]),
         ("Graph", "3", "mesh levels (K-means clusters)", ["33.8k / 8.4k / 2.1k mesh nodes",
                                                          "grid: 42k nodes at 1°,", "675k at 0.25°"]),
-        ("Measurement", "3×", "runs per strategy", ["interleaved, shuffled order",
-                                                    "median time per training step",
-                                                    "peak memory per GPU"]),
+        ("Measurement", "57+", "timed training steps\nper strategy", ["3 runs of 19–26 steps,",
+                                                                "interleaved, shuffled order",
+                                                                "median step time, peak memory"]),
     ]
     for i, (head, big, unit, lines) in enumerate(cards):
         x = 0.03 + i * 0.24
