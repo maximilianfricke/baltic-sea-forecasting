@@ -652,30 +652,41 @@ def s16_capacity(out):
 
 
 def s17_scaling(out, rs):
-    fig = slide("4 GPUs make a training step 3× shorter, communication included",
+    # One-GPU reference: the fastest one-GPU time measured (the first model of
+    # a sweep process: 720 ms in two jobs). Every later model in the process,
+    # and the original model in fresh processes, takes 840-850 ms (job 13197,
+    # GPU clocks steady); the cause is not known, so the faster time is the
+    # conservative reference for perfect scaling.
+    f = glob.glob(os.path.join(R, "scaling-1gpu/w64-1gpu/*/w64-1gpu-rcb-rep1.json"))[0]
+    t1 = json.load(open(f))["median_ms"]
+    orig = row(rs, "scaling-1gpu", "w64-original", "original")["median"]
+    pts = [(g, row(rs, "scaling-1deg", f"w64-{g}gpu", "model_bands")["median"])
+           for g in (2, 3, 4)]
+    fig = slide(f"4 GPUs make a training step {t1 / pts[-1][1]:.1f}× shorter, "
+                "communication included",
                 "Hidden size 64 (the largest that fits on one GPU), measured time per training step")
-    t1 = row(rs, "scaling-1gpu", "w64-original", "original")["median"]
-    pts = [(1, t1)] + [(g, row(rs, "scaling-1deg", f"w64-{g}gpu", "model_bands")["median"])
-                       for g in (2, 3, 4)]
     ax = fig.add_axes([0.1, 0.15, 0.82, 0.56])
+    ax.bar(1, orig, width=0.6, color="none", edgecolor=OTHER, linestyle="--", linewidth=2)
+    ax.bar(1, t1, width=0.6, color=OTHER)
+    ax.text(1, orig + 18, f"{t1:.0f} ms  ·  our code", ha="center", fontsize=20, color=INK)
+    ax.text(1.33, orig - 40, f"original model: {orig:.0f} ms", ha="left", fontsize=16,
+            color=MUTED)
     for g, t in pts:
-        ax.bar(g, t, width=0.6, color=OTHER if g == 1 else OURS)
-        if g > 1:
-            ax.plot([g - 0.34, g + 0.34], [t1 / g, t1 / g], color=INK, linestyle="--",
-                    linewidth=2.2, zorder=3)
-        lab = "original model" if g == 1 else f"{t1 / t:.1f}× faster"
-        ax.text(g, max(t, t1 / g) + 18, f"{t:.0f} ms  ·  {lab}", ha="center", fontsize=20,
-                color=INK)
+        ax.bar(g, t, width=0.6, color=OURS)
+        ax.plot([g - 0.34, g + 0.34], [t1 / g, t1 / g], color=INK, linestyle="--",
+                linewidth=2.2, zorder=3)
+        ax.text(g, max(t, t1 / g) + 18, f"{t:.0f} ms  ·  {t1 / t:.1f}× faster", ha="center",
+                fontsize=20, color=INK)
     ax.plot([], [], color=INK, linestyle="--", label="perfect scaling (one GPU's time / N)")
     ax.legend(frameon=False, fontsize=18, loc="upper right")
     ax.set_xticks([1, 2, 3, 4])
     ax.set_xticklabels(["1 GPU", "2 GPUs", "3 GPUs", "4 GPUs"], fontsize=21)
     ink_labels(ax, "x")
     ax.set_ylabel("ms per training step", fontsize=18, color=MUTED)
-    ax.set_ylim(0, t1 * 1.2)
+    ax.set_ylim(0, orig * 1.2)
     clean(ax, grid="y")
-    note(fig, "Communication grows with the GPU count, so 4 GPUs fall short of perfect scaling. "
-              "2 GPUs beat it (not investigated; the single GPU runs near its memory limit).")
+    note(fig, f"1 GPU: our code, fastest measured run. Against the original model ({orig:.0f} ms), "
+              f"4 GPUs are {orig / pts[-1][1]:.1f}× faster. Communication grows with the GPU count.")
     save(fig, out, "18-scaling.png")
 
 
