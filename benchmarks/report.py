@@ -130,12 +130,13 @@ def scaling_figure(rows, res, out, setup, oom=()):
     n = len(widths)
     legend = {}
     for i, w in enumerate(widths):
-        ax = fig.add_axes([0.07 + i * 0.235, 0.17, 0.19, 0.56])
+        slot = 0.92 / max(n, 2)
+        ax = fig.add_axes([0.07 + i * slot, 0.17, slot - 0.045, 0.56])
         series = {
             "rcb": ([], []), "model_bands": ([], []), "model_refined": ([], []),
         }
         for r in ref:
-            if r["width"] == w and r["strategy"] in series:
+            if r["width"] == w and r["strategy"] in series and r["gpus"] > 1:
                 series[r["strategy"]][0].append(r["gpus"])
                 series[r["strategy"]][1].append(r["median"])
         orig = [r for r in ref if r["width"] == w and r["strategy"] == "original"]
@@ -167,16 +168,15 @@ def scaling_figure(rows, res, out, setup, oom=()):
         # Out of memory: a whole case, or a strategy missing from a case
         notes = []
         prefix = "q" if res == "0.25°" else "w"
-        for g in (1, 2, 3, 4):
+        for g in (2, 3, 4):
             if f"{prefix}{w}-{g}gpu" not in oom:
                 continue
             ran = {r["strategy"] for r in ref if r["width"] == w and r["gpus"] == g}
             missing = [NAMES[s].split(" (")[0] for s in ("rcb", "model_bands")
                        if s not in ran]
             notes.append(f"{g} GPUs: " + (", ".join(missing) if ran else "all"))
-        orig_oom = f"{prefix}{w}-original" in oom
-        if orig_oom:
-            notes.insert(0, "1 GPU (original)")
+        if f"{prefix}{w}-original" in oom:
+            notes.insert(0, "1 GPU")
         if notes:
             ax.text(0.03, 0.03, "out of memory:\n" + "\n".join(notes),
                     transform=ax.transAxes, fontsize=11, color=MUTED,
@@ -191,12 +191,16 @@ def scaling_figure(rows, res, out, setup, oom=()):
         handles, labels = ax.get_legend_handles_labels()
         for h, l in zip(handles, labels):
             legend.setdefault(l, h)
-    legend["Perfect scaling"] = plt.Line2D([], [], linestyle=":", color=MUTED,
-                                           linewidth=1.5)
+    has_original = any(r["strategy"] == "original" for r in ref)
+    if has_original:
+        legend["Perfect scaling"] = plt.Line2D([], [], linestyle=":",
+                                               color=MUTED, linewidth=1.5)
     fig.legend(legend.values(), legend.keys(), loc="upper left",
                bbox_to_anchor=(0.065, 0.86), ncol=len(legend), frameon=False,
                fontsize=13)
-    footer(fig, ["Missing points: out of memory or not run.", setup])
+    footer(fig, ["Missing points: out of memory or not run."
+                 + ("" if has_original else " No one-GPU reference: nothing "
+                    "fits on one GPU at this resolution."), setup])
     fig.savefig(out, dpi=150, facecolor="white")
     plt.close(fig)
 
@@ -233,10 +237,17 @@ def memory_figure(rows, oom, res, out, setup):
         ax.spines[side].set_visible(False)
     ax.tick_params(colors=MUTED, labelsize=12)
     lines = []
+    rcb = [r for r in rows.values() if is_reference(r) and r["res"] == res
+           and r["strategy"] == "rcb"]
     for g in (1, 2, 3, 4):
         fits = [r["width"] for r in ref if r["gpus"] == g]
-        if fits:
-            lines.append(f"{g} GPU{'s' if g > 1 else ''}: largest width run {max(fits)}")
+        if not fits:
+            continue
+        line = f"{g} GPU{'s' if g > 1 else ''}: width {max(fits)}"
+        rcb_fits = [r["width"] for r in rcb if r["gpus"] == g]
+        if g > 1 and rcb_fits and max(rcb_fits) < max(fits):
+            line += f" (RCB: {max(rcb_fits)})"
+        lines.append(line)
     fig.text(0.75, 0.75, "Largest width that trained", fontsize=14, color=MUTED)
     for i, line in enumerate(lines):
         fig.text(0.75, 0.70 - i * 0.05, line, fontsize=14, color=INK)
