@@ -58,7 +58,7 @@ def load(study_dirs):
     """{(case, strategy): row} with pooled measured steps."""
     rows = {}
     for study in study_dirs:
-        for path in sorted(glob.glob(os.path.join(study, "*", "*", "*.json"))):
+        for path in sorted(glob.glob(os.path.join(study, "*", "*", "*-rep[0-9].json"))):
             case = path.split(os.sep)[-3]
             with open(path, encoding="utf-8") as f:
                 d = json.load(f)
@@ -70,6 +70,7 @@ def load(study_dirs):
                 "res": "0.25°" if "analysis" in d["graph"] else "1°",
                 "ar": d["ar_steps_train"], "batch": d["batch_size"],
                 "ckpt": d["grad_checkpointing"], "backend": d["halo_backend"],
+                "arch": d.get("architecture", "interaction_network"),
                 "steps": [], "run_medians": [], "peak": 0.0,
             })
             measured = d["step_ms"][d["warmup_steps"]:]
@@ -116,7 +117,9 @@ def table(rows, oom):
 
 def is_reference(r):
     """Default settings (the scaling grid), not a settings variant."""
-    return r["ar"] == 1 and r["batch"] == 1 and r["ckpt"] and r["backend"] in ("physicsnemo", None)
+    return (r["ar"] == 1 and r["batch"] == 1 and r["ckpt"]
+            and r["backend"] in ("physicsnemo", None)
+            and r["arch"] == "interaction_network")
 
 
 def scaling_figure(rows, res, out, setup, oom=()):
@@ -257,8 +260,9 @@ def memory_figure(rows, oom, res, out, setup):
     plt.close(fig)
 
 
-def strategies_figure(rows, case, out, setup):
-    rs = sorted((r for r in rows.values() if r["case"] == case),
+def strategies_figure(rows, study, case, out, setup):
+    rs = sorted((r for r in rows.values()
+                 if r["case"] == case and r["study"] == study),
                 key=lambda r: r["median"])
     if len(rs) < 3:
         return
@@ -303,8 +307,9 @@ def strategies_figure(rows, case, out, setup):
 def gain_figure(rows, out, setup):
     """model_bands' speed-up over RCB in every case that ran both."""
     pairs = []
-    for case in {r["case"] for r in rows.values()}:
-        rs = {r["strategy"]: r for r in rows.values() if r["case"] == case}
+    for study, case in {(r["study"], r["case"]) for r in rows.values()}:
+        rs = {r["strategy"]: r for r in rows.values()
+              if r["case"] == case and r["study"] == study}
         best = rs.get("model_bands")
         if "rcb" in rs and best:
             r = rs["rcb"]
@@ -312,7 +317,8 @@ def gain_figure(rows, out, setup):
                      + (f", rollout {r['ar']}" if r["ar"] != 1 else "")
                      + (f", batch {r['batch']}" if r["batch"] != 1 else "")
                      + (", no checkpointing" if not r["ckpt"] else "")
-                     + (", P2P" if r["backend"] == "p2p" else ""))
+                     + (", P2P" if r["backend"] == "p2p" else "")
+                     + (", Graph Transformer" if r["arch"] == "graph_transformer" else ""))
             unstable = any(max(x["run_medians"]) > 1.05 * min(x["run_medians"])
                            for x in (r, best))
             pairs.append((label + (" *" if unstable else ""),
@@ -350,6 +356,137 @@ def gain_figure(rows, out, setup):
     plt.close(fig)
 
 
+def architecture_figure(rows, out, setup):
+    """Graph Transformer against Interaction Network, same case and strategy."""
+    gt = [r for r in rows.values() if r["arch"] == "graph_transformer"]
+    if not gt:
+        return
+    groups = []
+    for r in sorted(gt, key=lambda r: (r["width"], r["gpus"], r["strategy"])):
+        ref = [x for x in rows.values() if x["arch"] == "interaction_network"
+               and is_reference(x) and x["width"] == r["width"]
+               and x["gpus"] == r["gpus"] and x["strategy"] == r["strategy"]
+               and x["res"] == r["res"]]
+        groups.append((f"width {r['width']}, {r['gpus']} GPUs, "
+                       f"{NAMES.get(r['strategy'], r['strategy']).split(' (')[0]}",
+                       ref[0]["median"] if ref else None, r["median"],
+                       ref[0]["peak"] if ref else None, r["peak"]))
+    fig = page("Graph Transformer against Interaction Network",
+               "Training step time (median), same widths, GPUs and partition. "
+               "Lower is better.")
+    ax = fig.add_axes([0.3, 0.14, 0.62, 0.68])
+    y = np.arange(len(groups))
+    for yi, (label, t_in, t_gt, m_in, m_gt) in zip(y, groups):
+        if t_in is not None:
+            ax.barh(yi + 0.2, t_in, height=0.38, color=NEUTRAL)
+            ax.text(t_in + 8, yi + 0.2, f"{t_in:.0f} ms, {m_in:.1f} GiB",
+                    va="center", fontsize=11, color=INK)
+        ax.barh(yi - 0.2, t_gt, height=0.38, color=HIGHLIGHT)
+        ax.text(t_gt + 8, yi - 0.2, f"{t_gt:.0f} ms, {m_gt:.1f} GiB",
+                va="center", fontsize=11, color=INK)
+    ax.set_yticks(y)
+    ax.set_yticklabels([g[0] for g in groups], fontsize=12, color=INK)
+    ax.invert_yaxis()
+    ax.set_xlabel("ms per training step", color=MUTED, fontsize=13)
+    ax.grid(axis="x", color=GRID)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(axis="x", colors=MUTED, labelsize=12)
+    ax.tick_params(axis="y", left=False)
+    ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=NEUTRAL),
+                       plt.Rectangle((0, 0), 1, 1, color=HIGHLIGHT)],
+              labels=["Interaction Network", "Graph Transformer"],
+              frameon=False, fontsize=12, loc="lower right")
+    footer(fig, ["Interaction Network runs from the scaling grid (same node, "
+                 "other job).", setup])
+    fig.savefig(out, dpi=150, facecolor="white")
+    plt.close(fig)
+
+
+PHASES = ("forward", "backward", "gradient_all_reduce", "optimizer")
+
+
+def breakdown(studies, out_dir, setup):
+    """Phase times and kernel-time categories from --phases/--profile-steps."""
+    entries = []
+    for study in studies:
+        for path in sorted(glob.glob(os.path.join(study, "*", "*", "*.phases.json"))):
+            with open(path, encoding="utf-8") as f:
+                ph = json.load(f)
+            with open(path[: -len(".phases.json")], encoding="utf-8") as f:
+                d = json.load(f)
+            w0 = ph["warmup_steps"]
+            phase_ms = {k: float(np.median(ph[k][w0:])) for k in PHASES}
+            prof = {}
+            for pf in glob.glob(path[: -len(".phases.json")] + ".profile-rank*.json"):
+                with open(pf, encoding="utf-8") as f:
+                    p = json.load(f)
+                for k, v in p.items():
+                    if k != "steps":
+                        prof.setdefault(k, []).append(v)
+            entries.append({
+                "case": path.split(os.sep)[-3], "strategy": d["partition"],
+                "gpus": d["ranks"], "width": d["hidden_dim"],
+                "phases": phase_ms,
+                "kernels": {k: (float(np.mean(v)), float(np.max(v)))
+                            for k, v in prof.items()},
+            })
+    if not entries:
+        return
+    merged = {}
+    for e in entries:  # median over runs of the same case and strategy
+        merged.setdefault((e["case"], e["strategy"]), []).append(e)
+    lines = ["| Case | Strategy | Forward | Backward | Gradient all-reduce | "
+             "Optimizer | Kernels: communication (mean / busiest GPU) | "
+             "matrix multiply | other |", "|" + "---|" * 9]
+    bars = []
+    for (case, strategy), es in sorted(merged.items()):
+        ph = {k: float(np.median([e["phases"][k] for e in es])) for k in PHASES}
+        kern = es[0]["kernels"]
+        com = kern.get("communication (NCCL, incl. waiting)", (0, 0))
+        lines.append(
+            f"| {case} | {NAMES.get(strategy, strategy)} | {ph['forward']:.0f} "
+            f"| {ph['backward']:.0f} | {ph['gradient_all_reduce']:.0f} "
+            f"| {ph['optimizer']:.0f} | {com[0]:.0f} / {com[1]:.0f} "
+            f"| {kern.get('matrix multiply', (0, 0))[0]:.0f} "
+            f"| {kern.get('other kernels', (0, 0))[0]:.0f} |")
+        bars.append((f"{case}, {NAMES.get(strategy, strategy).split(' (')[0]}", ph))
+    with open(os.path.join(out_dir, "breakdown.md"), "w", encoding="utf-8") as f:
+        f.write("# Time breakdown of one training step (ms, median of measured "
+                "steps)\n\nPhases are timed with the GPUs synchronised between "
+                "them. Kernel times are summed per step on each GPU; "
+                "communication includes time spent waiting for other GPUs.\n\n"
+                + "\n".join(lines) + "\n")
+    fig = page("Where the time of a training step goes",
+               "Median phase times, GPUs synchronised between phases.")
+    ax = fig.add_axes([0.3, 0.14, 0.62, 0.68])
+    colours = {"forward": "#8f9a4c", "backward": HIGHLIGHT,
+               "gradient_all_reduce": "#b06a3b", "optimizer": NEUTRAL}
+    for yi, (label, ph) in enumerate(bars):
+        left = 0
+        for k in PHASES:
+            ax.barh(yi, ph[k], left=left, height=0.6, color=colours[k],
+                    edgecolor="white", linewidth=2,
+                    label=k.replace("_", " ") if yi == 0 else None)
+            left += ph[k]
+        ax.text(left + 8, yi, f"{left:.0f} ms", va="center", fontsize=11, color=INK)
+    ax.set_yticks(range(len(bars)))
+    ax.set_yticklabels([b[0] for b in bars], fontsize=12, color=INK)
+    ax.invert_yaxis()
+    ax.set_xlabel("ms per training step", color=MUTED, fontsize=13)
+    ax.grid(axis="x", color=GRID)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(axis="x", colors=MUTED, labelsize=12)
+    ax.tick_params(axis="y", left=False)
+    ax.legend(frameon=False, fontsize=12, loc="lower right", ncol=4,
+              bbox_to_anchor=(1.0, 1.0))
+    footer(fig, ["Halo exchanges happen inside forward and backward; see "
+                 "breakdown.md for kernel time in communication.", setup])
+    fig.savefig(os.path.join(out_dir, "breakdown.png"), dpi=150, facecolor="white")
+    plt.close(fig)
+
+
 def main():
     out_dir, *studies = sys.argv[1:]
     os.makedirs(out_dir, exist_ok=True)
@@ -366,8 +503,11 @@ def main():
         memory_figure(rows, {c for c in oom if (c.startswith("q") == (tag == "025"))},
                       res, os.path.join(out_dir, f"memory-{tag}.png"), setup)
     gain_figure(rows, os.path.join(out_dir, "gain-over-rcb.png"), setup)
-    for case in sorted({r["case"] for r in rows.values()}):
-        strategies_figure(rows, case, os.path.join(out_dir, f"strategies-{case}.png"), setup)
+    for study, case in sorted({(r["study"], r["case"]) for r in rows.values()}):
+        strategies_figure(rows, study, case, os.path.join(
+            out_dir, f"strategies-{study}-{case}.png"), setup)
+    architecture_figure(rows, os.path.join(out_dir, "architectures.png"), setup)
+    breakdown(studies, out_dir, setup)
 
 
 if __name__ == "__main__":
