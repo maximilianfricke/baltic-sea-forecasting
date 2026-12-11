@@ -124,9 +124,11 @@ def scaling_figure(rows, res, out, setup, oom=()):
     widths = sorted({r["width"] for r in ref if r["strategy"] != "original"})
     if not widths:
         return
+    has_original = any(r["strategy"] == "original" for r in ref)
     fig = page(f"Step time against GPU count ({res})",
-               "Training step, median of all measured steps. Dotted: perfect "
-               "scaling from the original model on one GPU.")
+               "Training step, median of all measured steps."
+               + (" Dotted: perfect scaling from the original model on one GPU."
+                  if has_original else ""))
     n = len(widths)
     legend = {}
     for i, w in enumerate(widths):
@@ -191,7 +193,6 @@ def scaling_figure(rows, res, out, setup, oom=()):
         handles, labels = ax.get_legend_handles_labels()
         for h, l in zip(handles, labels):
             legend.setdefault(l, h)
-    has_original = any(r["strategy"] == "original" for r in ref)
     if has_original:
         legend["Perfect scaling"] = plt.Line2D([], [], linestyle=":",
                                                color=MUTED, linewidth=1.5)
