@@ -492,9 +492,9 @@ def s11_waves(out, graph):
         ax.text(-20, y + 0.08, name, ha="right", va="bottom", fontsize=24,
                 color=OURS if ours else INK, weight="bold")
         ax.text(-20, y - 0.04, how, ha="right", va="top", fontsize=18, color=MUTED)
-    ax.plot([floor, floor], [-0.45, 2.45], color=INK, linestyle="--", linewidth=2)
+    ax.plot([floor, floor], [-0.45, 2.45], color=INK, linestyle="--", linewidth=3)
     ax.text(floor, 2.55, f"best possible: {floor:.0f} ms", ha="center", va="bottom",
-            fontsize=18, color=INK)
+            fontsize=26, color=INK, weight="bold")
     ax.set_xlim(0, 900)
     ax.set_ylim(-0.5, 2.9)
     ax.axis("off")
@@ -680,26 +680,44 @@ def s17_scaling(out, rs):
 
 
 def s18_rollout(out, rs):
-    fig = slide("7-step rollout training at 0.25° fits on four GPUs",
-                "Rollout: the model forecasts k steps ahead from its own forecasts; the loss "
-                "covers all k (paper: 7)")
-    pts = [(1, row(rs, "scaling-025", "q128-4gpu", "model_refined")),
-           (4, row(rs, "settings-extra", "q128-ar4", "model_refined")),
-           (7, row(rs, "settings-extra", "q128-ar7", "model_refined"))]
-    ax = fig.add_axes([0.12, 0.15, 0.78, 0.56])
-    for x, (ar, r) in enumerate(pts):
-        ax.bar(x, r["median"] / 1e3, width=0.55, color=OURS if ar == 7 else OTHER)
-        ax.text(x, r["median"] / 1e3 + 0.12, f"{r['median'] / 1e3:.1f} s, {r['peak']:.1f} GiB",
-                ha="center", fontsize=21, color=INK)
-    ax.set_xticks(range(3))
-    ax.set_xticklabels(["1 step", "4 steps", "7 steps (as the paper)"], fontsize=20)
-    ink_labels(ax, "x")
-    ax.set_ylabel("seconds per training step", fontsize=17, color=MUTED)
-    ax.set_ylim(0, 6)
-    clean(ax, grid="y")
-    note(fig, "0.25° (675k grid nodes), paper's layers at half its hidden size (128); 256 does "
-              "not fit at 0.25° in fp32. Checkpointing keeps memory almost flat.")
+    fig = slide("Split over 4 GPUs, the paper's 7-step training fits at 0.25°",
+                "Training on 7-step forecasts keeps multi-day forecasts accurate; "
+                "peak memory per GPU at 0.25° (675k grid points)")
+    cap = 11.0  # GTX 1080 Ti
+    pts = [("4 GPUs, 1 step", row(rs, "scaling-025", "q128-4gpu", "model_refined")),
+           ("4 GPUs, 4 steps", row(rs, "settings-extra", "q128-ar4", "model_refined")),
+           ("4 GPUs, 7 steps", row(rs, "settings-extra", "q128-ar7", "model_refined"))]
+    ax = fig.add_axes([0.24, 0.13, 0.66, 0.58])
+    ax.barh(3, cap, height=0.55, color="white", edgecolor=WARN, hatch="//", linewidth=2)
+    ax.text(cap + 0.25, 3, "out of memory", va="center", fontsize=24, color=WARN,
+            weight="bold")
+    ax.text(-0.3, 3, "1 GPU, 1 step", ha="right", va="center", fontsize=24, color=INK,
+            weight="bold")
+    for y, (name, r) in zip((2, 1, 0), pts):
+        last = y == 0
+        ax.barh(y, r["peak"], height=0.55, color=OURS if last else OTHER)
+        ax.text(r["peak"] + 0.25, y, f"{r['peak']:.1f} GiB", va="center", fontsize=24,
+                color=INK, weight="bold" if last else "normal")
+        ax.text(-0.3, y + 0.06, name, ha="right", va="bottom", fontsize=24,
+                color=OURS if last else INK, weight="bold")
+        ax.text(-0.3, y - 0.04, f"{r['median'] / 1e3:.1f} s per training step", ha="right", va="top", fontsize=17,
+                color=MUTED)
+    ax.plot([cap, cap], [-0.45, 3.45], color=INK, linestyle="--", linewidth=2.5)
+    ax.text(cap, 3.55, f"GPU memory: {cap:.0f} GiB", ha="center", va="bottom", fontsize=22,
+            color=INK, weight="bold")
+    ax.set_xlim(0, 14)
+    ax.set_ylim(-0.5, 4.0)
+    ax.axis("off")
+    note(fig, "1 GPU: the original model runs out of memory at hidden sizes 64, 96 and 128. 4 GPUs: "
+              "paper's layers at hidden size 128, WAVES + SURF, gradient checkpointing.")
     save(fig, out, "19-rollout.png")
+
+
+def accuracy_warning(fig):
+    fig.text(0.5, 0.5, "TODO: the Graph Transformer's forecast accuracy is untested",
+             ha="center", va="center", fontsize=34, weight="bold", color="white",
+             bbox=dict(boxstyle="round,pad=0.8", facecolor="#b3261e", alpha=0.92,
+                       edgecolor="none"))
 
 
 def s19_transformer(out, rs):
@@ -726,10 +744,7 @@ def s19_transformer(out, rs):
         ax.spines["left"].set_visible(False)
     note(fig, "Paper's hidden sizes, 1°, 4 GPUs, WAVES. About 6× fewer multiply-adds in the mesh "
               "layers. Speed only: forecast accuracy not yet compared.")
-    fig.text(0.5, 0.5, "TODO: the Graph Transformer's forecast accuracy is untested",
-             ha="center", va="center", fontsize=34, weight="bold", color="white",
-             bbox=dict(boxstyle="round,pad=0.8", facecolor="#b3261e", alpha=0.92,
-                       edgecolor="none"))
+    accuracy_warning(fig)
     save(fig, out, "20-transformer.png")
 
 
@@ -756,6 +771,7 @@ def s20_transformer_partition(out, rs):
     clean(ax, grid="y")
     note(fig, "The step-time model counts work per edge; the transformer's work is per node, "
               "so balancing edges buys less.")
+    accuracy_warning(fig)
     save(fig, out, "21-transformer-partition.png")
 
 
