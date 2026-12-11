@@ -455,11 +455,14 @@ def s10_prediction(out):
     ax.legend(frameon=False, fontsize=16, loc="upper left")
     clean(ax, grid="both")
     ax.spines["left"].set_visible(True)
-    fig.text(0.76, 0.5, f"{np.sqrt((err ** 2).mean()):.1f} ms", fontsize=60, weight="bold",
-             color=OURS)
+    rel = err / t[~syn]
+    fig.text(0.76, 0.5, f"{100 * np.sqrt((rel ** 2).mean()):.1f} %", fontsize=60,
+             weight="bold", color=OURS)
     fig.text(0.76, 0.44, "average prediction error\nfor the 11 real strategies",
              fontsize=20, color=INK, va="top")
-    fig.text(0.76, 0.31, f"largest: {abs(err).max():.0f} ms", fontsize=18, color=MUTED)
+    fig.text(0.76, 0.31, f"{np.sqrt((err ** 2).mean()):.1f} ms per step on average\n"
+             f"largest: {abs(err).max():.0f} ms ({100 * abs(rel).max():.1f} %)",
+             fontsize=18, color=MUTED, va="top", linespacing=1.5)
     note(fig, "Paper's model, 1° paper-sized cluster mesh, 4 GPUs. Fitting on all 18 gives R² 0.98.")
     save(fig, out, "11-prediction.png")
 
