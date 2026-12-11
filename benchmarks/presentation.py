@@ -753,7 +753,7 @@ def s01_title(out):
     ax.axis("off")
     fig.text(0.0135, 0.882, "DPHPC project · Njord GraphEFM", fontsize=23, weight="bold",
              color="black", family="Calibri")
-    fig.text(0.0135, 0.80, "Partitioning the ocean graph across four GPUs", fontsize=38,
+    fig.text(0.0135, 0.80, "Scaling ML Ocean Forecasting with Multi-GPU Parallelism", fontsize=38,
              weight="bold", color="black", family="Calibri")
     save(fig, out, "01-title.png")
 
