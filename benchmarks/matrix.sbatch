@@ -21,6 +21,8 @@
 #   strategies  comma list for benchmarks/partitioning/sweep.py (3 shuffled,
 #               interleaved rounds), or "original" for the unpartitioned
 #               single-GPU model (neural_lam.graph_parallel_run --impl original)
+#               or "launcher:STRATEGY" for our code through that same launcher
+#               (one model per process, like "original")
 #
 # SWEEP_ARGS: extra sweep.py options for every partitioned case, e.g.
 # "--phases --profile-steps 5" for a time breakdown.
@@ -89,6 +91,15 @@ grep -v -E '^\s*(#|$)' "$case_file" | while read -r name gpus res width layers a
             -m torch.distributed.run --standalone --nproc_per_node=1 \
             -m neural_lam.graph_parallel_run --impl original --mode train \
             --metrics-json "$out/$name-original-rep1.json" "${flags[@]}" \
+            > "$out/$name.log" 2>&1 < /dev/null
+    elif [[ $strategies == launcher:* ]]; then
+        # Our code through the same launcher and timing loop as "original":
+        # one model in a fresh process
+        CUDA_VISIBLE_DEVICES=$devices timeout "${CASE_TIMEOUT:-1500}" "$PYTHON" \
+            -m torch.distributed.run --standalone --nproc_per_node="$gpus" \
+            -m neural_lam.graph_parallel_run --impl parallel --mode train \
+            --partition "${strategies#launcher:}" --partition-cost-model "$cost" \
+            --metrics-json "$out/$name-launcher-rep1.json" "${flags[@]}" \
             > "$out/$name.log" 2>&1 < /dev/null
     else
         CUDA_VISIBLE_DEVICES=$devices timeout "${CASE_TIMEOUT:-1500}" "$PYTHON" \
