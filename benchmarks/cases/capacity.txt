@@ -1,9 +1,7 @@
-# Largest mesh width that trains at 1° beyond the scaling grid (REPS=1,
-# model_bands). Out of memory marks the limit.
+# Largest mesh width that trains at 1° on 4 GPUs beyond the scaling grid
+# (REPS=1, model_bands). Out of memory marks the limit. 2 and 3 GPUs: the
+# scaling grid already reaches their limits (2 GPUs: 128; 3 GPUs: 256 with
+# model_bands, 192 with RCB).
 # name             gpus res width layers ar batch ckpt backend     epochs strategies
-w320-2gpu          2    1   320   6      1  1     1    physicsnemo 1      model_bands
-w320-3gpu          3    1   320   6      1  1     1    physicsnemo 1      model_bands
-w384-3gpu          3    1   384   6      1  1     1    physicsnemo 1      model_bands
 w320-4gpu          4    1   320   6      1  1     1    physicsnemo 1      model_bands
 w384-4gpu          4    1   384   6      1  1     1    physicsnemo 1      model_bands
-w448-4gpu          4    1   448   6      1  1     1    physicsnemo 1      model_bands

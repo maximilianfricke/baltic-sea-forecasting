@@ -2,6 +2,7 @@
 # Run a list of benchmark cases, one after another, in one allocation.
 #
 #   CASES=benchmarks/cases/scaling-1deg.txt sbatch benchmarks/matrix.sbatch
+#   CASES="benchmarks/cases/a.txt benchmarks/cases/b.txt" sbatch ...  (several files)
 #   CASES=... sbatch --account=dphpc --gpus=1080ti:1 --cpus-per-task=2 benchmarks/matrix.sbatch
 #
 # Every non-comment line of the CASES file is one case:
@@ -21,8 +22,7 @@
 #               interleaved rounds), or "original" for the unpartitioned
 #               single-GPU model (neural_lam.graph_parallel_run --impl original)
 #
-# Results: benchmark_results/<STUDY>/<name>/<job id>/ (STUDY defaults to the
-# CASES file name). A case that fails (e.g. out of memory) is logged as
+# Results: benchmark_results/<case file name>/<name>/<job id>/. A case that fails (e.g. out of memory) is logged as
 # FAILED and the next case runs.
 #SBATCH --job-name=njord-matrix
 #SBATCH --account=dphpc_4gpu
@@ -40,15 +40,18 @@ module load cuda/12.6.3
 PYTHON=${PYTHON:-/scratch/users/$USER/venvs/njord-pascal/bin/python}
 DATA1=${DATA1:-/scratch/users/$USER/njord-data}
 DATA025=${DATA025:-/scratch/users/$USER/njord-data-025/configs}
-CASES=${CASES:?Set CASES to a case file}
-STUDY=${STUDY:-$(basename "$CASES" .txt)}
-REPS=${REPS:-3}
+CASES=${CASES:?Set CASES to one or more case files}
+REPS_DEFAULT=${REPS:-3}
 export OMP_NUM_THREADS=1 MLFLOW_DISABLE_AGENT_HINT=1 TORCH_NCCL_ASYNC_ERROR_HANDLING=1
 nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader
 git log --oneline -1
 echo "cases: $CASES"
 
-grep -v -E '^\s*(#|$)' "$CASES" | while read -r name gpus res width layers ar batch ckpt backend epochs strategies; do
+for case_file in $CASES; do
+STUDY=$(basename "$case_file" .txt)
+# Capacity probes need one run per case
+[[ $STUDY == capacity ]] && REPS=1 || REPS=$REPS_DEFAULT
+grep -v -E '^\s*(#|$)' "$case_file" | while read -r name gpus res width layers ar batch ckpt backend epochs strategies; do
     out=benchmark_results/$STUDY/$name/$SLURM_JOB_ID
     mkdir -p "$out"
     if [[ $res == 1 ]]; then
@@ -92,4 +95,5 @@ grep -v -E '^\s*(#|$)' "$CASES" | while read -r name gpus res width layers ar ba
     else
         echo "=== $name done ($(ls "$out"/*.json | wc -l) runs)"
     fi
+done
 done
