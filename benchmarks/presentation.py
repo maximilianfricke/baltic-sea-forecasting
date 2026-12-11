@@ -651,27 +651,80 @@ def s16_capacity(out):
     save(fig, out, "16-capacity.png")
 
 
+def one_gpu_runs():
+    """Per-run medians (ms) and peaks (GiB) at hidden size 64 on one GPU.
+
+    first: the first model built in a sweep process; later: every model
+    rebuilt after it in the same process; original: the unpartitioned model,
+    one fresh process per run.
+    """
+    def runs(*patterns):
+        files = [f for pat in patterns for f in glob.glob(os.path.join(R, pat))]
+        return [json.load(open(f)) for f in sorted(files)]
+
+    first = runs("scaling-1gpu/w64-1gpu/*/w64-1gpu-rcb-rep1.json",
+                 "diag-1gpu/w64-1gpu/*/w64-1gpu-lon_bands-rep1.json")
+    later = runs("scaling-1gpu/w64-1gpu/*/w64-1gpu-rcb-rep[23].json",
+                 "diag-1gpu/w64-1gpu/*/w64-1gpu-rcb-rep?.json",
+                 "diag-1gpu/w64-1gpu/*/w64-1gpu-lon_bands-rep[23].json")
+    original = runs("scaling-1gpu/w64-original/*/*-rep1.json",
+                    "diag-1gpu/w64-original-?/*/*-rep1.json")
+    return {k: ([d["median_ms"] for d in v], [max(d["peak_gib_per_rank"]) for d in v])
+            for k, v in (("first", first), ("later", later), ("original", original))}
+
+
+def s17_one_gpu(out):
+    runs = one_gpu_runs()
+    fig = slide("On one GPU, our parallel code adds no overhead",
+                "Paper's model at hidden size 64 (the largest that fits), 1°, one GPU")
+    bars = [("original", "Original\nmodel", OTHER),
+            ("first", "Our code,\nfirst model", OURS),
+            ("later", "Our code,\nlater models", OURS)]
+    ax = fig.add_axes([0.07, 0.17, 0.5, 0.5])
+    for x, (k, name, col) in enumerate(bars):
+        t = runs[k][0]
+        ax.bar(x, np.median(t), width=0.6, color=col)
+        lo, hi = min(t), max(t)
+        label = f"{lo:.0f} ms" if hi - lo < 1 else f"{lo:.0f}–{hi:.0f} ms"
+        ax.text(x, np.median(t) + 18, label, ha="center", fontsize=21, color=INK)
+    ax.set_xticks(range(3))
+    ax.set_xticklabels([f"{b[1]}\n({len(runs[b[0]][0])} runs)" for b in bars], fontsize=18)
+    ink_labels(ax, "x")
+    ax.set_ylim(0, 1000)
+    ax.set_yticks([])
+    ax.set_title("Time per training step", fontsize=20, color=MUTED, loc="left")
+    clean(ax, grid=None)
+    ax.spines["left"].set_visible(False)
+    ax2 = fig.add_axes([0.66, 0.17, 0.3, 0.5])
+    for x, (k, name, col) in enumerate((bars[0], ("later", "Our code", OURS))):
+        m = max(runs[k][1])
+        ax2.bar(x, m, width=0.6, color=col)
+        ax2.text(x, m + 0.15, f"{m:.2f} GiB", ha="center", fontsize=21, color=INK)
+    ax2.set_xticks([0, 1])
+    ax2.set_xticklabels(["Original\nmodel", "Our\ncode"], fontsize=18)
+    ink_labels(ax2, "x")
+    ax2.set_ylim(0, 9.2)
+    ax2.set_yticks([])
+    ax2.set_title("Peak memory", fontsize=20, color=MUTED, loc="left")
+    clean(ax2, grid=None)
+    ax2.spines["left"].set_visible(False)
+    note(fig, "The first model built in a process runs ~15% faster than every later one: same "
+              "results, steady GPU clocks, cause still open.")
+    save(fig, out, "17-one-gpu.png")
+
+
 def s17_scaling(out, rs):
-    # One-GPU reference: the fastest one-GPU time measured (the first model of
-    # a sweep process: 720 ms in two jobs). Every later model in the process,
-    # and the original model in fresh processes, takes 840-850 ms (job 13197,
-    # GPU clocks steady); the cause is not known, so the faster time is the
-    # conservative reference for perfect scaling.
-    f = glob.glob(os.path.join(R, "scaling-1gpu/w64-1gpu/*/w64-1gpu-rcb-rep1.json"))[0]
-    t1 = json.load(open(f))["median_ms"]
-    orig = row(rs, "scaling-1gpu", "w64-original", "original")["median"]
+    # Perfect scaling is drawn from the fastest one-GPU time (the first model
+    # of a process, slide 17): the conservative reference.
+    t1 = min(one_gpu_runs()["first"][0])
     pts = [(g, row(rs, "scaling-1deg", f"w64-{g}gpu", "model_bands")["median"])
            for g in (2, 3, 4)]
     fig = slide(f"4 GPUs make a training step {t1 / pts[-1][1]:.1f}× shorter, "
                 "communication included",
                 "Hidden size 64 (the largest that fits on one GPU), measured time per training step")
     ax = fig.add_axes([0.1, 0.15, 0.82, 0.56])
-    ax.bar(1, orig, width=0.6, color="none", edgecolor=OTHER, linestyle="--", linewidth=2)
     ax.bar(1, t1, width=0.6, color=OTHER)
-    ax.text(1, orig + 18, f"original model: {orig:.0f} ms", ha="center", fontsize=20,
-            color=INK)
-    ax.text(1, t1 - 20, f"{t1:.0f} ms\nour code", ha="center", va="top", fontsize=22,
-            color="white", weight="bold", linespacing=1.3)
+    ax.text(1, t1 + 18, f"{t1:.0f} ms", ha="center", fontsize=20, color=INK)
     for g, t in pts:
         ax.bar(g, t, width=0.6, color=OURS)
         ax.plot([g - 0.34, g + 0.34], [t1 / g, t1 / g], color=INK, linestyle="--",
@@ -684,11 +737,11 @@ def s17_scaling(out, rs):
     ax.set_xticklabels(["1 GPU", "2 GPUs", "3 GPUs", "4 GPUs"], fontsize=21)
     ink_labels(ax, "x")
     ax.set_ylabel("ms per training step", fontsize=18, color=MUTED)
-    ax.set_ylim(0, orig * 1.2)
+    ax.set_ylim(0, t1 * 1.25)
     clean(ax, grid="y")
-    note(fig, f"1 GPU: our code, fastest measured run. Against the original model ({orig:.0f} ms), "
-              f"4 GPUs are {orig / pts[-1][1]:.1f}× faster. Communication grows with the GPU count.")
-    save(fig, out, "17-scaling.png")
+    note(fig, "Our code throughout; 1 GPU: the fastest measured run. "
+              "Communication grows with the GPU count.")
+    save(fig, out, "18-scaling.png")
 
 
 def s18_rollout(out, rs):
@@ -722,7 +775,7 @@ def s18_rollout(out, rs):
     ax.axis("off")
     note(fig, "1 GPU: the original model runs out of memory at hidden sizes 64, 96 and 128. 4 GPUs: "
               "paper's layers at hidden size 128, WAVES + SURF, gradient checkpointing.")
-    save(fig, out, "18-rollout.png")
+    save(fig, out, "19-rollout.png")
 
 
 def accuracy_warning(fig):
@@ -757,7 +810,7 @@ def s19_transformer(out, rs):
     note(fig, "Paper's hidden sizes, 1°, 4 GPUs, WAVES. About 6× fewer multiply-adds in the mesh "
               "layers. Speed only: forecast accuracy not yet compared.")
     accuracy_warning(fig)
-    save(fig, out, "20-transformer.png")
+    save(fig, out, "21-transformer.png")
 
 
 def s20_transformer_partition(out, rs):
@@ -784,7 +837,7 @@ def s20_transformer_partition(out, rs):
     note(fig, "The step-time model counts work per edge; the transformer's work is per node, "
               "so balancing edges buys less.")
     accuracy_warning(fig)
-    save(fig, out, "21-transformer-partition.png")
+    save(fig, out, "22-transformer-partition.png")
 
 
 def s01_title(out):
@@ -850,7 +903,7 @@ def s05_backends(out, rs):
     ax.spines["left"].set_visible(False)
     note(fig, f"Time per training step with {WAVES}, median of 3 interleaved runs. "
               "Correctness: both backends match one GPU to round-off.")
-    save(fig, out, "19-backends.png")
+    save(fig, out, "20-backends.png")
 
 
 def draw_stack(ax, graph, own, layers=(0, 1, 2), sizes=(0.25, 1.2, 4.0),
@@ -912,7 +965,7 @@ def s21_takeaways(out, rs):
         if grey:
             fig.text(x + 0.015, 0.68, "PENDING: accuracy untested", fontsize=17,
                      weight="bold", color="#b3261e", va="top")
-    save(fig, out, "22-takeaways.png")
+    save(fig, out, "23-takeaways.png")
 
 
 def main():
@@ -939,6 +992,7 @@ def main():
     s14_waiting(out)
     s15_strategies(out, rs)
     s16_capacity(out)
+    s17_one_gpu(out)
     s17_scaling(out, rs)
     s18_rollout(out, rs)
     s05_backends(out, rs)
