@@ -387,7 +387,7 @@ def s08_halo(out, model):
 def s09_combination(out):
     sm = summary_10330()
     f, st = sm["fit"], sm["strategies"]
-    fig = slide("Step time = fixed cost + span + halo traffic; span dominates",
+    fig = slide("Span dominates the step time",
                 f"Fitted on 18 measured partitions: paper's model, 1° paper-sized cluster mesh, "
                 f"4 GPUs (R² = {f['r2']:.2f})")
     fig.text(0.027, 0.66, rf"$time \approx {f['constant_ms']:.0f}\ \mathrm{{ms}} + "
