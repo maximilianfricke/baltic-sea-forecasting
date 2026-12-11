@@ -1,0 +1,15 @@
+# Distributed correctness check of both architectures and halo backends. The
+# check holds an unpartitioned float64 reference on every GPU, so the model is
+# small: width 32, 2 decoder layers, 1-step rollout (correctness does not
+# depend on size).
+base: /home/lluukkonen/bsf-main/training_scripts/experiments/base.yaml
+model:
+  hidden_dim: 32
+  hidden_dim_grid: 16
+  hidden_dim_mesh_nodes: 16
+  hidden_dim_edge: 8
+  processor_layers: 2
+run:
+  combinations: all
+  ar_steps: 1
+  period: 3d

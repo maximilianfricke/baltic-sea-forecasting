@@ -1,0 +1,9 @@
+# Graph Transformer against the Interaction Network (run with
+# SWEEP_ARGS="--architecture graph_transformer"; the Interaction Network
+# references are the same cases in scaling-1deg.txt). Longitude bands without a
+# cost model are included because the cost model describes the Interaction
+# Network, not attention.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+w128-2gpu          2    1   128   6      1  1     1    physicsnemo 2      rcb,lon_bands,model_bands
+w128-4gpu          4    1   128   6      1  1     1    physicsnemo 2      rcb,lon_bands,model_bands
+w256-4gpu          4    1   256   6      1  1     1    physicsnemo 2      rcb,lon_bands,model_bands
