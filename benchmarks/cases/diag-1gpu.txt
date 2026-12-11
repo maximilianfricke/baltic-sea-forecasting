@@ -1,0 +1,9 @@
+# Why is the first round on one GPU ~15% faster than later ones? (scaling-1gpu:
+# 720 ms in round 1, 845 ms after). Two strategies are identical on one GPU,
+# so only the very first run uses the model built at start-up; the original
+# runs before and after, each in a new process. Submit with GPU_LOG=1 on the
+# dphpc account, 1 GPU.
+# name          gpus res width layers ar batch ckpt backend     epochs strategies
+w64-original-a  1    1   64    6      1  1     1    physicsnemo 2      original
+w64-1gpu        1    1   64    6      1  1     1    physicsnemo 2      rcb,lon_bands
+w64-original-b  1    1   64    6      1  1     1    physicsnemo 2      original

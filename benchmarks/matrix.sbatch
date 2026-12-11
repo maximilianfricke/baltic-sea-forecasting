@@ -49,6 +49,13 @@ export OMP_NUM_THREADS=1 MLFLOW_DISABLE_AGENT_HINT=1 TORCH_NCCL_ASYNC_ERROR_HAND
 nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader
 git log --oneline -1
 echo "cases: $CASES"
+# GPU_LOG=1: log every GPU's clock, temperature, power and throttle reasons
+# once a second to benchmark_results/gpu-<job id>.csv
+if [[ ${GPU_LOG:-0} == 1 ]]; then
+    nvidia-smi --query-gpu=timestamp,index,clocks.sm,temperature.gpu,power.draw,utilization.gpu,clocks_throttle_reasons.active \
+        --format=csv -l 1 > "benchmark_results/gpu-$SLURM_JOB_ID.csv" &
+    trap "kill $! 2>/dev/null" EXIT
+fi
 
 for case_file in $CASES; do
 STUDY=$(basename "$case_file" .txt)
