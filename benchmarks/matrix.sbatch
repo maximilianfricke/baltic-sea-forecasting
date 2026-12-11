@@ -22,6 +22,9 @@
 #               interleaved rounds), or "original" for the unpartitioned
 #               single-GPU model (neural_lam.graph_parallel_run --impl original)
 #
+# SWEEP_ARGS: extra sweep.py options for every partitioned case, e.g.
+# "--phases --profile-steps 5" for a time breakdown.
+#
 # Results: benchmark_results/<case file name>/<name>/<job id>/. A case that fails (e.g. out of memory) is logged as
 # FAILED and the next case runs.
 #SBATCH --job-name=njord-matrix
@@ -85,6 +88,7 @@ grep -v -E '^\s*(#|$)' "$case_file" | while read -r name gpus res width layers a
             -m torch.distributed.run --standalone --nproc_per_node="$gpus" \
             -m benchmarks.partitioning.sweep --strategies "$strategies" \
             --reps "$REPS" --shuffle --cost "$cost" --out "$out" --tag "$name" \
+            ${SWEEP_ARGS:-} \
             --impl parallel --mode train "${flags[@]}" > "$out/$name.log" 2>&1 < /dev/null
     fi
     status=$?

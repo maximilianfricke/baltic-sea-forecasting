@@ -1,0 +1,4 @@
+# One-GPU reference for the time breakdown (dphpc account, 1 GPU): our code on
+# one GPU has no halo exchange, so its phases are pure compute.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+bd-w128-1gpu       1    1   128   6      1  1     1    physicsnemo 2      rcb

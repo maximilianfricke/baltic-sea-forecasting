@@ -1,0 +1,8 @@
+# Where the time of one training step goes (run with
+# SWEEP_ARGS="--phases --profile-steps 5"): forward, backward, gradient
+# all-reduce and optimizer, plus GPU kernel time in communication vs compute.
+# Paper model on 4 GPUs, and width 128 on 2 and 4 GPUs.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+bd-w256-4gpu       4    1   256   6      1  1     1    physicsnemo 2      rcb,model_bands
+bd-w128-4gpu       4    1   128   6      1  1     1    physicsnemo 2      rcb,model_bands
+bd-w128-2gpu       2    1   128   6      1  1     1    physicsnemo 2      rcb,model_bands

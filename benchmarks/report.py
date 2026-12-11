@@ -119,7 +119,7 @@ def is_reference(r):
     return r["ar"] == 1 and r["batch"] == 1 and r["ckpt"] and r["backend"] in ("physicsnemo", None)
 
 
-def scaling_figure(rows, res, out, setup):
+def scaling_figure(rows, res, out, setup, oom=()):
     ref = [r for r in rows.values() if is_reference(r) and r["res"] == res]
     widths = sorted({r["width"] for r in ref if r["strategy"] != "original"})
     if not widths:
@@ -164,6 +164,23 @@ def scaling_figure(rows, res, out, setup):
         ax.set_xticks([1, 2, 3, 4])
         ax.set_ylim(0, top * 1.12 if top else 1)
         ax.set_title(f"mesh width {w}", fontsize=15, color=INK, loc="left")
+        # Out of memory: a whole case, or a strategy missing from a case
+        notes = []
+        prefix = "q" if res == "0.25°" else "w"
+        for g in (1, 2, 3, 4):
+            if f"{prefix}{w}-{g}gpu" not in oom:
+                continue
+            ran = {r["strategy"] for r in ref if r["width"] == w and r["gpus"] == g}
+            missing = [NAMES[s].split(" (")[0] for s in ("rcb", "model_bands")
+                       if s not in ran]
+            notes.append(f"{g} GPUs: " + (", ".join(missing) if ran else "all"))
+        orig_oom = f"{prefix}{w}-original" in oom
+        if orig_oom:
+            notes.insert(0, "1 GPU (original)")
+        if notes:
+            ax.text(0.03, 0.03, "out of memory:\n" + "\n".join(notes),
+                    transform=ax.transAxes, fontsize=11, color=MUTED,
+                    va="bottom")
         ax.grid(axis="y", color=GRID)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
@@ -233,7 +250,9 @@ def strategies_figure(rows, case, out, setup):
                 key=lambda r: r["median"])
     if len(rs) < 3:
         return
-    fig = page(f"Strategies compared ({case})",
+    r0 = rs[0]
+    fig = page(f"Strategies compared: mesh width {r0['width']}, {r0['res']}, "
+               f"{r0['gpus']} GPUs",
                "Training step time, all measured steps of 3 shuffled, "
                "interleaved runs. Lower is better.")
     ax = fig.add_axes([0.25, 0.17, 0.68, 0.64])
@@ -250,14 +269,21 @@ def strategies_figure(rows, case, out, setup):
                 va="center", weight="bold" if r is rs[0] else "normal")
     ax.set_yticks(range(len(rs)))
     ax.set_yticklabels([NAMES.get(r["strategy"], r["strategy"]) for r in rs[::-1]],
-                       fontsize=14, color=INK)
+                       fontsize=14)
     ax.set_xlabel("ms per training step", color=MUTED, fontsize=13)
     ax.grid(axis="x", color=GRID)
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
-    ax.tick_params(colors=MUTED, labelsize=12, left=False)
+    ax.tick_params(axis="x", colors=MUTED, labelsize=12)
+    ax.tick_params(axis="y", left=False)
+    for label, r in zip(ax.get_yticklabels(), rs[::-1]):
+        model = r["strategy"].startswith("model_")
+        label.set_color(HIGHLIGHT if model else INK)
+        label.set_fontweight("bold" if model else "normal")
+    spread = max(max(r["run_medians"]) / min(r["run_medians"]) - 1 for r in rs)
     footer(fig, ["Box: middle half of the steps; line: median; whiskers: "
-                 "1.5 × IQR.", setup])
+                 f"1.5 × IQR. Run medians of one strategy differ by up to "
+                 f"{spread:.0%}.", setup])
     fig.savefig(out, dpi=150, facecolor="white")
     plt.close(fig)
 
@@ -273,7 +299,8 @@ def main():
     setup = ("Paper's layers (6/1/1) and width ratios, 4× GTX 1080 Ti node, fp32, "
              "batch 1, 1-step rollout, checkpointing, PhysicsNeMo halo exchange")
     for res, tag in (("1°", "1deg"), ("0.25°", "025")):
-        scaling_figure(rows, res, os.path.join(out_dir, f"scaling-{tag}.png"), setup)
+        scaling_figure(rows, res, os.path.join(out_dir, f"scaling-{tag}.png"),
+                       setup, oom)
         memory_figure(rows, {c for c in oom if (c.startswith("q") == (tag == "025"))},
                       res, os.path.join(out_dir, f"memory-{tag}.png"), setup)
     for case in sorted({r["case"] for r in rows.values()}):
