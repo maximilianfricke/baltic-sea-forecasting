@@ -1,9 +1,11 @@
 """Full-slide figures for the presentation: one point per slide.
 
-    python -m benchmarks.presentation OUT_DIR
+    python -m benchmarks.presentation OUT_DIR [DECK_PDF]
 
 Reads existing results (benchmark_results/...) and the 1° graph in
-sample_data/. Every slide is a 16:9 PNG whose title states its point.
+sample_data/. Every slide is a 16:9 PNG (3840x2160) in OUT_DIR whose title
+states its point, plus the same slide as SVG; all slides also go, in order, into one PDF deck
+(default docs/benchmarks-presentation.pdf).
 """
 
 # Standard library
@@ -58,7 +60,7 @@ def slide(title, subtitle=""):
         BAR = plt.imread(STYLE + "/top-bar.png")
     if BAR is not None:
         bar = fig.add_axes([0, 1 - 74 / 1080, 1, 74 / 1080])
-        bar.imshow(BAR, aspect="auto")
+        bar.imshow(BAR, aspect="auto", interpolation="none")
         bar.axis("off")
     size = min(40, 40 * 58 / len(title))  # about 58 characters fit at 40 pt (Calibri)
     fig.text(0.027, 0.855, title, fontsize=size, weight="bold", color="black")
@@ -88,8 +90,18 @@ def ink_labels(ax, axis="y", size=None):
             label.set_fontsize(size)
 
 
+DPI = 240  # 16 x 9 inches -> 3840 x 2160 (4K); layout is in figure fractions
+DECK = None  # PdfPages of the whole deck, open while main() runs
+SAVED = []
+
+
 def save(fig, out, name):
-    fig.savefig(os.path.join(out, name), dpi=120, facecolor="white")
+    fig.savefig(os.path.join(out, name), dpi=DPI, facecolor="white")
+    # Vector copy (sharp at any size; text as outlines, no font needed)
+    fig.savefig(os.path.join(out, name[:-4] + ".svg"), dpi=DPI, facecolor="white")
+    if DECK is not None:
+        DECK.savefig(fig, dpi=DPI, facecolor="white")
+    SAVED.append(name)
     plt.close(fig)
 
 
@@ -710,6 +722,7 @@ def s17_one_gpu(out):
     ax2.spines["left"].set_visible(False)
     note(fig, "The first model built in a process runs ~15% faster than every later one: same "
               "results, steady GPU clocks, cause still open.")
+    banner(fig, "WORK IN PROGRESS: being re-measured")
     save(fig, out, "17-one-gpu.png")
 
 
@@ -778,8 +791,8 @@ def s18_rollout(out, rs):
     save(fig, out, "19-rollout.png")
 
 
-def accuracy_warning(fig):
-    fig.text(0.5, 0.5, "TODO: the Graph Transformer's forecast accuracy is untested",
+def banner(fig, text):
+    fig.text(0.5, 0.5, text,
              ha="center", va="center", fontsize=34, weight="bold", color="white",
              bbox=dict(boxstyle="round,pad=0.8", facecolor="#b3261e", alpha=0.92,
                        edgecolor="none"))
@@ -809,7 +822,7 @@ def s19_transformer(out, rs):
         ax.spines["left"].set_visible(False)
     note(fig, "Paper's hidden sizes, 1°, 4 GPUs, WAVES. About 6× fewer multiply-adds in the mesh "
               "layers. Speed only: forecast accuracy not yet compared.")
-    accuracy_warning(fig)
+    banner(fig, "TODO: the Graph Transformer's forecast accuracy is untested")
     save(fig, out, "21-transformer.png")
 
 
@@ -836,14 +849,16 @@ def s20_transformer_partition(out, rs):
     clean(ax, grid="y")
     note(fig, "The step-time model counts work per edge; the transformer's work is per node, "
               "so balancing edges buys less.")
-    accuracy_warning(fig)
+    banner(fig, "TODO: the Graph Transformer's forecast accuracy is untested")
     save(fig, out, "22-transformer-partition.png")
 
 
 def s01_title(out):
     fig = plt.figure(figsize=(16, 9), dpi=120)
     ax = fig.add_axes([0, 0, 1, 1])
-    ax.imshow(plt.imread(STYLE + "/title-background.png"), aspect="auto")
+    if os.path.exists(STYLE + "/title-background.png"):  # slide template, not in git
+        ax.imshow(plt.imread(STYLE + "/title-background.png"), aspect="auto",
+                  interpolation="none")
     ax.axis("off")
     fig.text(0.0135, 0.882, "DPHPC project · Njord GraphEFM", fontsize=23, weight="bold",
              color="black", family="Calibri")
@@ -969,8 +984,20 @@ def s21_takeaways(out, rs):
 
 
 def main():
+    global DECK
+    from matplotlib.backends.backend_pdf import PdfPages
     out = sys.argv[1]
+    deck = sys.argv[2] if len(sys.argv) > 2 else "docs/benchmarks-presentation.pdf"
     os.makedirs(out, exist_ok=True)
+    plt.rcParams.update({"pdf.fonttype": 42})  # embed TrueType fonts in the deck
+    with PdfPages(deck) as DECK:
+        slides(out)
+    DECK = None
+    assert SAVED == sorted(SAVED), f"slides out of order: {SAVED}"
+    print(f"{len(SAVED)} slides in {out}; deck: {deck}")
+
+
+def slides(out):
     from neural_lam.graph_viewer.costs import CostModel
     from neural_lam.graph_viewer.graph import load_viewer_graph
     graph = load_viewer_graph(*GRAPH)

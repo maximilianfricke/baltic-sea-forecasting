@@ -3,7 +3,8 @@
 Training-step benchmarks of graph-parallel Njord on one node with four GTX 1080 Ti GPUs
 (11 GB each). Figures and full tables are in
 [`benchmark_results/report/`](../benchmark_results/report/) (`results.md` has every run,
-`breakdown.md` the time breakdown). Raw results are in one folder per study under
+`breakdown.md` the time breakdown); the presentation deck is
+[`benchmarks-presentation.pdf`](benchmarks-presentation.pdf). Raw results are in one folder per study under
 [`benchmark_results/`](../benchmark_results/), and each study comes from a case file in
 [`benchmarks/cases/`](../benchmarks/cases/) (see [Reproducing](#reproducing)).
 
@@ -116,6 +117,7 @@ from the repository root (see its header for the case format):
 | Graph Transformer | `CASES=benchmarks/cases/transformer.txt SWEEP_ARGS="--architecture graph_transformer" sbatch benchmarks/matrix.sbatch` | 8 min |
 
 Then `python -m benchmarks.report benchmark_results/report benchmark_results/<study> ...`
-rebuilds the tables and figures. The data paths default to `/scratch/users/$USER/njord-data`
+rebuilds the tables and figures, and `python -m benchmarks.presentation OUT_DIR` the slides
+(4K PNG and SVG in `OUT_DIR`) and the PDF deck. The data paths default to `/scratch/users/$USER/njord-data`
 (1°) and `/scratch/users/$USER/njord-data-025/configs` (0.25°, the 30-day benchmark
 subset); set `DATA1` and `DATA025` to override.
