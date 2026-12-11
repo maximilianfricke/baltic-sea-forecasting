@@ -1,0 +1,11 @@
+# Original vs our code on one GPU, both through neural_lam.graph_parallel_run
+# (same timing loop, one model per fresh process), interleaved. Settles whether
+# the sweep's 720 ms first-model time (diag-1gpu) is what our code really gets.
+# Submit on the dphpc account, 1 GPU.
+# name        gpus res width layers ar batch ckpt backend     epochs strategies
+orig-a        1    1   64    6      1  1     1    physicsnemo 2      original
+ours-a        1    1   64    6      1  1     1    physicsnemo 2      launcher:rcb
+orig-b        1    1   64    6      1  1     1    physicsnemo 2      original
+ours-b        1    1   64    6      1  1     1    physicsnemo 2      launcher:rcb
+orig-c        1    1   64    6      1  1     1    physicsnemo 2      original
+ours-c        1    1   64    6      1  1     1    physicsnemo 2      launcher:rcb

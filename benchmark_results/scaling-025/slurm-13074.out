@@ -1,0 +1,22 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+bfa655e Phase timing and kernel profiling in the sweep; time-breakdown cases
+cases: benchmarks/cases/scaling-025.txt benchmarks/cases/capacity.txt
+=== q64-2gpu: 2 GPUs, res 025, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands,model_refined (20:04:55)
+=== q64-2gpu done (9 runs)
+=== q64-3gpu: 3 GPUs, res 025, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands,model_refined (20:11:20)
+=== q64-3gpu done (9 runs)
+=== q64-4gpu: 4 GPUs, res 025, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands,model_refined (20:17:00)
+=== q64-4gpu done (9 runs)
+=== q128-2gpu: 2 GPUs, res 025, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands,model_refined (20:22:48)
+=== q128-2gpu FAILED: out of memory
+=== q128-3gpu: 3 GPUs, res 025, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands,model_refined (20:24:31)
+=== q128-3gpu FAILED: out of memory
+=== q128-4gpu: 4 GPUs, res 025, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb,model_bands,model_refined,per_layer_geo_rcb,per_layer_rcb,mesh0_metis_unweighted (20:28:13)
+=== q128-4gpu done (18 runs)
+=== w320-4gpu: 4 GPUs, res 1, width 320, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, model_bands (20:39:20)
+=== w320-4gpu done (1 runs)
+=== w384-4gpu: 4 GPUs, res 1, width 384, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, model_bands (20:40:53)
+=== w384-4gpu FAILED: out of memory

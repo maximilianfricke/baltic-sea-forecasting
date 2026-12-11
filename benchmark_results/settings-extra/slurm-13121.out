@@ -1,0 +1,18 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+1, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+2, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+3, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+0263aa9 Correctness check of both architectures and backends (all OK); transformer cases
+cases: benchmarks/cases/settings-extra.txt
+=== ar4-nockpt: 4 GPUs, res 1, width 256, layers 6, ar 4, batch 1, ckpt 0, physicsnemo, rcb,model_bands (21:15:53)
+=== ar4-nockpt FAILED: out of memory
+=== w128-ar4: 4 GPUs, res 1, width 128, layers 6, ar 4, batch 1, ckpt 1, physicsnemo, rcb,model_bands (21:17:19)
+=== w128-ar4 done (6 runs)
+=== w128-ar4-nockpt: 4 GPUs, res 1, width 128, layers 6, ar 4, batch 1, ckpt 0, physicsnemo, rcb,model_bands (21:20:56)
+=== w128-ar4-nockpt FAILED: out of memory
+=== w128-batch2: 4 GPUs, res 1, width 128, layers 6, ar 1, batch 2, ckpt 1, physicsnemo, rcb,model_bands (21:22:10)
+=== w128-batch2 done (6 runs)
+=== q128-ar4: 4 GPUs, res 025, width 128, layers 6, ar 4, batch 1, ckpt 1, physicsnemo, rcb,model_refined (21:24:53)
+=== q128-ar4 done (6 runs)
+=== q128-ar7: 4 GPUs, res 025, width 128, layers 6, ar 7, batch 1, ckpt 1, physicsnemo, rcb,model_refined (21:35:06)
+=== q128-ar7 done (6 runs)

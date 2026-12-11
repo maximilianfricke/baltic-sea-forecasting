@@ -1,0 +1,27 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+415f5ec Benchmark case runner, shuffled sweep order and Alex's per-layer RCB
+cases: benchmarks/cases/scaling-1gpu.txt
+=== w64-original: 1 GPUs, res 1, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (19:52:00)
+=== w64-original done (1 runs)
+=== w64-1gpu: 1 GPUs, res 1, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb (19:53:04)
+=== w64-1gpu done (3 runs)
+=== w96-original: 1 GPUs, res 1, width 96, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (19:54:55)
+=== w96-original FAILED: out of memory
+=== w128-original: 1 GPUs, res 1, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (19:55:38)
+=== w128-original FAILED: out of memory
+=== w128-1gpu: 1 GPUs, res 1, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb (19:56:24)
+=== w128-1gpu FAILED: out of memory
+=== w160-original: 1 GPUs, res 1, width 160, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (19:57:16)
+=== w160-original FAILED: out of memory
+=== w192-original: 1 GPUs, res 1, width 192, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (19:58:01)
+=== w192-original FAILED: out of memory
+=== w192-1gpu: 1 GPUs, res 1, width 192, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb (19:58:48)
+=== w192-1gpu FAILED: out of memory
+=== w256-original: 1 GPUs, res 1, width 256, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (19:59:40)
+=== w256-original FAILED: out of memory
+=== q64-original: 1 GPUs, res 025, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (20:00:23)
+=== q64-original FAILED: out of memory
+=== q96-original: 1 GPUs, res 025, width 96, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (20:01:35)
+=== q96-original FAILED: out of memory
+=== q128-original: 1 GPUs, res 025, width 128, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, original (20:02:45)
+=== q128-original FAILED: out of memory

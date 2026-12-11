@@ -1,0 +1,5 @@
+0, NVIDIA GeForce GTX 1080 Ti, 11264 MiB
+b2ed372 Launcher timing check; width-64 breakdown cases
+cases: benchmarks/cases/breakdown-1gpu.txt
+=== bd-w64-1gpu: 1 GPUs, res 1, width 64, layers 6, ar 1, batch 1, ckpt 1, physicsnemo, rcb (22:03:11)
+=== bd-w64-1gpu done (7 runs)

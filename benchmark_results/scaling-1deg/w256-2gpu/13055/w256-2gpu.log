@@ -1,0 +1,232 @@
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[rank: 0] Seed set to 42
+[rank: 1] Seed set to 42
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+Using hidden_dim_grid=128, hidden_dim_mesh_nodes=128, hidden_dim_edge=32, hidden_dim=256
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33772 nodes, 196964 same-level edges
+  0<->1
+ - 33772 up edges, 33772 down edges
+level 1 - 8390 nodes, 48148 same-level edges
+  1<->2
+ - 8390 up edges, 8390 down edges
+level 2 - 2076 nodes, 11526 same-level edges
+Loaded graph with 86586 nodes (42348 grid, 44238 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 128
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 128
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+Using hidden_dim_grid=128, hidden_dim_mesh_nodes=128, hidden_dim_edge=32, hidden_dim=256
+GraphEFM, self.interior_dim=93, self.boundary_dim=None, self.atmosphere_dim=24, 
+Loaded hierarchical graph with structure:
+level 0 - 33772 nodes, 196964 same-level edges
+  0<->1
+ - 33772 up edges, 33772 down edges
+level 1 - 8390 nodes, 48148 same-level edges
+  1<->2
+ - 8390 up edges, 8390 down edges
+level 2 - 2076 nodes, 11526 same-level edges
+Loaded graph with 86586 nodes (42348 grid, 44238 mesh)
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 128
+HiGraphLatentEncoder hidden_dim: 256, hidden_dim_grid: 128
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no state data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no static data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+/home/lluukkonen/bsf-main/neural_lam/datastore/mdp.py:196: UserWarning: no mask data found in datastore
+  warnings.warn(f"no {category} data found in datastore")
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+model built in 0.0 s
+[rank0]:[W1211 19:43:03.853944561 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 304087040 bytes (free: 299106304, total: 11707809792).
+[rank1]:[W1211 19:43:03.868422341 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 1 while trying to allocate 102760448 bytes (free: 5505024, total: 11707809792).
+[rank1]:[W1211 19:43:03.028288700 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 1 while trying to allocate 102760448 bytes (free: 24379392, total: 11707809792).
+[rank0]:[W1211 19:43:03.028301386 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 102760448 bytes (free: 13893632, total: 11707809792).
+[rank0]:[W1211 19:43:03.028422318 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 102760448 bytes (free: 13893632, total: 11707809792).
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "<frozen runpy>", line 198, in _run_module_as_main
+[rank0]:   File "<frozen runpy>", line 88, in _run_code
+[rank0]:   File "/home/lluukkonen/bsf-main/benchmarks/partitioning/sweep.py", line 148, in <module>
+[rank0]:     main()
+[rank0]:   File "/home/lluukkonen/bsf-main/benchmarks/partitioning/sweep.py", line 132, in main
+[rank0]:     loss.backward()
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/_tensor.py", line 623, in backward
+[rank0]:     torch.autograd.backward(
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/autograd/__init__.py", line 395, in backward
+[rank0]:     _engine_run_backward(
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/autograd/graph.py", line 1072, in _engine_run_backward
+[rank0]:     return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/utils/checkpoint.py", line 1369, in unpack_hook
+[rank0]:     _run_fn_with_dynamo_disabled(frame.recompute_fn, *args)
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/_compile.py", line 54, in inner
+[rank0]:     return disable_fn(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py", line 1548, in _fn
+[rank0]:     return fn(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/utils/checkpoint.py", line 1336, in _run_fn_with_dynamo_disabled
+[rank0]:     return fn(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/utils/checkpoint.py", line 1962, in recompute_fn
+[rank0]:     fn(*args, **kwargs)
+[rank0]:   File "/home/lluukkonen/bsf-main/neural_lam/models/graph_efm.py", line 702, in compute_step_loss
+[rank0]:     likelihood_term, pred_mean, pred_std = self.estimate_likelihood(
+[rank0]:                                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/lluukkonen/bsf-main/neural_lam/models/graph_efm.py", line 757, in estimate_likelihood
+[rank0]:     pred_mean, model_pred_std = self.decoder(
+[rank0]:                                 ^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+[rank0]:     return self._call_impl(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+[rank0]:     return forward_call(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/lluukkonen/bsf-main/neural_lam/models/base_graph_latent_decoder.py", line 89, in forward
+[rank0]:     combined_grid_rep = self.combine_with_latent(
+[rank0]:                         ^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/lluukkonen/bsf-main/neural_lam/models/hi_graph_latent_decoder.py", line 199, in combine_with_latent
+[rank0]:     current_mesh_rep, _ = intra_gnn_seq(
+[rank0]:                           ^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+[rank0]:     return self._call_impl(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+[rank0]:     return forward_call(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/tmp/lluukkonen_pyg/tmp0ukufcei.py", line 19, in forward
+[rank0]:     mesh_rep, edge_rep = self.module_1(mesh_rep, mesh_rep, edge_rep)
+[rank0]:                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+[rank0]:     return self._call_impl(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1889, in _call_impl
+[rank0]:     return inner()
+[rank0]:            ^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1837, in inner
+[rank0]:     result = forward_call(*args, **kwargs)
+[rank0]:              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/lluukkonen/bsf-main/neural_lam/interaction_net.py", line 169, in forward
+[rank0]:     edge_rep_aggr, edge_diff = self._propagate(
+[rank0]:                                ^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/lluukkonen/bsf-main/neural_lam/interaction_net.py", line 207, in _propagate
+[rank0]:     return self.propagate(
+[rank0]:            ^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch_geometric/nn/conv/message_passing.py", line 467, in propagate
+[rank0]:     out = self.message(**msg_kwargs)
+[rank0]:           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/lluukkonen/bsf-main/neural_lam/interaction_net.py", line 215, in message
+[rank0]:     return self.edge_mlp(torch.cat((edge_attr, x_j, x_i), dim=-1), emb)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+[rank0]:     return self._call_impl(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+[rank0]:     return forward_call(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/home/lluukkonen/bsf-main/neural_lam/utils.py", line 383, in forward
+[rank0]:     return super().forward(x)
+[rank0]:            ^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/container.py", line 259, in forward
+[rank0]:     input = module(input)
+[rank0]:             ^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+[rank0]:     return self._call_impl(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+[rank0]:     return forward_call(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/nn/modules/linear.py", line 134, in forward
+[rank0]:     return F.linear(input, self.weight, self.bias)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]: torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 98.00 MiB. GPU 0 has a total capacity of 10.90 GiB of which 13.25 MiB is free. Including non-PyTorch memory, this process has 10.89 GiB memory in use. Of the allocated memory 10.28 GiB is allocated by PyTorch, and 335.72 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+W1211 19:43:05.780000 1503710 torch/distributed/elastic/multiprocessing/api.py:1028] Sending process 1503721 closing signal SIGTERM
+E1211 19:43:06.097000 1503710 torch/distributed/elastic/multiprocessing/api.py:1002] failed (exitcode: 1) local_rank: 0 (pid: 1503720) of binary: /scratch/users/lluukkonen/venvs/njord-pascal/bin/python
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/distributed/run.py", line 1142, in <module>
+    main()
+  File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 380, in wrapper
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+  File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/distributed/run.py", line 1138, in main
+    run(args)
+  File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/distributed/run.py", line 1129, in run
+    elastic_launch(
+  File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 197, in __call__
+    return launch_agent(
+           ^^^^^^^^^^^^^
+  File "/scratch/users/lluukkonen/venvs/njord-pascal/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 386, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+benchmarks.partitioning.sweep FAILED
+------------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-12-11_19:43:06
+  host      : studgpu-node06.inf.ethz.ch
+  rank      : 1 (local_rank: 1)
+  exitcode  : -15 (pid: 1503721)  (SIGTERM)
+  error_file: <N/A>
+  traceback : Signal 15 (SIGTERM) received by PID 1503721
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-12-11_19:43:05
+  host      : studgpu-node06.inf.ethz.ch
+  rank      : 0 (local_rank: 0)
+  exitcode  : 1 (pid: 1503720) 
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================

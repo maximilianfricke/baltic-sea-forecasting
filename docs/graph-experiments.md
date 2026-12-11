@@ -52,8 +52,9 @@ a run uses it. It needs 4 GPUs, about 8 GiB each, which is what `run_experiment.
 `parallel.partition` takes the name of a registered strategy. The default run YAML trains the
 paper's model at 1° and uses `model_bands` with the cost model measured for that model: in
 the [partition study](partition-study.md) it was the fastest split at 1°, 8% faster than
-`rcb`. At 0.25° use `model_refined` instead (the run script's default there): it was the
-fastest at 0.25°, where `model_bands` came fifth, 1.1% behind. A cost model fits a model's
+`rcb`. At 0.25° the run script uses `model_refined`; in the latest measurements it ties
+with `model_bands` there (697 vs 698 ms at half width on 4 GPUs, see
+[benchmarks](benchmarks.md)). A cost model fits a model's
 layer counts and width ratios and a graph's number of mesh levels; for anything else, measure
 one with the [graph viewer](../neural_lam/graph_viewer/README.md) or use a strategy that needs
 none. The runner's own default, without a YAML, stays `rcb`.

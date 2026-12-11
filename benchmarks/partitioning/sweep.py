@@ -18,7 +18,9 @@ model_* strategies always get ``--cost``.
 # Standard library
 import argparse
 import gc
+import json
 import os
+import random
 import time
 
 # Third-party
@@ -68,7 +70,23 @@ def main():
         "--cost-variant", action="append", default=[], metavar="NAME=JSON",
         help="Cost model used by labels NAME+VARIANT",
     )
+    sweep.add_argument(
+        "--shuffle", action="store_true",
+        help="Run the strategies in a different (seeded) order every round",
+    )
+    sweep.add_argument(
+        "--phases", action="store_true",
+        help="Also time forward, backward, gradient all-reduce and optimizer "
+        "step separately (GPUs synchronised between them); written to "
+        "<metrics>.phases.json",
+    )
+    sweep.add_argument(
+        "--profile-steps", type=int, default=0, metavar="N",
+        help="Profile N steps after warm-up of every first-round run and write "
+        "GPU kernel time by category to <metrics>.profile.json",
+    )
     options, rest = sweep.parse_known_args()
+    os.makedirs(options.out, exist_ok=True)
     run, train_argv = parse_args(rest)
     device = torch.device("cpu")
     if torch.cuda.is_available():
@@ -85,7 +103,10 @@ def main():
     variants = dict(v.split("=", 1) for v in options.cost_variant)
     cache = {}  # label -> (owners, seconds): partitions are deterministic
     for rep in range(1, options.reps + 1):
-        for label in labels:
+        order = list(labels)
+        if options.shuffle:  # same seed on every rank, so the same order
+            random.Random(rep).shuffle(order)
+        for label in order:
             partition, cost = strategy(label, options.cost, variants)
             run.partition, run.partition_cost_model = partition, cost
             run.metrics_json = os.path.join(
@@ -115,25 +136,90 @@ def main():
                 for b in cpu_batches
             ]
             step_seconds = []
+            phases = {k: [] for k in ("forward", "backward", "gradient_all_reduce", "optimizer")}
+            profiler, profiled = None, 0
             for epoch in range(args.epochs):
                 for step, batch in enumerate(batches):
+                    index = epoch * len(batches) + step
+                    if (options.profile_steps and rep == 1 and profiler is None
+                            and index == run.warmup_steps):
+                        profiler = torch.profiler.profile(activities=[
+                            torch.profiler.ProfilerActivity.CPU,
+                            torch.profiler.ProfilerActivity.CUDA])
+                        profiler.__enter__()
                     _synchronize(device)
-                    begin = time.perf_counter()
-                    torch.manual_seed(args.seed + epoch * len(batches) + step)
+                    begin = mark = time.perf_counter()
+
+                    def lap(name):
+                        nonlocal mark
+                        if options.phases:
+                            _synchronize(device)
+                            now = time.perf_counter()
+                            phases[name].append(now - mark)
+                            mark = now
+
+                    torch.manual_seed(args.seed + index)
                     loss = model.training_step(batch)
+                    lap("forward")
                     loss.backward()
+                    lap("backward")
                     graph_parallel.all_reduce_gradients(model)
+                    lap("gradient_all_reduce")
                     optimizer.step()
                     optimizer.zero_grad()
+                    lap("optimizer")
                     _synchronize(device)
                     step_seconds.append(time.perf_counter() - begin)
+                    if profiler is not None and profiled < options.profile_steps:
+                        profiled += 1
+                        if profiled == options.profile_steps:
+                            profiler.__exit__(None, None, None)
+                            write_profile(profiler, run.metrics_json, profiled, rank)
             if rank == 0:
                 print(f"rep {rep} {label}: last loss {loss.item():.6g}", flush=True)
             write_metrics(
                 run, args, size, device, step_seconds, owners, partition_seconds
             )
+            if options.phases:
+                write_phases(phases, run, device)
             del model, optimizer, batches, loss
     dist.destroy_process_group()
+
+
+def write_phases(phases, run, device):
+    """Per-phase times of the slowest GPU, every step, in ms."""
+    out = {}
+    for name, seconds in phases.items():
+        t = torch.tensor(seconds, dtype=torch.float64, device=device)
+        dist.all_reduce(t, op=dist.ReduceOp.MAX)
+        out[name] = (t * 1e3).tolist()
+    if dist.get_rank() == 0:
+        out["warmup_steps"] = run.warmup_steps
+        with open(run.metrics_json + ".phases.json", "w", encoding="utf-8") as f:
+            json.dump(out, f)
+
+
+def write_profile(profiler, metrics_json, steps, rank):
+    """GPU kernel time per step by category, from one rank's profile."""
+    totals = {"communication (NCCL, incl. waiting)": 0.0,
+              "matrix multiply": 0.0, "other kernels": 0.0}
+    for event in profiler.key_averages():
+        us = getattr(event, "device_time_total", None)
+        if us is None:
+            us = getattr(event, "cuda_time_total", 0.0)
+        if not us or event.device_type != torch.autograd.DeviceType.CUDA:
+            continue
+        name = event.key.lower()
+        if "nccl" in name:
+            totals["communication (NCCL, incl. waiting)"] += us
+        elif "gemm" in name or "cutlass" in name or "matmul" in name:
+            totals["matrix multiply"] += us
+        else:
+            totals["other kernels"] += us
+    out = {k: v / 1e3 / steps for k, v in totals.items()}
+    out["steps"] = steps
+    with open(f"{metrics_json}.profile-rank{rank}.json", "w", encoding="utf-8") as f:
+        json.dump(out, f)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,13 @@
+# Training settings with the paper model at 1° (4 GPUs unless stated):
+# rollout length and batch size, checkpointing off, P2P halo exchange.
+# References with defaults are in scaling-1deg.txt (w256-4gpu, w128-4gpu,
+# w128-2gpu).
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+ar4                4    1   256   6      4  1     1    physicsnemo 2      rcb,model_bands
+ar7                4    1   256   6      7  1     1    physicsnemo 3      rcb,model_bands
+batch2             4    1   256   6      1  2     1    physicsnemo 4      rcb,model_bands
+ar4-batch2         4    1   256   6      4  2     1    physicsnemo 4      rcb,model_bands
+nockpt             4    1   256   6      1  1     0    physicsnemo 2      rcb,model_bands
+w128-nockpt        4    1   128   6      1  1     0    physicsnemo 2      rcb,model_bands
+p2p                4    1   256   6      1  1     1    p2p         2      rcb,model_bands
+w128-2gpu-p2p      2    1   128   6      1  1     1    p2p         2      rcb,model_bands

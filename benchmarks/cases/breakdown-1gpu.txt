@@ -1,0 +1,5 @@
+# One-GPU reference for the time breakdown (dphpc account, 1 GPU): our code on
+# one GPU has no halo exchange, so its phases are pure compute. Width 64 is the
+# largest that fits on one GPU; compare with breakdown-w64.txt.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+bd-w64-1gpu        1    1   64    6      1  1     1    physicsnemo 2      rcb
