@@ -881,16 +881,25 @@ def s21_takeaways(out, rs):
         ("7", "rollout steps\nfit at 0.25°",
          "the paper's training setup\nruns on four 11 GB GPUs\n(at half the hidden size)"),
         (f"{wav / gt:.1f}×", "faster training:\nGraph Transformer",
-         "with half the memory; for\nit the partition barely\nmatters (accuracy: open)"),
+         "with half the memory; for\nit the partition barely\nmatters"),
     ]
+    pending = {3}  # Graph Transformer: forecast accuracy untested
     for i, (big, head, text) in enumerate(cards):
         x = 0.027 + i * 0.239
+        grey = i in pending
         fig.patches.append(matplotlib.patches.FancyBboxPatch(
             (x, 0.12), 0.225, 0.62, boxstyle="round,pad=0.005,rounding_size=0.015",
-            transform=fig.transFigure, facecolor="#f2f3ec", edgecolor="none"))
-        fig.text(x + 0.015, 0.52, big, fontsize=80, weight="bold", color=OURS)
-        fig.text(x + 0.015, 0.47, head, fontsize=22, weight="bold", color=INK, va="top")
-        fig.text(x + 0.015, 0.33, text, fontsize=17, color=MUTED, va="top")
+            transform=fig.transFigure, facecolor="#f7f7f4" if grey else "#f2f3ec",
+            edgecolor="none"))
+        fig.text(x + 0.015, 0.52, big, fontsize=80, weight="bold",
+                 color="#c8c8c0" if grey else OURS)
+        fig.text(x + 0.015, 0.47, head, fontsize=22, weight="bold",
+                 color="#b4b4ac" if grey else INK, va="top")
+        fig.text(x + 0.015, 0.33, text, fontsize=17, color="#c0c0b8" if grey else MUTED,
+                 va="top")
+        if grey:
+            fig.text(x + 0.015, 0.68, "PENDING: accuracy untested", fontsize=17,
+                     weight="bold", color="#b3261e", va="top")
     save(fig, out, "22-takeaways.png")
 
 
