@@ -253,7 +253,7 @@ def s05_first_split(out, graph):
              ha="center", fontsize=24, color=INK)
     note(fig, "1° grid: 42,348 ocean grid nodes. Mesh nodes (44,238 on three levels) go to the "
               "GPU whose grid nodes they lie over.")
-    save(fig, out, "06-first-split.png")
+    save(fig, out, "05-first-split.png")
 
 
 def s06_imbalance(out, graph, model):
@@ -290,7 +290,7 @@ def s06_imbalance(out, graph, model):
     ax.spines["left"].set_visible(False)
     note(fig, "98% of the work is in the mesh layers, and the mesh is not spread over the ocean "
               "like the grid nodes. The model's work and the measured compute agree.")
-    save(fig, out, "07-imbalance.png")
+    save(fig, out, "06-imbalance.png")
 
 
 def _layer_table(fig, rows_, y=0.2):
@@ -347,7 +347,7 @@ def s07_span(out, graph, model):
     ], y=0.26)
     note(fig, "e, v: multiply-adds of the layer's networks relative to one mesh edge. Grid–mesh "
               "layers are narrow (32-feature edges), so their edges are cheap.")
-    save(fig, out, "08-span.png")
+    save(fig, out, "07-span.png")
 
 
 def s08_halo(out, model):
@@ -381,7 +381,7 @@ def s08_halo(out, model):
     _layer_table(fig, [("exchanges per step", [f"{int(model.exchanges[k])}" for k in LAYER_KEYS])],
                  y=0.2)
     note(fig, "Exchanges: how often a training step needs fresh copies of a layer's senders.")
-    save(fig, out, "09-halo.png")
+    save(fig, out, "08-halo.png")
 
 
 def s09_combination(out):
@@ -418,7 +418,7 @@ def s09_combination(out):
     ax.tick_params(left=False)
     note(fig, "Predicted step times. Halo traffic only matters when it is extreme "
               "(Index Chunks: 125 ms).")
-    save(fig, out, "10-combination.png")
+    save(fig, out, "09-combination.png")
 
 
 def s10_prediction(out):
@@ -464,7 +464,7 @@ def s10_prediction(out):
              f"largest: {abs(err).max():.0f} ms ({100 * abs(rel).max():.1f} %)",
              fontsize=18, color=MUTED, va="top", linespacing=1.5)
     note(fig, "Paper's model, 1° paper-sized cluster mesh, 4 GPUs. Fitting on all 18 gives R² 0.98.")
-    save(fig, out, "11-prediction.png")
+    save(fig, out, "10-prediction.png")
 
 
 def s11_waves(out, graph):
@@ -500,7 +500,7 @@ def s11_waves(out, graph):
     ax.axis("off")
     note(fig, "Best possible: every GPU gets exactly a quarter of every layer's work. "
               f"{WAVES} takes about 5 s to compute.")
-    save(fig, out, "12-waves.png")
+    save(fig, out, "11-waves.png")
 
 
 def s12_layers(out, graph, model):
@@ -531,7 +531,7 @@ def s12_layers(out, graph, model):
                      color=WARN if imb > 0.05 else OURS, weight="bold")
     note(fig, "Coordinate Bisection gives the mesh the grid's borders, so the mesh is "
               "unbalanced; WAVES sets each layer's borders from its own work.")
-    save(fig, out, "13-layers.png")
+    save(fig, out, "12-layers.png")
 
 
 def s13_result(out, rs):
@@ -571,7 +571,7 @@ def s13_result(out, rs):
     clean(ax2, grid=None)
     ax2.spines["left"].set_visible(False)
     note(fig, "Median of 3 interleaved runs each; same total work, same total memory.")
-    save(fig, out, "14-result.png")
+    save(fig, out, "13-result.png")
 
 
 def s14_waiting(out):
@@ -602,7 +602,7 @@ def s14_waiting(out):
     clean(ax, grid="y")
     note(fig, "Paper's model, 1°, 4 GPUs; GPU kernel time over 5 profiled steps (communication "
               "kernels partly overlap computing). The busiest GPU (GPU 1) waits least.")
-    save(fig, out, "15-waiting.png")
+    save(fig, out, "14-waiting.png")
 
 
 def s15_strategies(out, rs):
@@ -627,7 +627,7 @@ def s15_strategies(out, rs):
     ink_labels(ax, size=20)
     note(fig, "The top four differ by less than the run-to-run variation (up to 5%). Not shown: "
               "PhysicsNeMo's default split (Index Chunks, by node number), 18% slower.")
-    save(fig, out, "16-strategies.png")
+    save(fig, out, "15-strategies.png")
 
 
 def s16_capacity(out):
@@ -648,7 +648,7 @@ def s16_capacity(out):
     clean(ax, grid="y")
     note(fig, f"Tested in steps of 32 to 64. On 3 GPUs hidden size 256 fits only with {WAVES}: "
               "Coordinate Bisection's busiest GPU runs out of memory (its limit is 192).")
-    save(fig, out, "17-capacity.png")
+    save(fig, out, "16-capacity.png")
 
 
 def s17_scaling(out, rs):
@@ -668,9 +668,10 @@ def s17_scaling(out, rs):
     ax = fig.add_axes([0.1, 0.15, 0.82, 0.56])
     ax.bar(1, orig, width=0.6, color="none", edgecolor=OTHER, linestyle="--", linewidth=2)
     ax.bar(1, t1, width=0.6, color=OTHER)
-    ax.text(1, orig + 18, f"{t1:.0f} ms  ·  our code", ha="center", fontsize=20, color=INK)
-    ax.text(1.33, orig - 40, f"original model: {orig:.0f} ms", ha="left", fontsize=16,
-            color=MUTED)
+    ax.text(1, orig + 18, f"original model: {orig:.0f} ms", ha="center", fontsize=20,
+            color=INK)
+    ax.text(1, t1 - 20, f"{t1:.0f} ms\nour code", ha="center", va="top", fontsize=22,
+            color="white", weight="bold", linespacing=1.3)
     for g, t in pts:
         ax.bar(g, t, width=0.6, color=OURS)
         ax.plot([g - 0.34, g + 0.34], [t1 / g, t1 / g], color=INK, linestyle="--",
@@ -687,7 +688,7 @@ def s17_scaling(out, rs):
     clean(ax, grid="y")
     note(fig, f"1 GPU: our code, fastest measured run. Against the original model ({orig:.0f} ms), "
               f"4 GPUs are {orig / pts[-1][1]:.1f}× faster. Communication grows with the GPU count.")
-    save(fig, out, "18-scaling.png")
+    save(fig, out, "17-scaling.png")
 
 
 def s18_rollout(out, rs):
@@ -721,7 +722,7 @@ def s18_rollout(out, rs):
     ax.axis("off")
     note(fig, "1 GPU: the original model runs out of memory at hidden sizes 64, 96 and 128. 4 GPUs: "
               "paper's layers at hidden size 128, WAVES + SURF, gradient checkpointing.")
-    save(fig, out, "19-rollout.png")
+    save(fig, out, "18-rollout.png")
 
 
 def accuracy_warning(fig):
@@ -849,7 +850,7 @@ def s05_backends(out, rs):
     ax.spines["left"].set_visible(False)
     note(fig, f"Time per training step with {WAVES}, median of 3 interleaved runs. "
               "Correctness: both backends match one GPU to round-off.")
-    save(fig, out, "05-backends.png")
+    save(fig, out, "19-backends.png")
 
 
 def draw_stack(ax, graph, own, layers=(0, 1, 2), sizes=(0.25, 1.2, 4.0),
@@ -926,7 +927,6 @@ def main():
     s02_problem(out, rs)
     s03_setup(out)
     s04_framework(out)
-    s05_backends(out, rs)
     s05_first_split(out, graph)
     s06_imbalance(out, graph, model)
     s07_span(out, graph, model)
@@ -941,6 +941,7 @@ def main():
     s16_capacity(out)
     s17_scaling(out, rs)
     s18_rollout(out, rs)
+    s05_backends(out, rs)
     s19_transformer(out, rs)
     s20_transformer_partition(out, rs)
     s21_takeaways(out, rs)
