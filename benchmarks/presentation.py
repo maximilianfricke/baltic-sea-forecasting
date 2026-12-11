@@ -476,24 +476,30 @@ def s11_waves(out, graph):
 
     floor = f["constant_ms"] + f["span_us"] * st["rcb"]["span_ideal"] / 1e3 + f["traffic_us"] * min(
         v["traffic"] for v in st.values()) / 1e3
-    fig = slide(f"{WAVES}: balance measured work, then let the model move each layer's borders",
-                "Grid and two mesh levels, coloured by owning GPU; predicted step time below")
-    stages = [("rcb", "Coordinate Bisection", "equal grid nodes;\nmesh follows the grid"),
-              ("lon_bands_cost", "1. Equal-Load Slices", "equal measured work,\none border for all layers"),
-              ("model_bands", f"2. {WAVES}", "each layer's borders moved\nwhile predicted time falls")]
-    for i, (k, name, how) in enumerate(stages):
-        ax = fig.add_axes([0.01 + i * 0.33, 0.29, 0.32, 0.45])
-        draw_stack(ax, graph, owners(PAPER, k, graph))
-        col = OURS if k == "model_bands" else INK
-        fig.text(0.04 + i * 0.33, 0.74, name, fontsize=24, weight="bold", color=col)
-        fig.text(0.04 + i * 0.33, 0.28, how, fontsize=17, color=MUTED, va="top")
-        fig.text(0.04 + i * 0.33, 0.12, f"{pred(k):.0f} ms", fontsize=36, color=col,
-                 weight="bold")
-        if i < 2:
-            fig.text(0.335 + i * 0.33, 0.52, "→", fontsize=40, color=MUTED, ha="center",
-                     va="center")
-    note(fig, f"Best any partition could do under the model: {floor:.0f} ms. "
-              "WAVES takes about 5 s to compute.")
+    fig = slide(f"{WAVES} gets within {pred('model_bands') - floor:.0f} ms of the best "
+                "possible partition",
+                "Predicted time per training step after each stage; paper's model, 1°, 4 GPUs")
+    stages = [("rcb", "Coordinate Bisection", "equal grid nodes"),
+              ("lon_bands_cost", "1. Equal-Load Slices", "equal measured work"),
+              ("model_bands", f"2. {WAVES}", "each layer's borders tuned by the model")]
+    ax = fig.add_axes([0.3, 0.16, 0.6, 0.54])
+    for y, (k, name, how) in zip((2, 1, 0), stages):
+        ours = k == "model_bands"
+        t = pred(k)
+        ax.barh(y, t, height=0.55, color=OURS if ours else OTHER)
+        ax.text(t + 12, y, f"{t:.0f} ms", va="center", fontsize=26, color=INK,
+                weight="bold" if ours else "normal")
+        ax.text(-20, y + 0.08, name, ha="right", va="bottom", fontsize=24,
+                color=OURS if ours else INK, weight="bold")
+        ax.text(-20, y - 0.04, how, ha="right", va="top", fontsize=18, color=MUTED)
+    ax.plot([floor, floor], [-0.45, 2.45], color=INK, linestyle="--", linewidth=2)
+    ax.text(floor, 2.55, f"best possible: {floor:.0f} ms", ha="center", va="bottom",
+            fontsize=18, color=INK)
+    ax.set_xlim(0, 900)
+    ax.set_ylim(-0.5, 2.9)
+    ax.axis("off")
+    note(fig, "Best possible: every GPU gets exactly a quarter of every layer's work. "
+              f"{WAVES} takes about 5 s to compute.")
     save(fig, out, "12-waves.png")
 
 
@@ -720,6 +726,10 @@ def s19_transformer(out, rs):
         ax.spines["left"].set_visible(False)
     note(fig, "Paper's hidden sizes, 1°, 4 GPUs, WAVES. About 6× fewer multiply-adds in the mesh "
               "layers. Speed only: forecast accuracy not yet compared.")
+    fig.text(0.5, 0.5, "TODO: the Graph Transformer's forecast accuracy is untested",
+             ha="center", va="center", fontsize=34, weight="bold", color="white",
+             bbox=dict(boxstyle="round,pad=0.8", facecolor="#b3261e", alpha=0.92,
+                       edgecolor="none"))
     save(fig, out, "20-transformer.png")
 
 
