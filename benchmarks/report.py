@@ -300,6 +300,56 @@ def strategies_figure(rows, case, out, setup):
     plt.close(fig)
 
 
+def gain_figure(rows, out, setup):
+    """model_bands' speed-up over RCB in every case that ran both."""
+    pairs = []
+    for case in {r["case"] for r in rows.values()}:
+        rs = {r["strategy"]: r for r in rows.values() if r["case"] == case}
+        best = rs.get("model_bands")
+        if "rcb" in rs and best:
+            r = rs["rcb"]
+            label = (f"{r['res']}, width {r['width']}, {r['gpus']} GPUs"
+                     + (f", rollout {r['ar']}" if r["ar"] != 1 else "")
+                     + (f", batch {r['batch']}" if r["batch"] != 1 else "")
+                     + (", no checkpointing" if not r["ckpt"] else "")
+                     + (", P2P" if r["backend"] == "p2p" else ""))
+            unstable = any(max(x["run_medians"]) > 1.05 * min(x["run_medians"])
+                           for x in (r, best))
+            pairs.append((label + (" *" if unstable else ""),
+                          rs["rcb"]["median"] / best["median"] - 1,
+                          rs["rcb"]["median"], best["median"]))
+    if not pairs:
+        return
+    pairs.sort(key=lambda p: p[1])
+    fig = page("Model-optimised bands against RCB, every configuration",
+               "Speed-up of the training step over the old default (median "
+               "step times). Right of zero: model_bands is faster.")
+    ax = fig.add_axes([0.36, 0.14, 0.58, 0.68])
+    y = np.arange(len(pairs))
+    gains = [100 * p[1] for p in pairs]
+    ax.barh(y, gains, height=0.6,
+            color=[HIGHLIGHT if g > 0 else NEUTRAL for g in gains])
+    for yi, (label, g, t_rcb, t_mb) in zip(y, pairs):
+        ax.text(max(100 * g, 0) + 0.4, yi, f"{100 * g:+.0f}%  ({t_rcb:.0f} → {t_mb:.0f} ms)",
+                va="center", fontsize=11, color=INK)
+    ax.set_yticks(y)
+    ax.set_yticklabels([p[0] for p in pairs], fontsize=12, color=INK)
+    ax.axvline(0, color=INK, linewidth=1)
+    ax.set_xlabel("Speed-up over RCB (%)", color=MUTED, fontsize=13)
+    ax.set_xlim(min(0, min(gains)) - 2, max(gains) + 12)
+    ax.grid(axis="x", color=GRID)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(axis="x", colors=MUTED, labelsize=12)
+    ax.tick_params(axis="y", left=False)
+    footer(fig, ["Each bar: RCB and model_bands timed in the same job, 3 "
+                 "shuffled, interleaved runs each. *: runs of one strategy "
+                 "differ by more than 5%.",
+                 "Unless the label says otherwise: " + setup[0].lower() + setup[1:]])
+    fig.savefig(out, dpi=150, facecolor="white")
+    plt.close(fig)
+
+
 def main():
     out_dir, *studies = sys.argv[1:]
     os.makedirs(out_dir, exist_ok=True)
@@ -315,6 +365,7 @@ def main():
                        setup, oom)
         memory_figure(rows, {c for c in oom if (c.startswith("q") == (tag == "025"))},
                       res, os.path.join(out_dir, f"memory-{tag}.png"), setup)
+    gain_figure(rows, os.path.join(out_dir, "gain-over-rcb.png"), setup)
     for case in sorted({r["case"] for r in rows.values()}):
         strategies_figure(rows, case, os.path.join(out_dir, f"strategies-{case}.png"), setup)
 
