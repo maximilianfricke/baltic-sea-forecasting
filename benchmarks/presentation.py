@@ -246,10 +246,10 @@ def s05_first_split(out, graph):
     fig = slide("A natural first split: the same number of grid nodes per GPU",
                 "Coordinate Bisection: halve the ocean grid along its longest axis, twice")
     own = owners(PAPER, "rcb", graph)[0]
-    ax = fig.add_axes([0.12, 0.1, 0.76, 0.66])
+    ax = fig.add_axes([0.15, 0.16, 0.7, 0.6])
     map_layer(ax, graph.layers[0], own, 2.4)
     counts = np.bincount(own, minlength=4)
-    fig.text(0.5, 0.1, f"{counts.min():,}–{counts.max():,} grid nodes per GPU",
+    fig.text(0.5, 0.095, f"{counts.min():,}–{counts.max():,} grid nodes per GPU",
              ha="center", fontsize=24, color=INK)
     note(fig, "1° grid: 42,348 ocean grid nodes. Mesh nodes (44,238 on three levels) go to the "
               "GPU whose grid nodes they lie over.")
