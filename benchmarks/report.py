@@ -417,17 +417,18 @@ def breakdown(studies, out_dir, setup):
                 d = json.load(f)
             w0 = ph["warmup_steps"]
             phase_ms = {k: float(np.median(ph[k][w0:])) for k in PHASES}
-            prof = {}
-            for pf in glob.glob(path[: -len(".phases.json")] + ".profile-rank*.json"):
+            prof, comm = {}, []
+            for pf in sorted(glob.glob(path[: -len(".phases.json")] + ".profile-rank*.json")):
                 with open(pf, encoding="utf-8") as f:
                     p = json.load(f)
                 for k, v in p.items():
                     if k != "steps":
                         prof.setdefault(k, []).append(v)
+                comm.append(p["communication (NCCL, incl. waiting)"])
             entries.append({
                 "case": path.split(os.sep)[-3], "strategy": d["partition"],
                 "gpus": d["ranks"], "width": d["hidden_dim"],
-                "phases": phase_ms,
+                "phases": phase_ms, "comm_per_gpu": comm,
                 "kernels": {k: (float(np.mean(v)), float(np.max(v)))
                             for k, v in prof.items()},
             })
@@ -439,7 +440,7 @@ def breakdown(studies, out_dir, setup):
     lines = ["| Case | Strategy | Forward | Backward | Gradient all-reduce | "
              "Optimizer | Kernels: communication (mean / busiest GPU) | "
              "matrix multiply | other |", "|" + "---|" * 9]
-    bars = []
+    bars, comm_rows = [], []
     for (case, strategy), es in sorted(merged.items()):
         ph = {k: float(np.median([e["phases"][k] for e in es])) for k in PHASES}
         kern = es[0]["kernels"]
@@ -450,7 +451,12 @@ def breakdown(studies, out_dir, setup):
             f"| {ph['optimizer']:.0f} | {com[0]:.0f} / {com[1]:.0f} "
             f"| {kern.get('matrix multiply', (0, 0))[0]:.0f} "
             f"| {kern.get('other kernels', (0, 0))[0]:.0f} |")
-        bars.append((f"{case}, {NAMES.get(strategy, strategy).split(' (')[0]}", ph))
+        e0 = es[0]
+        label = (f"width {e0['width']}, {e0['gpus']} GPUs: "
+                 f"{NAMES.get(strategy, strategy).split(' (')[0]}")
+        bars.append((label, ph))
+        comm_rows.append((label, strategy, next(
+            (e["comm_per_gpu"] for e in es if e["comm_per_gpu"]), [])))
     with open(os.path.join(out_dir, "breakdown.md"), "w", encoding="utf-8") as f:
         f.write("# Time breakdown of one training step (ms, median of measured "
                 "steps)\n\nPhases are timed with the GPUs synchronised between "
@@ -459,7 +465,7 @@ def breakdown(studies, out_dir, setup):
                 + "\n".join(lines) + "\n")
     fig = page("Where the time of a training step goes",
                "Median phase times, GPUs synchronised between phases.")
-    ax = fig.add_axes([0.3, 0.14, 0.62, 0.68])
+    ax = fig.add_axes([0.3, 0.17, 0.62, 0.65])
     colours = {"forward": "#8f9a4c", "backward": HIGHLIGHT,
                "gradient_all_reduce": "#b06a3b", "optimizer": NEUTRAL}
     for yi, (label, ph) in enumerate(bars):
@@ -484,6 +490,42 @@ def breakdown(studies, out_dir, setup):
     footer(fig, ["Halo exchanges happen inside forward and backward; see "
                  "breakdown.md for kernel time in communication.", setup])
     fig.savefig(os.path.join(out_dir, "breakdown.png"), dpi=150, facecolor="white")
+    plt.close(fig)
+    waiting_figure(comm_rows, os.path.join(out_dir, "waiting.png"), setup)
+
+
+def waiting_figure(comm_rows, out, setup):
+    """GPU kernel time inside communication, per GPU: imbalance shows as
+    GPUs waiting for the slowest one."""
+    comm_rows = [r for r in comm_rows if r[2]]
+    if not comm_rows:
+        return
+    fig = page("With RCB, GPUs wait for the busiest one",
+               "Time per training step each GPU spends inside communication "
+               "kernels (halo exchanges and all-reduce, including waiting).")
+    ax = fig.add_axes([0.3, 0.17, 0.62, 0.65])
+    for yi, (label, strategy, comm) in enumerate(comm_rows):
+        c = HIGHLIGHT if strategy.startswith("model_") else NEUTRAL
+        ax.plot([min(comm), max(comm)], [yi, yi], color=c, linewidth=2, alpha=0.5)
+        ax.scatter(comm, [yi] * len(comm), s=110, color=c, edgecolors="white",
+                   linewidths=2, zorder=3)
+        ax.text(max(comm) + 8, yi, f"{min(comm):.0f}–{max(comm):.0f} ms",
+                va="center", fontsize=12, color=INK)
+    ax.set_yticks(range(len(comm_rows)))
+    ax.set_yticklabels([r[0] for r in comm_rows], fontsize=12, color=INK)
+    ax.invert_yaxis()
+    ax.set_xlabel("ms per step in communication kernels (one dot per GPU)",
+                  color=MUTED, fontsize=13)
+    ax.set_xlim(0, max(max(r[2]) for r in comm_rows) * 1.18)
+    ax.grid(axis="x", color=GRID)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(axis="x", colors=MUTED, labelsize=12)
+    ax.tick_params(axis="y", left=False)
+    footer(fig, ["The GPU with the most work waits least; the others wait for "
+                 "it at every halo exchange. Profiled over 5 steps of one run.",
+                 setup])
+    fig.savefig(out, dpi=150, facecolor="white")
     plt.close(fig)
 
 
