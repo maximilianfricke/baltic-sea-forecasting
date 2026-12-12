@@ -18,6 +18,7 @@ if [[ ${SLURM_GPUS_ON_NODE:?} != 1 || $# -gt 1 ]]; then
 fi
 scratch="/scratch/users/$USER"
 candidates=(
+    "$scratch/baltic-sea-forecasting-data/data/global_ocean_1.yaml"
     "$scratch/njord-data/global_ocean_1.yaml"
     "$scratch/njord-data/sample_data/global_ocean_1.yaml"
     "$scratch/baltic-sea-forecasting-data/global_ocean_1.yaml"
