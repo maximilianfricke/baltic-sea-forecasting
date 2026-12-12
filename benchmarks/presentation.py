@@ -5,7 +5,7 @@
 Reads existing results (benchmark_results/...) and the 1° graph in
 sample_data/. Every slide is a 16:9 PNG (3840x2160) in OUT_DIR whose title
 states its point, plus the same slide as SVG; all slides also go, in order, into one PDF deck
-(default docs/scaling-ml-ocean-forecasting-with-multi-gpu-parallelism.pdf).
+(default docs/scaling-ml-ocean-forecasting.pdf).
 """
 
 # Standard library
@@ -90,7 +90,7 @@ def ink_labels(ax, axis="y", size=None):
             label.set_fontsize(size)
 
 
-DECK_PATH = "docs/scaling-ml-ocean-forecasting-with-multi-gpu-parallelism.pdf"
+DECK_PATH = "docs/scaling-ml-ocean-forecasting.pdf"
 DPI = 240  # 16 x 9 inches -> 3840 x 2160 (4K); layout is in figure fractions
 DECK = None  # PdfPages of the whole deck, open while main() runs
 SAVED = []
