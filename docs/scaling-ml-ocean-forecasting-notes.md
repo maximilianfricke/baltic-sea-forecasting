@@ -1,8 +1,8 @@
 # Speaker notes: Scaling ML Ocean Forecasting with Multi-GPU Parallelism
 
 Notes for [`scaling-ml-ocean-forecasting.pdf`](scaling-ml-ocean-forecasting.pdf), one section
-per slide: the point in one sentence, a fuller explanation, the exact experimental setting,
-and the questions most likely to come up. Numbers come from
+per slide: the point in one sentence, a fuller explanation and the exact experimental
+setting. Numbers come from
 [`benchmark_results/`](../benchmark_results/); [`benchmarks.md`](benchmarks.md) has the full
 results and caveats.
 
@@ -66,8 +66,6 @@ settings.
 
 **Setting:** none (title slide).
 
-**Likely questions:** none at this point.
-
 ---
 
 ## 2 · "One GTX 1080 Ti cannot train even 40% of the paper's model"
@@ -86,16 +84,6 @@ and 96 already runs out of memory. 96 is 37.5% of the paper's 256, hence "not ev
 - Hidden sizes 64, 96, 128, 160, 192, 256 tried at 1°: only 64 trains. At 0.25°, 64, 96 and
   128 all run out of memory.
 - Job 13057 (`scaling-1gpu`).
-
-**Likely questions:**
-- *Why not use bf16 or a bigger GPU, like the paper?* The GTX 1080 Ti has no fast bf16, and
-  these are the GPUs we have. Fitting a large model on many small GPUs is the point of the
-  project.
-- *Why does memory grow so fast with hidden size?* Activations dominate: every edge of the
-  mesh stores hidden-size-wide messages for the backward pass, and there are about 300k
-  mesh edges at 1°.
-- *Does gradient checkpointing not fix this?* It is already on. With a 1-step rollout it
-  saves almost nothing (see slide 19 for longer rollouts).
 
 ---
 
@@ -116,16 +104,6 @@ periods on the node hit every strategy equally.
   grid–mesh edge features 32.
 - Graph: 3 mesh levels of K-means clusters, 33.8k / 8.4k / 2.1k nodes; grid 42k nodes at
   1°, 675k at 0.25°.
-
-**Likely questions:**
-- *Why only 3 runs?* Each run is 19–26 timed steps, and steps within a run vary by well
-  under 1%. Between runs, the variation is up to 5% in some jobs. Interleaving spreads that
-  over all strategies, so rankings are reliable but differences under about 2% are not.
-- *Why the median and not the mean?* It ignores the occasional slow step (e.g. a step that
-  coincides with data loading or another process).
-- *Why fp32?* The GTX 1080 Ti has no fast half-precision or bf16 compute.
-- *What is a K-means cluster mesh?* Mesh nodes are cluster centres of the ocean grid points,
-  built level by level; it follows the coastline instead of covering land.
 
 ---
 
@@ -151,17 +129,6 @@ once per training step. The result is the same model, computed in pieces.
   architectures (Interaction Network and Graph Transformer) and both halo backends;
   relative errors below 2e-13 ([`benchmark_results/correctness/`](../benchmark_results/correctness/)).
 
-**Likely questions:**
-- *Is it data parallelism?* No. Every GPU works on the same sample; the model's graph is
-  split (graph or model parallelism). Data parallelism would need the whole model on every
-  GPU, which does not fit.
-- *Does the split change the result?* No: it matches one GPU to round-off (float64 errors
-  below 2e-13).
-- *Who does the exchange?* PhysicsNeMo's distributed-graph primitives by default, or our own
-  point-to-point sends (slide 20).
-- *How is the backward pass handled?* The exchange is differentiable: gradients of the
-  copies flow back to their owners in the reverse exchange.
-
 ---
 
 ## 5 · "A natural first split: the same number of grid nodes per GPU"
@@ -177,12 +144,6 @@ work, and it looks perfectly balanced. The next slide shows it isn't.
 **Setting:**
 - 1° grid, 42,348 ocean grid nodes; 44,238 mesh nodes on three levels.
 - Partition of the paper's model from job 10330 (`partitioning/paper-model-1deg-paper-mesh`).
-
-**Likely questions:**
-- *Why is the Pacific split the way it is?* The cuts are straight lines in the coordinate
-  system, placed at the median; they ignore coastlines.
-- *Why balance grid nodes?* The data and the loss live on the grid, so it is the natural
-  first guess, and it is what simple partitioners do.
 
 ---
 
@@ -203,16 +164,6 @@ waits for the slowest GPU, the GPU with 110% sets the pace for all four.
 - Measured: GPU kernel time per GPU (matrix multiplies plus other kernels, excluding
   communication) over 5 profiled steps, job 13113 (`breakdown`, case `bd-w256-4gpu`).
   Absolute values: 738 / 683 / 678 / 560 ms.
-
-**Likely questions:**
-- *Why is the mesh unbalanced if the grid is balanced?* The mesh nodes are not spread over
-  the ocean in the same proportions as the grid nodes, so a quarter of the grid can hold
-  more or less than a quarter of the mesh, and the mesh carries 98% of the work.
-- *How can the model be this exact?* The work is mostly matrix multiplies whose cost is
-  proportional to the number of edges and nodes; the model counts exactly those, weighted by
-  the network sizes.
-- *Is 10% a lot?* Every layer waits for that GPU, so the whole step runs at its pace: about
-  10% of the compute time is lost (slide 14 shows the waiting).
 
 ---
 
@@ -241,21 +192,6 @@ that is what the training step actually waits for.
   sizes in the same run.
 - Cost model file: `neural_lam/graph_viewer/weights/paper_model_cluster_3level.json`.
 
-**Likely questions:**
-- *Why does mesh 0 run 14 times?* The posterior encoder and the prior each pass through it
-  once per processor layer, and the 6-layer decoder passes through it on the way up and on
-  the way down.
-- *Why max and not the mean?* Each layer ends with an exchange, so no GPU can start the next
-  layer before all have finished this one.
-- *Why not use an imbalance ratio (max/mean)?* On a fixed graph the mean is the same for
-  every partition, so the ratio only rescales; span keeps its units and so compares graphs
-  and GPU counts.
-- *Where does 0.75 come from?* The edge network takes three vectors (sender, receiver, edge)
-  and the node network two, each followed by one square layer: 3+1 = 4 against 2+1 = 3 units
-  of hidden size².
-- *"Span" as in work–span?* Yes: the term from the work–span model of parallel computing,
-  the work on the critical path.
-
 ---
 
 ## 8 · "Halo traffic: node copies the busiest GPU receives"
@@ -278,14 +214,6 @@ per training step.
 - Units: node copies per step. In bytes: copies × feature width × 4 bytes (fp32), and the
   backward pass sends the same amount of gradients back.
 
-**Likely questions:**
-- *Why the busiest GPU and not the total?* Exchanges are synchronised, so the GPU with the
-  most to receive sets the pace, as with work.
-- *Why not the edge cut?* The edge cut counts edges; a node with five edges into another
-  GPU counts five times but is copied once. The halo counts what is actually sent.
-- *How big is it in practice?* For the reasonable strategies, 4k–9k copies per step on the
-  paper's model; Index Chunks 495k.
-
 ---
 
 ## 9 · "Span dominates the step time"
@@ -304,17 +232,6 @@ a balanced one.
 - Fitted (least squares) on 18 measured partitions: 11 real strategies (all in the table at
   the top, plus variants) and 7 artificial ones. R² = 0.98, RMS error 5.0 ms.
 - Span and traffic come from the cost model; only the times are measured.
-
-**Likely questions:**
-- *What is in the fixed 70 ms?* Work no partition changes: kernel launches, the gradient
-  all-reduce, the optimizer step, and per-step overhead. (Gradient all-reduce plus
-  optimizer are under 5% of the step.)
-- *Why is traffic so cheap?* A few thousand copies of 128–256 floats is a few MB per step
-  over PCIe, against hundreds of ms of compute.
-- *Is a linear model justified?* The prediction test on the next slide is the check: it
-  predicts partitions it was not fitted on to within 1%.
-- *Why bars and not measured times here?* This slide splits the predicted time into its
-  parts; measured times follow on slides 10 and 13.
 
 ---
 
@@ -339,17 +256,6 @@ tell the two costs apart. Points on the diagonal are perfect predictions.
   Coordinate Bisection −10, Equal-Load Slices and WAVES + SURF +7, WAVES +4, Index Chunks +1.
 - Fitting on all 18 gives R² 0.98.
 
-**Likely questions:**
-- *Why fit on bad partitions?* They vary span and halo independently and over a wide range;
-  real strategies tie the two together (low halo tends to come with high span).
-- *Is 6.6 ms good?* Runs of the same strategy vary by a few ms between rounds, so the error
-  is close to the measurement noise.
-- *Which strategy is predicted worst?* Mesh-Anchored Graph Cut, 14 ms faster than
-  predicted.
-- *The constant differs from slide 9 (31 vs 70 ms)?* The artificial partitions span a
-  narrower range of total work, so the constant and the span cost trade off; the
-  predictions are what we test, not the individual coefficients.
-
 ---
 
 ## 11 · "WAVES gets within 2 ms of the best possible partition"
@@ -370,16 +276,6 @@ best step time any partition could reach under the model.
 - Predicted times from slide 9's model; paper's model, 1°, 4 GPUs.
 - WAVES takes about 5 s to compute and needs no GPU run.
 
-**Likely questions:**
-- *Why does step 2 add so little?* Equal work per slice already leaves every layer within a
-  few percent; step 2 removes the rest. It matters more on other graphs and GPU counts.
-- *Why longitude slices?* They are simple, keep each GPU's region compact (little halo), and
-  wrap around the globe without a seam.
-- *What is SURF?* An optional third step: after WAVES, move single border nodes while the
-  predicted time falls (WAVES + SURF). It ties with WAVES at 1° and is the default at 0.25°.
-- *Is "best possible" really a lower bound?* Under the model, yes: no partition can have less
-  than a quarter of each layer's work on its busiest GPU.
-
 ---
 
 ## 12 · "WAVES balances every layer; Coordinate Bisection only the grid"
@@ -399,13 +295,6 @@ each layer's borders are set from its own work.
   incoming edge sets, weighted by passes) relative to the mean.
 - Mesh level 2 is not shown (Coordinate Bisection +11.4%, WAVES +0.7%).
 
-**Likely questions:**
-- *Why is the grid +0.9% under WAVES, worse than Coordinate Bisection?* WAVES balances work,
-  not nodes; the grid layers' work is small (cheap 32-feature edges), so a small grid
-  imbalance costs almost nothing.
-- *Do different borders per layer cost communication?* A little: edges between layers then
-  cross GPU borders. The model includes that traffic, and it stays small (slide 9).
-
 ---
 
 ## 13 · "WAVES trains 10% faster and balances memory almost perfectly"
@@ -421,15 +310,6 @@ WAVES only distributes them evenly. That evenness also means larger models fit (
 **Setting:**
 - Paper's model (hidden size 256), 1°, 4 GPUs; job 13055 (`scaling-1deg`, case `w256-4gpu`).
 - Median of 3 interleaved runs per strategy; peak memory per GPU from run 1.
-
-**Likely questions:**
-- *Slide 11 predicted 757 vs 694 ms; why 790 vs 714 here?* Different job (13055 vs 10330) on
-  a different day. Absolute times drift by a few percent between jobs, so we compare
-  strategies only within a job. In job 10330 the measured times were 749 vs 696 ms.
-- *Is 10% worth it?* It comes for free (5 s of CPU time, no code change in the model), and
-  it is the difference between fitting and not fitting some model sizes (slide 16).
-- *"10%" here, "11%" on the takeaways?* 790/714 = 1.106: 10.6% higher throughput, rounded
-  differently on the two slides.
 
 ---
 
@@ -451,13 +331,6 @@ Bisection is waiting, not data transfer.
 - Communication kernels partly overlap computing, so the bars do not add up to the step
   time.
 
-**Likely questions:**
-- *Why does communication include waiting?* An NCCL receive starts when the receiver calls
-  it and finishes when the sender has sent, so a GPU that arrives early spends the
-  difference inside the kernel.
-- *How much is pure transfer?* Roughly the WAVES level: 60–85 ms per step for the
-  paper's model.
-
 ---
 
 ## 15 · "WAVES is at least as fast as every other strategy"
@@ -476,15 +349,6 @@ node number, is 18% slower and is left off the chart.
 - Paper's model, 1°, 4 GPUs; job 13055 (`scaling-1deg`, case `w256-4gpu`); median of 3
   interleaved runs each.
 - Index Chunks from job 10330 (822 ms against WAVES's 696 in that job).
-
-**Likely questions:**
-- *Why is WAVES + SURF not the default at 1°?* It ties with WAVES (5 ms, within noise), and
-  WAVES is simpler; at 0.25° SURF is the default.
-- *Why is Index Chunks so slow?* Node numbers are not geographic, so neighbours land on
-  different GPUs: 495k halo copies per step, about 65× the others.
-- *Do METIS-style partitioners not minimise communication?* They minimise the edge cut,
-  which matters little here; they leave the mesh levels unbalanced when they partition only
-  one level.
 
 ---
 
@@ -505,12 +369,6 @@ Coordinate Bisection's busiest GPU needs about 10% more memory and runs out (its
   13074 (`capacity`), plus the scaling runs of job 13055.
 - 4 GPUs at hidden size 320: 9.2 GiB per GPU.
 
-**Likely questions:**
-- *Why not exactly 4× on 4 GPUs?* Every GPU also holds the halo copies, the model
-  parameters and optimiser state, and per-step buffers that do not shrink with the split.
-- *What about 0.25°?* Nothing fits on one GPU; on four GPUs half the paper's widths (128)
-  fit.
-
 ---
 
 ## 17 · "On one GPU, our code is already 14% faster than the original"
@@ -529,18 +387,6 @@ was within 1 ms of its median. The next slide uses our 713 ms as the one-GPU ref
   checkpointing; 1 GPU; job 13206 (`diag-launcher`), GPU clocks logged (steady, no
   throttling).
 
-**Likely questions:**
-- *Why is your code faster on one GPU?* Not investigated in depth. It is the same
-  computation (identical losses) through a different implementation of the message-passing
-  layers; we report it, we do not claim credit for a specific optimisation.
-- *Earlier numbers showed ~845 ms for your code on one GPU?* Those came from our benchmark
-  script, which rebuilds models inside one process. On one GPU every rebuilt model runs
-  about 15% slower than the first, for reasons we have not found. Normal training builds one
-  model per process, so the launcher measurement is the representative one. Multi-GPU runs
-  do not show the effect.
-- *Is the comparison fair?* Yes: same launcher, same data, same timing code, interleaved
-  runs, and the same number of runs.
-
 ---
 
 ## 18 · "4 GPUs make a training step 2.6× shorter, communication included"
@@ -558,16 +404,6 @@ busiest GPU's communication time rises from 9 to 58 to 317 ms.
 - Hidden size 64, 1°, batch 1, 1-step rollout, gradient checkpointing; WAVES.
 - 1 GPU: our code through the launcher (job 13206, as slide 17); 2–4 GPUs: job 13055
   (`scaling-1deg`, cases `w64-2gpu` to `w64-4gpu`); breakdown from jobs 13153 and 13154.
-
-**Likely questions:**
-- *Why use the small model for scaling?* It is the only size that fits on one GPU, so it is
-  the only one with a one-GPU reference. Larger models are measured from the smallest GPU
-  count that fits: hidden size 128 goes from 638 ms on 2 GPUs to 362 ms on 4 (1.8×), the
-  paper's model from 919 ms on 3 GPUs to 714 ms on 4 (1.3×).
-- *Wouldn't a bigger model scale better?* Usually yes (more compute per byte sent), but the
-  bigger ones don't fit on fewer GPUs, so there is nothing to compare against.
-- *Would more GPUs help?* Our cluster allows 4 per job. The small model is already
-  communication-bound on 4.
 
 ---
 
@@ -592,15 +428,6 @@ checkpointing keeps memory almost flat as the rollout grows, and time grows line
 - Jobs 13074 (`scaling-025`, 1 step) and 13121 (`settings-extra`, 4 and 7 steps).
 - 1 GPU: the original model runs out of memory at hidden sizes 64, 96 and 128 (job 13057).
 
-**Likely questions:**
-- *Why half the hidden size?* At 256 the model does not fit at 0.25° in fp32 on four 11 GB
-  GPUs. With bf16 or more GPUs it would.
-- *Why not 7 steps at 1°?* The 1° sample data's validation split has only 8 days.
-- *How long would real training take?* At 4.9 s per step, about 2 hours per 1,500 samples;
-  a full training run on this hardware is a matter of days, not hours.
-- *What does checkpointing cost?* With a 1-step rollout it costs about a third of the time
-  (paper's model: 714 vs 486 ms without) and saves nothing; with 4+ steps it is required.
-
 ---
 
 ## 20 · "Two ways to exchange the halo: PhysicsNeMo matches or beats point-to-point"
@@ -618,12 +445,6 @@ model on 4 GPUs: 714 ms vs 722 ms (equal within noise). Hidden size 128 on 2 GPU
   interleaved runs.
 - Job 13084 (`settings-1deg`, cases `p2p` and `w128-2gpu-p2p`) against the PhysicsNeMo runs
   of job 13055.
-
-**Likely questions:**
-- *Why is PhysicsNeMo faster on 2 GPUs?* Likely fewer, larger messages and better overlap
-  with computation; we did not profile the difference.
-- *Then why keep point-to-point?* It has no PhysicsNeMo dependency and is easier to
-  inspect; for 4 GPUs it is equally fast.
 
 ---
 
@@ -644,15 +465,6 @@ speed only: whether it forecasts as well is untested.
   gradient checkpointing.
 - Job 13124 (`transformer`, case `w256-4gpu`) against job 13055.
 
-**Likely questions:**
-- *Is it as accurate?* Unknown. A fair test needs both models trained to convergence on the
-  same data and compared on held-out forecasts; Max's Transformer branch has a 200-day
-  training study, but no results are committed yet.
-- *Why does it use half the memory?* No hidden-size-wide messages are stored per edge for
-  the backward pass, only per-node projections and per-edge attention weights.
-- *Does it scale?* At hidden size 128 it gains little from 2 to 4 GPUs (303 → 282 ms): there
-  is so little compute that communication dominates.
-
 ---
 
 ## 22 · "For the Graph Transformer, the partition barely matters"
@@ -669,11 +481,6 @@ left to gain. The accuracy banner applies here too.
 **Setting:**
 - Paper's hidden sizes, 1°, 4 GPUs, batch 1, 1-step rollout, gradient checkpointing; jobs
   13055 and 13124 (`w256-4gpu`); median of 3 interleaved runs.
-
-**Likely questions:**
-- *Could WAVES be adapted?* Yes: the cost model takes per-edge and per-node weights, so a
-  transformer cost model would weight nodes more. We did not build one.
-- *At hidden size 128?* All strategies tie for the transformer.
 
 ---
 
@@ -694,15 +501,3 @@ consumer GPUs.
   accuracy is tested.
 
 **Setting:** as on the slides referenced above (13, 16, 18, 19, 21).
-
-**Likely questions:**
-- *What would you do next?* Test the Graph Transformer's accuracy; a cost model for the
-  transformer; find the cause of the in-process slowdown on one GPU; try more GPUs where
-  the cluster allows it.
-- *Does WAVES generalise to other graphs and GPU counts?* It only needs the graph and a cost
-  model of the network; we tested 2–4 GPUs, at 1° and 0.25°. WAVES is faster than Coordinate
-  Bisection in 19 of 23 configurations; the exceptions are ties (within 0.5%), and one case,
-  0.25° at hidden size 64 on 2 GPUs, where Coordinate Bisection is 1.6% faster.
-- *How expensive is the cost model to build?* One instrumented training step on CPU to
-  count passes and exchanges, plus the layer sizes; no GPU timing runs are needed to use it.
-  The time coefficients (slide 9) come from one benchmark job, and only to check it.
