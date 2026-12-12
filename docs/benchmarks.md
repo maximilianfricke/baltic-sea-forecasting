@@ -4,7 +4,7 @@ Training-step benchmarks of graph-parallel Njord on one node with four GTX 1080 
 (11 GB each). Figures and full tables are in
 [`benchmark_results/report/`](../benchmark_results/report/) (`results.md` has every run,
 `breakdown.md` the time breakdown); the presentation deck is
-[`benchmarks-presentation.pdf`](benchmarks-presentation.pdf). Raw results are in one folder per study under
+[`scaling-ml-ocean-forecasting.pdf`](scaling-ml-ocean-forecasting.pdf). Raw results are in one folder per study under
 [`benchmark_results/`](../benchmark_results/), and each study comes from a case file in
 [`benchmarks/cases/`](../benchmarks/cases/) (see [Reproducing](#reproducing)).
 
