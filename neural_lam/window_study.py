@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import torch
@@ -44,22 +45,41 @@ class PhasePeaks:
         }
 
 
+def spatial_squared_error(prediction, target, weights):
+    error = prediction - target
+    # Exclude dry cells even if their padded values are NaN.
+    error.masked_fill_(weights == 0, 0)
+    return (error.square_() * weights).sum(dim=2, dtype=torch.float64)
+
+
 @torch.no_grad()
-def forecast_mse(model, loader, to_device, seed, nvar):
+def forecast_mse(model, loader, to_device, seed, nvar, paired_days=None):
     """Global weighted SSE / weight per lead and physical variable in standardized space."""
     model.eval()
     weights = model.loss_mask[:, :nvar]
     weight_per_var = weights.sum(dim=0, dtype=torch.float64)
+    if paired_days is not None:
+        global_weight = weight_per_var.clone()
+        dist.all_reduce(global_weight)
     samples = 0
     squared = None
     for step, batch in enumerate(loader):
         batch = to_device(batch)
         torch.manual_seed(seed + step)
         forecast, _ = model.unroll_prediction(batch[0], *batch[2:5])
-        error = forecast[..., :nvar] - batch[1][..., :nvar]
-        # Exclude dry cells even if their padded values are NaN.
-        error.masked_fill_(weights == 0, 0)
-        part = (error.square_() * weights).sum(dim=(0, 2), dtype=torch.float64)
+        target = batch[1][..., :nvar]
+        forecast_sse = spatial_squared_error(forecast[..., :nvar], target, weights)
+        part = forecast_sse.sum(dim=0)
+        if paired_days is not None:
+            persistence = batch[0][:, -1:, :, :nvar]
+            persistence_sse = spatial_squared_error(persistence, target, weights)
+            daily = torch.stack((forecast_sse, persistence_sse))
+            dist.all_reduce(daily)
+            daily /= global_weight
+            if not torch.isfinite(daily).all():
+                raise ValueError("Non-finite model or persistence error in the paired test")
+            if dist.get_rank() == 0:
+                paired_days.append((batch[5].cpu(), daily.cpu()))
         if squared is None:
             squared = torch.zeros_like(part)
         squared += part
@@ -92,6 +112,8 @@ class WindowStudy:
         self.units = store.get_vars_units("state")
         self.lead_hours = store.step_length
         self.seed = args.seed
+        self.paired_test = run.paired_test
+        self.architecture = run.architecture
         self.directory = case_directory(run)
         self.best_loss = math.inf
         self.best_epoch = None
@@ -131,7 +153,8 @@ class WindowStudy:
         dist.barrier()
         checkpoint = torch.load(self.directory / "best.pt", map_location="cpu", weights_only=True)
         model.load_state_dict(checkpoint["state_dict"])
-        mse = forecast_mse(model, self.loaders["test"], to_device, self.seed, len(self.names))
+        paired_days = [] if self.paired_test else None
+        mse = forecast_mse(model, self.loaders["test"], to_device, self.seed, len(self.names), paired_days)
         if dist.get_rank() == 0:
             std = model.state_std[:len(self.names)].detach().cpu()
             temp = self.directory / "test_rmse.csv.tmp"
@@ -142,5 +165,32 @@ class WindowStudy:
                     for var, value in enumerate(errors):
                         writer.writerow((checkpoint["epoch"], lead * self.lead_hours, self.names[var],
                                          self.units[var], (value * std[var]).item(), value.item()))
+            if paired_days is not None:
+                self.write_paired_test(paired_days, std)
             temp.replace(self.directory / "test_rmse.csv")
             print(f"Tested best epoch {checkpoint['epoch']}: {self.directory / 'test_rmse.csv'}", flush=True)
+
+    def write_paired_test(self, days, std):
+        """Save matched model and persistence errors in native and standardized units."""
+        temp = self.directory / "test_by_date.csv.tmp"
+        with temp.open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("target_date", "lead_hours", "variable", "unit", "model_rmse",
+                             "persistence_rmse", "model_standardized_rmse", "persistence_standardized_rmse"))
+            for times, daily_mse in days:
+                rmse = daily_mse.sqrt()
+                for sample, targets in enumerate(times.tolist()):
+                    for lead, nanos in enumerate(targets):
+                        date = datetime.fromtimestamp(nanos // 10**9, tz=timezone.utc).date().isoformat()
+                        for var, name in enumerate(self.names):
+                            model, persistence = rmse[:, sample, lead, var].tolist()
+                            writer.writerow((date, (lead + 1) * self.lead_hours, name, self.units[var],
+                                             model * std[var].item(), persistence * std[var].item(),
+                                             model, persistence))
+        temp.replace(self.directory / "test_by_date.csv")
+        # Pool squared errors across the same dates and physical variables before taking the root.
+        scores = torch.cat([daily for _, daily in days], dim=1).mean(dim=(1, 3)).sqrt()
+        for lead, (model, persistence) in enumerate(scores.T.tolist(), start=1):
+            print(f"ACCURACY architecture={self.architecture} lead_hours={lead * self.lead_hours} "
+                  f"test_windows={sum(len(times) for times, _ in days)} standardized_rmse={model:.6f} "
+                  f"persistence_standardized_rmse={persistence:.6f}", flush=True)

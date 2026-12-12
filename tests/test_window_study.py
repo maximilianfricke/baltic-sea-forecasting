@@ -10,6 +10,7 @@ import torch
 import xarray as xr
 
 from neural_lam.experiment_config import launch_experiments
+from neural_lam.graph_parallel_run import parse_args
 from neural_lam.study_windows import read_windows, window_indices
 from neural_lam.window_study import PhasePeaks, WindowStudy, forecast_mse
 
@@ -61,6 +62,30 @@ def test_every_legal_start_and_no_gaps():
         window_indices(ds, [(date(2023, 1, 1), date(2023, 1, 6))])
 
 
+def test_january_accuracy_launches_matched_single_gpu_cases(monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    experiment = root / "training_scripts/experiments/njord_1deg_accuracy.yaml"
+    monkeypatch.setenv("PWD", str(root))
+    monkeypatch.setenv("SLURM_GPUS_ON_NODE", "1")
+    cases = []
+
+    def record(command, check):
+        run, train = parse_args(command[4:])
+        assert run.impl == "original" and run.paired_test
+        assert not run.preload
+        assert train[train.index("--ar_steps_train") + 1] == "1"
+        assert train[train.index("--ar_steps_eval") + 1] == "1"
+        assert train[train.index("--hidden_dim") + 1] == "64"
+        ranges = read_windows(run.windows_file, "global_ocean_1.yaml")
+        assert ranges["test"] == [(date(2023, 1, 23), date(2023, 1, 31))]
+        cases.append((run.architecture, train))
+
+    monkeypatch.setattr("neural_lam.experiment_config.subprocess.run", record)
+    launch_experiments(experiment, "2", "neural_lam.graph_parallel_run", [])
+    assert [name for name, _ in cases] == ["interaction_network", "graph_transformer"]
+    assert cases[0][1] == cases[1][1]
+
+
 def test_overlapping_validation_and_incomplete_copy(tmp_path):
     path = tmp_path / "windows.json"
     records = [dict(split=s, start="2023-01-01", end="2023-01-31") for s in ("train", "val")]
@@ -83,6 +108,36 @@ def test_validation_weights_and_excludes_auxiliary_channel(monkeypatch):
     batch = [None, torch.zeros_like(pred), None, None, None, None]
     mse = forecast_mse(model, [batch, batch], lambda x: x, seed=42, nvar=1)
     torch.testing.assert_close(mse, torch.tensor([[7.], [13.]], dtype=torch.float64))
+
+
+def test_paired_scores_use_last_input_and_actual_dates(tmp_path, monkeypatch):
+    monkeypatch.setattr(torch.distributed, "all_reduce", lambda x: None)
+    monkeypatch.setattr(torch.distributed, "get_rank", lambda: 0)
+    weights = torch.tensor([[1.], [3.], [0.]])
+    model = SimpleNamespace(eval=lambda: None, loss_mask=weights)
+    # Two samples, two leads, one variable, and a masked dry cell.
+    history = torch.full((2, 2, 3, 1), 100.)
+    history[:, -1, :, 0] = torch.tensor([1., 3., float("nan")])
+    target = torch.zeros_like(history)
+    target[1] = 1.
+    model.unroll_prediction = lambda *args: (torch.ones_like(target), None)
+    dates = np.array([["2023-01-25", "2023-01-26"], ["2023-01-26", "2023-01-27"]])
+    times = torch.from_numpy(dates.astype("datetime64[ns]").astype("int64"))
+    days = []
+    mse = forecast_mse(model, [(history, target, None, None, None, times)], lambda x: x, 42, 1, days)
+    torch.testing.assert_close(mse, torch.full((2, 1), .5, dtype=torch.float64))
+    study = WindowStudy.__new__(WindowStudy)
+    study.directory, study.names, study.units = tmp_path, ["temperature"], ["K"]
+    study.architecture, study.lead_hours = "graph_transformer", 24
+    study.write_paired_test(days, torch.tensor([2.]))
+    with (tmp_path / "test_by_date.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    assert [row["target_date"] for row in rows] == list(dates.flat)
+    assert [row["lead_hours"] for row in rows] == ["24", "48", "24", "48"]
+    assert [float(row["model_rmse"]) for row in rows] == [2., 2., 0., 0.]
+    assert [float(row["persistence_standardized_rmse"]) for row in rows] == pytest.approx(
+        np.sqrt([7., 7., 3., 3.])
+    )
 
 
 def test_cuda_phase_peaks_preserve_run_peak_and_measure_each_phase(monkeypatch):
@@ -125,7 +180,7 @@ def test_test_metrics_use_best_validation_weights(tmp_path, monkeypatch):
     manifest.write_text(json.dumps({"windows": []}))
     run = SimpleNamespace(
         window_limit=None, warmup_steps=0, windows_file=manifest,
-        study_dir=tmp_path, architecture="graph_transformer", impl="original",
+        study_dir=tmp_path, architecture="graph_transformer", impl="original", paired_test=False,
     )
     args = SimpleNamespace(epochs=2, seed=42)
     study = WindowStudy(run, args, None, torch.device("cpu"), {})

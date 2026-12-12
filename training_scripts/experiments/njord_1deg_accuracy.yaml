@@ -1,0 +1,25 @@
+base: base.yaml
+data:
+  config_path: /scratch/users/$USER/njord-data/global_ocean_1.yaml
+  windows_file: $PWD/training_scripts/experiments/january_1deg_windows.json
+  graph: global_cluster_paper_1deg
+  preload: false
+  num_workers: 0
+model:
+  hidden_dim: 64
+  hidden_dim_grid: 32
+  hidden_dim_mesh_nodes: 32
+  hidden_dim_edge: 8
+  processor_layers: 6
+  encoder_processor_layers: 1
+  prior_processor_layers: 1
+run:
+  impl: original
+  combinations: all
+  ar_steps: 1
+  batch_size: 1
+  epochs: 20
+  seed: 42
+  grad_checkpointing: true
+  paired_test: true
+  study_dir: /scratch/users/$USER/njord-results/accuracy-1deg

@@ -6,6 +6,39 @@ each selection against its unpartitioned reference model.
 
 For the 200-day analysis subset, see [held-out training and benchmarking](njord-200d.md).
 
+## Compare 24-hour forecast accuracy on one GPU
+
+From the repository root, submit one job on the `dphpc` account:
+
+```bash
+sbatch training_scripts/accuracy_1deg.sbatch
+```
+
+The script looks for your original 1° January sample in your Njord scratch and
+repository data directories. To specify a different location, pass the path to
+your `global_ocean_1.yaml` as the only script argument. Keep the ocean and ERA5
+Zarr stores next to the data YAML. The paper mesh is built there on first use.
+
+The [accuracy preset](../training_scripts/experiments/njord_1deg_accuracy.yaml)
+trains the Interaction Network and then the Graph Transformer on the same GPU.
+Both use widths 64/32/32/8, six decoder processor layers, one encoder and one
+prior processor layer, batch size one, one forecast step, seed 42 and 20 epochs.
+With the January sample, the loader yields 11 training windows per epoch, five
+validation windows and six test windows. Each model gets 220 optimizer updates.
+The checkpoint with the lowest standardized validation MSE supplies the test
+forecasts for January 25–30, 2023.
+
+Read the two summary lines with `grep '^ACCURACY ' njord-accuracy-1g-JOBID.out`
+after replacing `JOBID` with the Slurm job ID. Each line reports the model's
+standardized test RMSE and the score of the last observed state carried forward
+24 hours on the same cells and dates. The score pools squared errors over dates
+and averages across physical variables before taking the square root. Both runs
+should give the same persistence score. Under
+`/scratch/users/$USER/njord-results/accuracy-1deg/job-JOBID/`, each model has
+a `test_by_date.csv` with model and persistence errors for each test day and
+variable in native and standardized units. Report this as an H64 January test
+when showing it alongside the H256 runtime measurements.
+
 ## Configure your first run
 
 Run the commands in this guide from the repository root. On the ETH cluster, run

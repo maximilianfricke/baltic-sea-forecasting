@@ -140,11 +140,14 @@ def experiment_arguments(path):
             if name == "data.loading":
                 if value != "global_then_slice":
                     raise ValueError("Expected data.loading: global_then_slice")
-            elif name in ("data.preload", "run.grad_checkpointing"):
+            elif name in ("data.preload", "run.grad_checkpointing", "run.paired_test"):
                 if not isinstance(value, bool):
                     raise ValueError(f"{name} must be true or false")
                 if name == "data.preload":
                     args.append("--preload" if value else "--no-preload")
+                elif name == "run.paired_test":
+                    if value:
+                        args.append("--paired-test")
                 else:
                     args.append("--grad_checkpointing" if value else "--no-grad_checkpointing")
             elif name == "parallel.partition":

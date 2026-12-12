@@ -96,6 +96,10 @@ def parse_args(argv):
         "--window-limit", type=int, help="Smoke test: use the first N legal samples per split"
     )
     parser.add_argument(
+        "--paired-test", action="store_true",
+        help="Score persistence and the forecast on each held-out date of the window study",
+    )
+    parser.add_argument(
         "--metrics-json",
         metavar="PATH",
         help="Time every step (GPUs synchronised) and write step times, peak "
@@ -246,6 +250,8 @@ def main(argv=None):
 def execute(run, train_argv):
     if bool(run.windows_file) != bool(run.study_dir):
         raise ValueError("Set data.windows_file and run.study_dir together")
+    if run.paired_test and not run.windows_file:
+        raise ValueError("--paired-test requires a window study")
     if run.window_limit is not None and (not run.windows_file or run.window_limit < 1):
         raise ValueError("--window-limit needs a window study and a positive sample count")
     if run.windows_file and (run.mode != "train" or run.preload or run.metrics_json):
