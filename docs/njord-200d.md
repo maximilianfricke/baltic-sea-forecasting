@@ -10,7 +10,8 @@ path is relative to the ocean YAML. The result root supports `$USER`.
 ## Compare 24-hour forecast accuracy on one GPU
 
 From the repository root, submit one job on the `dphpc` account. It requests
-one GTX 1080 Ti, two CPUs and a 16-hour wall-time limit.
+one GTX 1080 Ti, two CPUs and a 24-hour wall-time limit shared by the probe
+and both training runs.
 
 ```bash
 sbatch training_scripts/accuracy_200d.sbatch auto
@@ -29,8 +30,9 @@ uses the [200-day data paths](../training_scripts/experiments/njord_200d.yaml)
 and matches the January H64 widths (64/32/32/8), six decoder processor layers,
 one encoder and one prior processor layer. The forecast horizon is one day.
 Each model uses seed 42, batch size one, gradient checkpointing and live
-loading. Ten epochs of 132 windows give 1,320 updates, including five warm-up
-steps. The best checkpoint on 28 validation windows is tested on 28 targets
+loading. Each model trains for 20 epochs of 132 windows, giving 2,640 updates.
+The timing summary excludes the first five updates and covers 2,635 steps
+per model. The best checkpoint on 28 validation windows is tested on 28 targets
 from July 3 through July 30, 2024. Compare the two models within this run.
 The January experiment used different data, a different grid and fewer updates.
 

@@ -6,5 +6,6 @@ model:
 run:
   impl: original
   ar_steps: 1
+  epochs: 20
   paired_test: true
   study_dir: /scratch/users/$USER/njord-results/accuracy-200d

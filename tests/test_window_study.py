@@ -108,7 +108,7 @@ def test_200d_accuracy_uses_january_model_on_analysis_windows(monkeypatch):
         expected = {
             "config_path": "/scratch/users/student/baltic-sea-forecasting-data/"
                            "njord-025-200d/source_chunks/configs/analysis_ocean.yaml",
-            "graph": "global_cluster_analysis", "epochs": "10", "seed": "42",
+            "graph": "global_cluster_analysis", "epochs": "20", "seed": "42",
             "ar_steps_train": "1", "ar_steps_eval": "1", "batch_size": "1",
             "hidden_dim": "64", "hidden_dim_grid": "32", "hidden_dim_mesh_nodes": "32",
             "hidden_dim_edge": "8", "processor_layers": "6", "encoder_processor_layers": "1",
@@ -142,14 +142,17 @@ def test_200d_probe_gates_full_job(tmp_path, mode, failure, expected):
 set -eu
 width=64
 stage=full
+epochs=preset
 while (( $# )); do
     case "$1" in
         --study-dir) output=$2 ;;
         --window-limit) stage=probe ;;
+        --epochs) epochs=$2 ;;
         --hidden_dim) width=$2 ;;
     esac
     shift
 done
+[[ $stage == probe && $epochs == 1 || $stage == full && $epochs == preset ]]
 echo "$stage$width" >> calls
 if [[ $stage == probe && $FAILURE != none && $width == "$FAIL_WIDTH" ]]; then
     if [[ $FAILURE == oom ]]; then

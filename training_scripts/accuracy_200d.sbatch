@@ -7,7 +7,7 @@
 #SBATCH --gpus=1080ti:1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=24G
-#SBATCH --time=16:00:00
+#SBATCH --time=1-00:00:00
 #SBATCH --output=njord-200d-1g-%j.out
 set -euo pipefail
 
