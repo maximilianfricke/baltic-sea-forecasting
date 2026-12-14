@@ -1,0 +1,13 @@
+# Keep the 200-day AR1 accuracy protocol for both the probe and full training.
+base: ../../training_scripts/experiments/njord_200d_accuracy.yaml
+model:
+  architecture: interaction_network
+  hidden_dim: 32
+  hidden_dim_grid: 16
+  hidden_dim_mesh_nodes: 16
+  hidden_dim_edge: 4
+run:
+  combinations: all
+  epochs: 20
+  seed: 42
+  warmup_steps: 5
