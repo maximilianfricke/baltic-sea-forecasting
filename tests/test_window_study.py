@@ -1,5 +1,7 @@
 import csv
 import json
+import os
+import subprocess
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -56,6 +58,9 @@ def test_every_legal_start_and_no_gaps():
     assert starts[:30] == list(range(30))
     assert starts[30] == 90
     assert starts[-1] == 302
+    ds.ar_steps = 1
+    assert len(window_indices(ds, blocks)) == 132
+    ds.ar_steps = 4
     ds.num_future_atmosphere_steps = 1
     assert len(window_indices(ds, blocks)) == 116
     with pytest.raises(ValueError, match="too short"):
@@ -84,6 +89,81 @@ def test_january_accuracy_launches_matched_single_gpu_cases(monkeypatch):
     launch_experiments(experiment, "2", "neural_lam.graph_parallel_run", [])
     assert [name for name, _ in cases] == ["interaction_network", "graph_transformer"]
     assert cases[0][1] == cases[1][1]
+
+
+def test_200d_accuracy_uses_january_model_on_analysis_windows(monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    experiment = root / "training_scripts/experiments/njord_200d_accuracy.yaml"
+    monkeypatch.setenv("USER", "student")
+    monkeypatch.setenv("SLURM_GPUS_ON_NODE", "1")
+    cases = []
+
+    def record(command, check):
+        run, train = parse_args(command[4:])
+        assert run.impl == "original" and run.paired_test and not run.preload
+        assert run.window_limit is None and run.warmup_steps == 5
+        assert run.study_dir == "/scratch/users/student/njord-results/accuracy-200d"
+        assert run.windows_file == "../../windows.json"
+        assert "--grad_checkpointing" in train
+        expected = {
+            "config_path": "/scratch/users/student/baltic-sea-forecasting-data/"
+                           "njord-025-200d/source_chunks/configs/analysis_ocean.yaml",
+            "graph": "global_cluster_analysis", "epochs": "10", "seed": "42",
+            "ar_steps_train": "1", "ar_steps_eval": "1", "batch_size": "1",
+            "hidden_dim": "64", "hidden_dim_grid": "32", "hidden_dim_mesh_nodes": "32",
+            "hidden_dim_edge": "8", "processor_layers": "6", "encoder_processor_layers": "1",
+            "prior_processor_layers": "1",
+        }
+        for key, value in expected.items():
+            assert train[train.index("--" + key) + 1] == value
+        cases.append((run.architecture, train))
+
+    monkeypatch.setattr("neural_lam.experiment_config.subprocess.run", record)
+    launch_experiments(experiment, "2", "neural_lam.graph_parallel_run", [])
+    assert [name for name, _ in cases] == ["interaction_network", "graph_transformer"]
+    assert cases[0][1] == cases[1][1]
+
+
+@pytest.mark.parametrize("mode,failure,expected", [
+    ("auto", "none", ["probe64", "full64"]),
+    ("auto", "oom", ["probe64", "probe32", "full32"]),
+    ("auto", "error", ["probe64"]),
+    ("h64", "oom", ["probe64"]),
+    ("h32", "none", ["probe32", "full32"]),
+    ("h32", "oom", ["probe32"]),
+])
+def test_200d_probe_gates_full_job(tmp_path, mode, failure, expected):
+    scripts = tmp_path / "training_scripts"
+    scripts.mkdir()
+    wrapper = Path(__file__).resolve().parents[1] / "training_scripts/accuracy_200d.sbatch"
+    # Simulate only the inner Slurm step and redirect its scratch root.
+    script = wrapper.read_text().replace("/scratch/users/$USER", str(tmp_path))
+    (scripts / "run_experiment.sbatch").write_text("""\
+set -eu
+width=64
+stage=full
+while (( $# )); do
+    case "$1" in
+        --study-dir) output=$2 ;;
+        --window-limit) stage=probe ;;
+        --hidden_dim) width=$2 ;;
+    esac
+    shift
+done
+echo "$stage$width" >> calls
+if [[ $stage == probe && $FAILURE != none && $width == "$FAIL_WIDTH" ]]; then
+    if [[ $FAILURE == oom ]]; then
+        mkdir -p "$output/job-123/model"
+        echo '{}' > "$output/job-123/model/oom-rank-0.json"
+    fi
+    exit 1
+fi
+""")
+    env = dict(os.environ, SLURM_SUBMIT_DIR=str(tmp_path), SLURM_JOB_ID="123",
+               SLURM_GPUS_ON_NODE="1", FAILURE=failure, FAIL_WIDTH="32" if mode == "h32" else "64")
+    result = subprocess.run(["bash", "-c", script, "wrapper", mode], env=env)
+    assert (tmp_path / "calls").read_text().splitlines() == expected
+    assert (result.returncode == 0) == expected[-1].startswith("full")
 
 
 def test_overlapping_validation_and_incomplete_copy(tmp_path):

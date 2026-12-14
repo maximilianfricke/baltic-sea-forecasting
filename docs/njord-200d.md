@@ -7,6 +7,50 @@ experiment expects the copied directory to contain `windows.json` and
 [the study YAML](../training_scripts/experiments/njord_200d.yaml). The manifest
 path is relative to the ocean YAML. The result root supports `$USER`.
 
+## Compare 24-hour forecast accuracy on one GPU
+
+From the repository root, submit one job on the `dphpc` account. It requests
+one GTX 1080 Ti, two CPUs and a 16-hour wall-time limit.
+
+```bash
+sbatch training_scripts/accuracy_200d.sbatch auto
+```
+
+The job first runs both architectures for one epoch on four samples per
+split. The probe uses the full graph, a separate result directory and one
+warm-up step. Use its output only to check feasibility. In `auto` mode, if
+the H64 probe writes a CUDA out-of-memory record, the job repeats the probe
+at H32 (32/16/16/4) for **both** models. Other failures stop the job.
+Omit `auto` to require H64, or use `h32` to start directly at H32.
+
+After a successful probe, both models train from scratch in sequence on the
+same GPU, with no halo exchange. The [accuracy preset](../training_scripts/experiments/njord_200d_accuracy.yaml)
+uses the [200-day data paths](../training_scripts/experiments/njord_200d.yaml)
+and matches the January H64 widths (64/32/32/8), six decoder processor layers,
+one encoder and one prior processor layer. The forecast horizon is one day.
+Each model uses seed 42, batch size one, gradient checkpointing and live
+loading. Ten epochs of 132 windows give 1,320 updates, including five warm-up
+steps. The best checkpoint on 28 validation windows is tested on 28 targets
+from July 3 through July 30, 2024. Compare the two models within this run.
+The January experiment used different data, a different grid and fewer updates.
+
+Set `job` to the submitted job number. The following commands show only the
+full comparison once it starts.
+
+```bash
+job=12345
+sed -n '/^Stage 2\/2/,$p' "njord-200d-1g-$job.out" | grep -E '^Stage |^Run |^Epoch |^metrics:|^ACCURACY |Tested best'
+python3 training_scripts/summarize_window_study.py "/scratch/users/$USER/njord-results/accuracy-200d/job-$job"
+```
+
+Report the width shown on the `Stage 2/2` line. Each model also writes
+`test_by_date.csv` with its forecast and the last observed state carried
+forward 24 hours (persistence) on the same dates, variables and cells.
+The two `ACCURACY` lines should report identical persistence scores.
+Probe results live under `accuracy-200d-probe-h64` or `accuracy-200d-probe-h32`.
+
+## Compare four-step forecasts and halo backends on multiple GPUs
+
 From the repository root on the cluster, first check memory and all four cases
 using the production graph, width, halo exchange, validation and test paths:
 

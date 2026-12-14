@@ -1,0 +1,10 @@
+# Use the 200-day graph and data, matching the January H64 model and horizon.
+base: njord_200d.yaml
+model:
+  hidden_dim_edge: 8
+  processor_layers: 6
+run:
+  impl: original
+  ar_steps: 1
+  paired_test: true
+  study_dir: /scratch/users/$USER/njord-results/accuracy-200d
