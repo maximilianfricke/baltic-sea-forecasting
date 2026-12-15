@@ -71,7 +71,9 @@ def slide(title, subtitle=""):
 
 
 def note(fig, text):
-    fig.text(0.027, 0.03, text, fontsize=15, color=MUTED)
+    import textwrap
+    fig.text(0.027, 0.022, "\n".join(textwrap.wrap(text, 160)), fontsize=15, color=MUTED,
+             va="bottom", linespacing=1.35)
 
 
 def clean(ax, grid="x"):
@@ -195,7 +197,7 @@ def speedup(ratio):
 
 def measured_bar(ax, x, runs, color, width=0.6, horizontal=False, label=None):
     """Bar at the mean of the runs, its 95% CI as an error bar and the runs as
-    dots; returns (mean, half-width)."""
+    dots; returns (mean, half-width, end of the drawn data) for placing labels."""
     m, h = mean_ci(runs, label or str(x))
     vals = np.array(list(runs.values()))
     jit = np.linspace(-width * 0.25, width * 0.25, len(vals)) if len(vals) > 1 else [0]
@@ -211,7 +213,7 @@ def measured_bar(ax, x, runs, color, width=0.6, horizontal=False, label=None):
                    linewidths=0.8, zorder=3)
         ax.errorbar(x, m, yerr=h, fmt="none", ecolor=INK, elinewidth=2, capsize=6,
                     capthick=2, zorder=4)
-    return m, h
+    return m, h, max(m + h, vals.max())
 
 
 def methods(n, how="interleaved rounds in one job", steps="8 timed steps after 3 warm-up"):
@@ -657,9 +659,9 @@ def s13_result(out, rs):
                 "memory almost perfectly", "Paper's model, 1°, 4 GPUs")
     ax = fig.add_axes([0.07, 0.15, 0.36, 0.58])
     for x, (k, runs) in enumerate((("rcb", rcb), ("model_bands", wav))):
-        m, h = measured_bar(ax, x, runs, OURS if k == "model_bands" else OTHER, width=0.55,
-                            label=f"slide 13 {k}")
-        ax.text(x, m + h + 15, f"{m:.0f} ms", ha="center", fontsize=22, color=INK)
+        m, h, end = measured_bar(ax, x, runs, OURS if k == "model_bands" else OTHER,
+                                 width=0.55, label=f"slide 13 {k}")
+        ax.text(x, end + 18, f"{m:.0f} ms", ha="center", fontsize=22, color=INK)
     ax.set_xticks([0, 1])
     ax.set_xticklabels([NAMES["rcb"], WAVES], fontsize=17)
     ink_labels(ax, "x")
@@ -737,9 +739,9 @@ def s15_strategies(out, rs):
     order = sorted(keys, key=lambda k: np.mean(list(runs[k].values())), reverse=True)
     ax = fig.add_axes([0.27, 0.13, 0.5, 0.6])
     for y, k in enumerate(order):
-        m, h = measured_bar(ax, y, runs[k], OURS if k.startswith("model_") else OTHER,
-                            horizontal=True, label=f"slide 15 {k}")
-        ax.text(m + h + 8, y, f"{m:.0f} ms", va="center", fontsize=19, color=INK)
+        m, h, end = measured_bar(ax, y, runs[k], OURS if k.startswith("model_") else OTHER,
+                                 horizontal=True, label=f"slide 15 {k}")
+        ax.text(end + 10, y, f"{m:.0f} ms", va="center", fontsize=19, color=INK)
         r, lo, hi = ratios[k]
         txt = "reference" if k == "model_bands" else f"{r:.3f}×  [{lo:.3f}, {hi:.3f}]"
         fig.text(0.8, 0.13 + 0.6 * (y + 0.5) / len(keys), txt, va="center", fontsize=17,
@@ -804,8 +806,8 @@ def s17_one_gpu(out):
     bars = [("original", "Original\nmodel", OTHER), ("ours", "Our code", OURS)]
     ax = fig.add_axes([0.08, 0.17, 0.38, 0.5])
     for x, (k, name, col) in enumerate(bars):
-        m, h = measured_bar(ax, x, runs[k][0], col, width=0.55, label=f"slide 17 {k}")
-        ax.text(x, m + h + 25, f"{m:.0f} ms", ha="center", fontsize=24, color=INK,
+        m, h, end = measured_bar(ax, x, runs[k][0], col, width=0.55, label=f"slide 17 {k}")
+        ax.text(x, end + 25, f"{m:.0f} ms", ha="center", fontsize=24, color=INK,
                 weight="bold" if k == "ours" else "normal")
     ax2 = fig.add_axes([0.55, 0.17, 0.38, 0.5])
     for x, (k, name, col) in enumerate(bars):
@@ -1016,7 +1018,7 @@ def s05_backends(out, rs):
     fig = slide("Two ways to exchange the halo: PhysicsNeMo matches or beats point-to-point",
                 "PhysicsNeMo: NVIDIA's distributed-graph library. Point-to-point: our own "
                 "send/receive between GPUs")
-    cases = [("Paper's model, 4 GPUs", ("ci-1deg", "ci-backends")),
+    cases = [("Paper's model, 4 GPUs", ("ci-backends", "ci-backends")),
              ("Hidden size 128, 2 GPUs", ("ci-extra", "ci-w128-2gpu"))]
     ax = fig.add_axes([0.1, 0.15, 0.82, 0.56])
     notes = []
@@ -1025,8 +1027,9 @@ def s05_backends(out, rs):
         pp = run_medians(study, case, "model_bands@p2p")
         x = i * 3
         for xx, runs, col, name in ((x, pn, OURS, "PhysicsNeMo"), (x + 1, pp, OTHER, "point-to-point")):
-            m, h = measured_bar(ax, xx, runs, col, width=0.9, label=f"slide 20 {case} {name}")
-            ax.text(xx, m + h + 12, f"{m:.0f} ms", ha="center", fontsize=20, color=INK)
+            m, h, end = measured_bar(ax, xx, runs, col, width=0.9,
+                                     label=f"slide 20 {case} {name}")
+            ax.text(xx, end + 14, f"{m:.0f} ms", ha="center", fontsize=20, color=INK)
             if i == 0:
                 ax.bar(0, 0, color=col, label=name)
         ax.text(x + 0.5, -75, label, ha="center", fontsize=20, color=INK)

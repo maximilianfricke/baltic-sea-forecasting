@@ -1,0 +1,41 @@
+{
+ "mode": "train",
+ "impl": "parallel",
+ "architecture": "interaction_network",
+ "halo_backend": "physicsnemo",
+ "partition": "model_bands",
+ "partition_cost_model": "neural_lam/graph_viewer/weights/paper_model_cluster_3level.json",
+ "partition_seconds": 4.461663563997718,
+ "inference_chunk_rows": null,
+ "ranks": 4,
+ "device": "NVIDIA GeForce GTX 1080 Ti",
+ "config_path": "/scratch/users/lluukkonen/njord-data/global_ocean_1.yaml",
+ "graph": "global_cluster_paper_1deg",
+ "hidden_dim": 256,
+ "batch_size": 1,
+ "ar_steps_train": 1,
+ "grad_checkpointing": true,
+ "warmup_steps": 3,
+ "step_ms": [
+  827.9098880011588,
+  693.9119349990506,
+  690.7255149999401,
+  691.2254989874782,
+  690.5031149944989,
+  690.9972459980054,
+  690.6464170024265,
+  691.3323139888234,
+  691.9292629900156,
+  692.2753469989402,
+  691.7911779892165
+ ],
+ "mean_ms": 691.3375473686756,
+ "median_ms": 691.2789064881508,
+ "measured_steps": 8,
+ "peak_gib_per_rank": [
+  7.332973480224609,
+  7.315971374511719,
+  7.3430304527282715,
+  7.344482898712158
+ ]
+}
