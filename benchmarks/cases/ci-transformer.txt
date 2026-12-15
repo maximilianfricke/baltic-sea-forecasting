@@ -1,0 +1,6 @@
+# Confidence intervals for the Graph Transformer (slides 21 and 22), the same
+# setup as ci-1deg.txt so the Interaction Network numbers come from there.
+# Submit with SWEEP_ARGS="--architecture graph_transformer" REPS=10; epochs 1 =
+# 11 steps per run, 3 of them warm-up. Strategies interleave round by round.
+# name           gpus res width layers ar batch ckpt backend         epochs strategies
+ci-gt            4    1   256   6      1  1     1    physicsnemo     1      model_bands,rcb
