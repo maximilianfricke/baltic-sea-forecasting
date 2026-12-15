@@ -131,7 +131,20 @@ class _Built(BaseException):
     pass
 
 
-def build(argv, architecture="interaction_network"):
+def checkpoint_model_key(architecture, state_dict=None):
+    """Select the original decoder layout before constructing the optimizer."""
+    key = ARCHITECTURES[architecture]
+    if architecture == "graph_transformer_full" and state_dict is not None:
+        prefix = "decoder.post_mesh_proj."
+        projection = {name[len(prefix):] for name in state_dict if name.startswith(prefix)}
+        # Earlier models used SiLU -> Linear. A normalized projection has
+        # parameters at indices 0 and 2. Keep strict loading for every layout.
+        if projection == {"1.weight", "1.bias"}:
+            return "graph_transformer_full_legacy"
+    return key
+
+
+def build(argv, architecture="interaction_network", *, checkpoint_state=None):
     """Model, datamodule and args, constructed exactly as train_model does."""
     built = {}
 
@@ -142,7 +155,9 @@ def build(argv, architecture="interaction_network"):
         built["args"] = kwargs["args"]
         raise _Built
 
-    model_key = ARCHITECTURES[architecture]
+    model_key = checkpoint_model_key(architecture, checkpoint_state)
+    if model_key == "graph_transformer_full_legacy":
+        print("Restoring the original full transformer without final mesh LayerNorm.")
     model_class = train_model.MODELS[model_key]
     with (
         mock.patch.dict(

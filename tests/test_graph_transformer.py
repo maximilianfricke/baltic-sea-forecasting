@@ -2,6 +2,7 @@ import pytest
 import torch
 
 from neural_lam.interaction_net import FlexibleNet, InteractionNet
+from neural_lam.models.graph_latent_decoder import GraphLatentDecoder
 from neural_lam.models.graph_layers.graph_transformer import (
     GraphAttention, MeshTransformer,
 )
@@ -51,7 +52,9 @@ def test_empty_mesh_uses_root_projection():
     torch.testing.assert_close(actual, layer.attention.lin_skip(nodes))
 
 
-@pytest.mark.parametrize("variant", ["interaction", "graph_transformer", "graph_transformer_full"])
+@pytest.mark.parametrize("variant", [
+    "interaction", "graph_transformer", "graph_transformer_full", "graph_transformer_full_legacy",
+])
 def test_graph_layers_cover_grid_and_hierarchy_in_both_directions(variant):
     edges = torch.tensor([[0, 1, 0], [1, 0, 0]])
     common = dict(
@@ -74,8 +77,46 @@ def test_graph_layers_cover_grid_and_hierarchy_in_both_directions(variant):
     for seq in processors:
         (layer,) = seq.children()
         assert isinstance(layer, mesh_type)
-        assert isinstance(layer, FullMeshTransformer) == (variant == "graph_transformer_full")
+        assert isinstance(layer, FullMeshTransformer) == variant.startswith("graph_transformer_full")
     assert not any(isinstance(layer, FullMeshTransformer) for layer in grid + hierarchy)
+    assert isinstance(decoder.post_mesh_proj[0], torch.nn.LayerNorm) == (
+        variant == "graph_transformer_full"
+    )
+
+
+@pytest.mark.parametrize("hierarchical", [False, True])
+def test_final_mesh_norm_is_node_local_and_added_once(hierarchical):
+    edges = torch.tensor([[0, 1], [1, 0]])
+
+    def decoder(variant):
+        torch.manual_seed(42)
+        common = dict(g2m_edge_index=edges, m2g_edge_index=edges, mesh_layer=variant,
+                      hidden_dim=64, hidden_dim_mesh_nodes=32, latent_dim=4)
+        if hierarchical:
+            return HiGraphLatentDecoder(
+                **common, m2m_edge_index=[edges, edges], mesh_up_edge_index=[edges],
+                mesh_down_edge_index=[edges], hidden_dim_grid=32, hidden_dim_edge=8,
+                output_dim=2, intra_level_layers=1,
+            )
+        return GraphLatentDecoder(
+            **common, m2m_edge_index=edges, decode_dim=32, grid_state_dim=2, processor_layers=1,
+        )
+
+    def count(model):
+        return sum(p.numel() for p in model.parameters())
+
+    baseline = decoder("graph_transformer_full_legacy")
+    normalized = decoder("graph_transformer_full")
+    assert count(normalized) - count(baseline) == 128
+    assert list(baseline.post_mesh_proj.state_dict()) == ["1.weight", "1.bias"]
+    x = (torch.randn(2, 5, 64) * 1e4).requires_grad_()
+    actual = normalized.post_mesh_proj(x)
+    expected = baseline.post_mesh_proj(torch.nn.functional.layer_norm(x, (64,)))
+    torch.testing.assert_close(actual, expected)
+    torch.testing.assert_close(actual[:, :1], normalized.post_mesh_proj(x[:, :1]))
+    actual.square().mean().backward()
+    for tensor in (x, *normalized.post_mesh_proj.parameters()):
+        assert tensor.grad is not None and torch.isfinite(tensor.grad).all()
 
 
 def test_full_mesh_attention_matches_direct_equations_and_gradients():

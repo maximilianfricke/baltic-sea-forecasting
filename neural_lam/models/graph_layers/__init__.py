@@ -1,9 +1,10 @@
 """GraphEFM operators for grid transfers, mesh-level transfers and mesh processing."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 import torch_geometric as pyg
+from torch import nn
 
 from ...utils import IdentityModule
 from . import graph_transformer, graph_transformer_full, interaction_network
@@ -14,6 +15,14 @@ class GraphLayers:
     grid_mesh: Callable
     hierarchy: Callable
     mesh: Callable
+    final_mesh_norm: bool = False
+
+    def mesh_output_projection(self, hidden_dim, hidden_dim_grid):
+        """Project the last decoder mesh state, optionally normalizing each node."""
+        layers = [nn.SiLU(), nn.Linear(hidden_dim, hidden_dim_grid)]
+        if self.final_mesh_norm:
+            layers.insert(0, nn.LayerNorm(hidden_dim))
+        return nn.Sequential(*layers)
 
     def mesh_sequence(
         self, edge_index, num_gnn_layers, hidden_layers, hidden_dim
@@ -32,6 +41,13 @@ class GraphLayers:
         )
 
 
+_FULL_TRANSFORMER = GraphLayers(
+    graph_transformer.make_grid_mesh_layer,
+    graph_transformer.make_hierarchy_layer,
+    graph_transformer_full.make_mesh_layer,
+    final_mesh_norm=True,
+)
+
 _LAYER_SETS = {
     "interaction": GraphLayers(
         interaction_network.make_grid_mesh_layer,
@@ -43,11 +59,9 @@ _LAYER_SETS = {
         graph_transformer.make_hierarchy_layer,
         graph_transformer.make_mesh_layer,
     ),
-    "graph_transformer_full": GraphLayers(
-        graph_transformer.make_grid_mesh_layer,
-        graph_transformer.make_hierarchy_layer,
-        graph_transformer_full.make_mesh_layer,
-    ),
+    "graph_transformer_full": _FULL_TRANSFORMER,
+    # Reconstruct the original parameter layout when resuming older weights.
+    "graph_transformer_full_legacy": replace(_FULL_TRANSFORMER, final_mesh_norm=False),
 }
 
 

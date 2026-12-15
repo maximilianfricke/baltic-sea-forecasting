@@ -76,10 +76,7 @@ class GraphLatentDecoder(BaseGraphLatentDecoder):
             hidden_dim,
         )
 
-        self.post_mesh_proj = nn.Sequential(
-            nn.SiLU(),
-            nn.Linear(hidden_dim, hidden_dim_grid),
-        )
+        self.post_mesh_proj = layers.mesh_output_projection(hidden_dim, hidden_dim_grid)
 
         # GNN from mesh to grid
         self.m2g_gnn = layers.grid_mesh(

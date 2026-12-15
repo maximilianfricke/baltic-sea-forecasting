@@ -34,12 +34,16 @@ def prepare(case, size, device, overrides, checkpoint=None):
     # The reference runs first, so a missing recipe graph is generated once.
     if not parallel:
         known_graphs.ensure(_option(model_args, "--config_path"), _option(model_args, "--graph"))
-    model, data, args = build(model_args, options.architecture)
+    state = torch.load(checkpoint, map_location="cpu", weights_only=True) if checkpoint else None
+    model, data, args = build(
+        model_args, options.architecture,
+        checkpoint_state=state["state_dict"] if state is not None else None,
+    )
     initialization = f"seed={args.seed}"
-    if checkpoint is not None:
-        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    if state is not None:
         model.load_state_dict(state["state_dict"], strict=True)
         initialization = f"checkpoint_epoch={state['epoch']}"
+        del state
     if not any(isinstance(layer, FullMeshTransformer) for layer in model.modules()):
         raise ValueError("Expected the full mesh transformer")
     blocks = read_windows(options.windows_file, args.config_path)

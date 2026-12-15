@@ -114,9 +114,7 @@ class HiGraphLatentDecoder(BaseGraphLatentDecoder):
             nn.SiLU(), nn.Linear(hidden_dim_grid, hidden_dim)
         )
 
-        self.post_mesh_proj = nn.Sequential(
-            nn.SiLU(), nn.Linear(hidden_dim, hidden_dim_grid)
-        )
+        self.post_mesh_proj = layers.mesh_output_projection(hidden_dim, hidden_dim_grid)
 
     def combine_with_latent(
         self, original_grid_rep, latent_rep, residual_grid_rep, graph_emb

@@ -55,7 +55,9 @@ class GraphEFM(ARProbModel):
         self.crps_weight = args.crps_weight
         self.num_latents_plot = args.num_latents_plot
         variant = getattr(args, "model", "graph_efm")
-        self.node_only = variant in ("graph_transformer", "graph_transformer_full")
+        self.node_only = variant in (
+            "graph_transformer", "graph_transformer_full", "graph_transformer_full_legacy"
+        )
         mesh_layer = variant if self.node_only else "interaction"
 
         # Load graph with static features

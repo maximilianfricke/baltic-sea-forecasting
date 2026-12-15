@@ -1,5 +1,6 @@
 """Read a graph experiment YAML and launch its selected cases in a Slurm step."""
 
+import math
 import os
 import subprocess
 import sys
@@ -13,14 +14,16 @@ ARCHITECTURES = {
     "interaction_network": "graph_efm",
     "graph_transformer": "graph_transformer",
     "graph_transformer_full": "graph_transformer_full",
+    "graph_transformer_full_norm": "graph_transformer_full",  # earlier YAML alias
 }
 HALO_BACKENDS = ("physicsnemo", "p2p")
 
 
 def comparison_models(settings):
     """Preserve the original pair unless the full transformer was requested."""
-    if settings.get("model", {}).get("architecture") == "graph_transformer_full":
-        return ("graph_transformer_full", "interaction_network")
+    architecture = settings.get("model", {}).get("architecture")
+    if architecture in ("graph_transformer_full", "graph_transformer_full_norm"):
+        return (architecture, "interaction_network")
     return ("interaction_network", "graph_transformer")
 
 
@@ -51,6 +54,7 @@ OPTIONS = {
         "batch_size": "--batch_size",
         "ar_steps": "--ar_steps_train --ar_steps_eval",
         "epochs": "--epochs",
+        "optimizer": "--optimizer",
         "seed": "--seed",
         "inference_chunk_rows": "--inference-chunk-rows",
         "metrics_json": "--metrics-json",
@@ -161,6 +165,20 @@ def experiment_arguments(path):
                     args.append("--grad_checkpointing" if value else "--no-grad_checkpointing")
             elif name == "parallel.partition":
                 args.extend(partition_arguments(value))
+            elif name in ("run.lr", "run.min_lr"):
+                try:
+                    rate = float(value)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"Invalid {name}") from exc
+                if (isinstance(value, bool) or not math.isfinite(rate)
+                        or rate < 0 or (key == "lr" and rate == 0)):
+                    raise ValueError(f"Invalid {name}")
+                args.extend(("--" + key, str(rate)))
+            elif name == "run.scheduler":
+                # The graph runner uses ARModel.configure_optimizers directly.
+                # train_model's --scheduler flag selects a different, multi-stage API.
+                if value != "cosine":
+                    raise ValueError("Graph experiments support run.scheduler: cosine")
             elif key in OPTIONS[section]:
                 if type(value) not in (str, int):
                     raise ValueError(f"{name} requires a string or integer")

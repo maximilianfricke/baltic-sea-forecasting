@@ -10,10 +10,29 @@ import torch
 import yaml
 
 from neural_lam.experiment_config import launch_experiments, read_experiment
-from neural_lam.graph_parallel_run import get_loader, get_owners, parse_args
+from neural_lam.graph_parallel_run import checkpoint_model_key, get_loader, get_owners, parse_args
+from neural_lam.models.graph_layers import get_graph_layers
 
 
 RUN_YAML = Path(__file__).resolve().parents[1] / "training_scripts/experiments/base.yaml"
+
+
+def test_default_full_transformer_and_old_checkpoint_layout():
+    arch = "graph_transformer_full"
+    assert checkpoint_model_key(arch) == checkpoint_model_key("graph_transformer_full_norm") == arch
+    x = torch.randn(2, 3, 8)
+    for key in [arch, "graph_transformer_full_legacy"]:
+        projection = get_graph_layers(key).mesh_output_projection(8, 4)
+        saved = projection.state_dict(prefix="decoder.post_mesh_proj.")
+        restored_key = checkpoint_model_key(arch, saved)
+        assert restored_key == key
+        restored = get_graph_layers(restored_key).mesh_output_projection(8, 4)
+        restored.load_state_dict(projection.state_dict(), strict=True)
+        torch.testing.assert_close(restored(x), projection(x))
+    assert checkpoint_model_key("interaction_network", saved) == "graph_efm"
+    assert checkpoint_model_key("graph_transformer", saved) == "graph_transformer"
+    # An incomplete checkpoint must never silently disable the new norm.
+    assert checkpoint_model_key(arch, {"decoder.post_mesh_proj.1.weight": x}) == arch
 
 
 @pytest.mark.parametrize("selection", ["single", "all"])

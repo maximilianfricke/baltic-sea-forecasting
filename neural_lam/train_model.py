@@ -23,6 +23,7 @@ MODELS = {
     "graph_efm": GraphEFM,
     "graph_transformer": GraphEFM,
     "graph_transformer_full": GraphEFM,
+    "graph_transformer_full_legacy": GraphEFM,
     "graph_crps": GraphCRPS,
     "graph_det": GraphDET,
     "EDM": EDM,

@@ -1,0 +1,12 @@
+# Single-GPU January comparison with the final decoder mesh LayerNorm.
+base: njord_1deg_accuracy.yaml
+model:
+  architecture: graph_transformer_full_norm
+run:
+  combinations: all
+  epochs: 200
+  optimizer: adamw
+  scheduler: cosine
+  lr: 0.001
+  min_lr: 0.00001
+  study_dir: /scratch/users/$USER/njord-results/accuracy-1deg-full-norm
