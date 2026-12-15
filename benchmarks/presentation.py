@@ -748,33 +748,36 @@ def s14_waiting(out):
     save(fig, out, "14-waiting.png")
 
 
-def strategy_points(out, name, runs, subtitle, xlim, footnote, prefix=""):
-    """Strategies as points (mean, 95% CI) with the paired difference to WAVES."""
-    keys = list(runs)
+def strategy_points(out, name, runs, subtitle, footnote, prefix=""):
+    """Forest plot: each strategy's step time relative to WAVES, paired 95% CI."""
+    keys = [k for k in runs if k != "model_bands"]
     wav = runs["model_bands"]
     diff = {k: [100 * (v - 1) for v in ratio_ci(runs[k], wav)] for k in keys}  # % slower
-    faster = [k for k in keys if k != "model_bands" and diff[k][2] < 0]
+    faster = [k for k in keys if diff[k][2] < 0]
     title = prefix + (f"{WAVES} is at least as fast as every other strategy" if not faster else
-             f"{WAVES} is within {-min(diff[k][0] for k in faster):.0f}% of the fastest strategy")
+                      f"{WAVES} is within {-min(diff[k][0] for k in faster):.0f}% of the fastest "
+                      "strategy")
     fig = slide(title, subtitle)
-    order = sorted(keys, key=lambda k: np.mean(list(runs[k].values())), reverse=True)
-    ax = fig.add_axes([0.3, 0.22, 0.5, 0.52])
+    order = sorted(keys, key=lambda k: diff[k][0], reverse=True)
+    ax = fig.add_axes([0.3, 0.22, 0.6, 0.5])
     for y, k in enumerate(order):
-        m, h = mean_ci(runs[k], f"{name} {k}")
-        ax.errorbar(m, y, xerr=h, fmt="o", color=OURS if k.startswith("model_") else OTHER,
-                    markersize=11, markeredgecolor=INK, ecolor=INK, elinewidth=2.2, capsize=12,
-                    capthick=2.2, zorder=3)
-        ax.text(m + h + 2, y, f"{m:.0f}", va="center", fontsize=17, color=INK)
-        if k != "model_bands":
-            d, lo, hi = diff[k]
-            fig.text(0.83, 0.22 + 0.52 * (y + 0.5) / len(keys), f"{d:+.1f}% [{lo:+.1f}, {hi:+.1f}]",
-                     va="center", fontsize=16, color=INK)
-    fig.text(0.83, 0.76, f"Step time vs {WAVES}\n[95% CI, paired]", fontsize=16, color=INK)
-    ax.set_yticks(range(len(keys)))
+        d, lo, hi = diff[k]
+        mean_ci(runs[k], f"{name} {k}")  # normality check
+        tie = lo <= 0
+        ax.errorbar(d, y, xerr=[[d - lo], [hi - d]], fmt="o",
+                    color=OURS if k.startswith("model_") else OTHER, markersize=13,
+                    markeredgecolor=INK, ecolor=INK, elinewidth=2.2, capsize=12, capthick=2.2,
+                    zorder=3)
+        ax.text(hi + 0.25, y, f"{d:+.1f}%" + (" (tie)" if tie else ""), va="center",
+                fontsize=18, color=MUTED if tie else INK)
+    ax.axvline(0, color=OURS, linewidth=2, linestyle="--", zorder=1)
+    ax.text(0.15, len(order) - 0.45, f"{WAVES} ({mean_ci(wav, f'{name} model_bands')[0]:.0f} ms)",
+            fontsize=17, color=OURS, weight="bold", va="bottom")
+    ax.set_yticks(range(len(order)))
     ax.set_yticklabels([NAMES[k] for k in order], fontsize=17)
-    ax.set_xlim(*xlim)
-    ax.set_ylim(-0.6, len(keys) - 0.4)
-    clean(ax, grid="x", xlabel=TIME_LABEL + f" (axis starts at {xlim[0]} ms)",
+    ax.set_xlim(-1.5, max(diff[k][2] for k in keys) + 3)
+    ax.set_ylim(-0.6, len(order) - 0.1)
+    clean(ax, grid="x", xlabel=f"Step time relative to {WAVES} [%]",
           ylabel="Partitioning strategy")
     note(fig, footnote)
     save(fig, out, name)
@@ -782,31 +785,24 @@ def strategy_points(out, name, runs, subtitle, xlim, footnote, prefix=""):
 
 STRATEGY_KEYS = ("model_refined", "model_bands", "per_layer_geo_rcb", "mesh0_metis_unweighted",
                  "per_layer_rcb", "rcb")
-STATS = ("run = median of 8 timed steps after 3 warm-up, GPUs synchronised. Point: mean; "
-         "error bar: 95% CI (t). Right: ratio of mean step times, 95% bootstrap CI over rounds "
-         "(paired).")
+STATS = ("Point: ratio of mean step times; error bar: 95% bootstrap CI, paired by round. "
+         "Run = median of 8 timed steps after 3 warm-up.")
 
 
 def s15_strategies(out, rs):
     runs = {k: strategy_runs(k) for k in STRATEGY_KEYS}
-    n = len(runs["model_bands"])
-    strategy_points(out, "15-strategies.png", runs, "Paper's model, 1°, 4 GPUs", (680, 820),
-                    f"n = {n} interleaved rounds from two jobs (the second ran about 2% faster; "
-                    "this cancels in the paired ratios); " + STATS +
+    strategy_points(out, "15-strategies.png", runs, "Paper's model, 1°, 4 GPUs",
+                    f"n = {len(runs['model_bands'])} interleaved rounds from two jobs. " + STATS +
                     " Not shown: Index Chunks (PhysicsNeMo's default), 18% slower in an earlier job.")
 
 
 def s15_strategies_025(out):
     runs = {k: run_medians("ci-025", "ci-q128-strategies", k) for k in STRATEGY_KEYS}
-    peak = {k: max(max(json.load(open(f))["peak_gib_per_rank"]) for f in glob.glob(os.path.join(
-        R, "ci-025", "ci-q128-strategies", "*", f"*-{k}-rep*.json"))) for k in STRATEGY_KEYS}
-    lo, hi = min(peak.values()), max(peak.values())
-    worst = max(peak, key=peak.get)
+    jobs = len({j for j, _ in runs["model_bands"]})
     strategy_points(out, "15b-strategies-025.png", runs, "0.25°, hidden size 128, 4 GPUs",
-                    (680, 730),
-                    f"n = {len(runs['model_bands'])} interleaved rounds in one job; " + STATS +
-                    f" Peak memory of the busiest GPU: {lo:.1f}–{hi:.1f} GiB "
-                    f"(highest: {NAMES[worst]}).", prefix="At 0.25°, too, ")
+                    f"n = {len(runs['model_bands'])} interleaved rounds from "
+                    f"{'one job' if jobs == 1 else f'{jobs} jobs'}. " + STATS,
+                    prefix="At 0.25°, too, ")
 
 
 def s15c_memory(out):
