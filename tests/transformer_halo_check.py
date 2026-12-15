@@ -20,13 +20,12 @@ CASES = ("reference", "physicsnemo", "p2p")
 PRESET = "training_scripts/experiments/transformer_full_1deg_check.yaml"
 
 
-def capture(case, checkpoint, directory, device, overrides):
+def prepare(case, size, device, overrides, checkpoint=None):
     options, model_args = parse_args(["--experiment", PRESET, *overrides])
     rank = dist.get_rank()
     parallel = case != "reference"
-    expected_size = 2 if parallel else 1
-    if dist.get_world_size() != expected_size:
-        raise ValueError(f"{case} requires {expected_size} ranks")
+    if dist.get_world_size() != size or (size == 1) == parallel:
+        raise ValueError(f"Invalid world size {dist.get_world_size()} for {case}, expected {size}")
     pool = SharedCPUs.from_argument(options.shared_cpus)
     dist.barrier()
     if pool:
@@ -36,8 +35,11 @@ def capture(case, checkpoint, directory, device, overrides):
     if not parallel:
         known_graphs.ensure(_option(model_args, "--config_path"), _option(model_args, "--graph"))
     model, data, args = build(model_args, options.architecture)
-    state = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    model.load_state_dict(state["state_dict"], strict=True)
+    initialization = f"seed={args.seed}"
+    if checkpoint is not None:
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        model.load_state_dict(state["state_dict"], strict=True)
+        initialization = f"checkpoint_epoch={state['epoch']}"
     if not any(isinstance(layer, FullMeshTransformer) for layer in model.modules()):
         raise ValueError("Expected the full mesh transformer")
     blocks = read_windows(options.windows_file, args.config_path)
@@ -45,7 +47,7 @@ def capture(case, checkpoint, directory, device, overrides):
     if len(loaders["test"]) != 6:
         raise ValueError("Expected all six January 1° test windows")
     if parallel:
-        owners = get_owners(options.partition, args, expected_size)
+        owners = get_owners(options.partition, args, size)
         edges = graph_parallel._levels(model.m2g_edge_index)[0].cpu().numpy()
         crossing = int((owners[1][edges[0]] != owners[0][edges[1]]).sum())
         if crossing == 0:
@@ -54,11 +56,18 @@ def capture(case, checkpoint, directory, device, overrides):
     else:
         crossing = 0
     if rank == 0:
-        print(f"HALO_CASE case={case} ranks={expected_size} device={device} "
-              f"architecture={options.architecture} checkpoint_epoch={state['epoch']} "
+        print(f"HALO_CASE case={case} ranks={size} device={device} "
+              f"architecture={options.architecture} {initialization} "
               f"crossing_m2g_edges={crossing} test_windows=6", flush=True)
     if pool:
         pool.restore("before_check", rank)
+    return model, loaders, args
+
+
+def capture(case, checkpoint, directory, device, overrides):
+    parallel = case != "reference"
+    model, loaders, args = prepare(case, 2 if parallel else 1, device, overrides, checkpoint)
+    rank = dist.get_rank()
     batch = next(iter(loaders["train"]))
     for dtype in TOLERANCE:
         def cast(batch):
@@ -121,6 +130,17 @@ def compare(directory):
     print("HALO_CHECK PASSED", flush=True)
 
 
+def init_device(name):
+    if name == "cuda":
+        device = torch.device("cuda", int(os.environ["LOCAL_RANK"]))
+        torch.cuda.set_device(device)
+        dist.init_process_group("nccl", device_id=device)
+    else:
+        device = torch.device("cpu")
+        dist.init_process_group("gloo")
+    return device
+
+
 def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("case", choices=(*CASES, "compare"))
@@ -135,13 +155,7 @@ def main():
         return
     if args.checkpoint is None:
         parser.error("--checkpoint is required")
-    if args.device == "cuda":
-        device = torch.device("cuda", int(os.environ["LOCAL_RANK"]))
-        torch.cuda.set_device(device)
-        dist.init_process_group("nccl", device_id=device)
-    else:
-        device = torch.device("cpu")
-        dist.init_process_group("gloo")
+    device = init_device(args.device)
     try:
         capture(args.case, args.checkpoint, args.directory, device, overrides)
     finally:
