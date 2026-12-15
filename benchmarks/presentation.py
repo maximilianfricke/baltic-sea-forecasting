@@ -952,41 +952,41 @@ def s17_scaling(out, rs):
     save(fig, out, "18-scaling.png")
 
 
-def s18b_scaling_w128(out):
-    """Strong scaling at hidden size 128 from 2 GPUs (the smallest count it fits on):
-    fresh launches, interleaved over the GPU counts."""
-    pts = {g: runs_in(f"ci-scaling-w128/w128-{g}gpu-*/*/*-launcher-rep1.json", by="launch")
-           for g in (2, 3, 4)}
-    t2 = np.mean(list(pts[2].values()))
-    s4 = ratio_ci(pts[2], pts[4], paired=False)
-    fig = slide(f"At hidden size 128, going from 2 to 4 GPUs makes a step {s4[0]:.2f}× shorter",
-                f"Hidden size 128 (the largest that fits on 2 GPUs), 1°, WAVES; "
-                f"base case: 2 GPUs, {t2:.0f} ms per step")
-    ax = fig.add_axes([0.1, 0.23, 0.84, 0.48])
-    gs = np.array([2, 3, 4])
-    stats = [mean_ci(pts[g], f"slide 18b {g} GPUs") for g in gs]
-    means = np.array([m for m, _ in stats])
-    ax.errorbar(gs, means, yerr=[h for _, h in stats], fmt="o-", color=OURS, markersize=8,
-                linewidth=2, ecolor=INK, elinewidth=2.2, capsize=12, capthick=2.2, zorder=3,
-                label="measured (mean, 95% CI)")
-    xs = np.linspace(2, 4, 50)
-    ax.plot(xs, t2 * 2 / xs, color=INK, linestyle="--", linewidth=1.5, zorder=2,
-            label="perfect scaling (base × 2 / N)")
-    for g, m in zip(gs, means):
-        if g > 2:
-            r, lo, hi = ratio_ci(pts[2], pts[g], paired=False)
-            txt = f"{m:.0f} ms\n{r:.2f}× [{lo:.2f}, {hi:.2f}]"
-        else:
-            txt = f"{m:.0f} ms (base)"
-        ax.text(g + 0.05, m + t2 * 0.04, txt, fontsize=16, color=INK, va="bottom")
-    ax.legend(frameon=False, fontsize=17, loc="upper right")
-    ax.set_xticks(gs)
-    ax.set_xlim(1.7, 4.5)
-    ax.set_ylim(0, t2 * 1.25)
+def s18b_scaling_wide(out):
+    """Strong scaling at hidden sizes 128 and 256, each from the smallest GPU count it fits
+    on: fresh launches, interleaved over the GPU counts."""
+    series = [(128, (2, 3, 4), GPU_COLOURS[0]), (256, (3, 4), GPU_COLOURS[1])]
+    fig = slide("Wider models scale better", "1°, WAVES; each hidden size from the smallest GPU "
+                "count it fits on. Dashed: perfect scaling from that base")
+    ax = fig.add_axes([0.08, 0.23, 0.66, 0.48])
+    top, n = 0, set()
+    for width, gs, col in series:
+        p = {g: runs_in(f"ci-scaling-w{width}/w{width}-{g}gpu-*/*/*-launcher-rep1.json",
+                        by="launch") for g in gs}
+        n |= {len(v) for v in p.values()}
+        base = gs[0]
+        tb = np.mean(list(p[base].values()))
+        st = [mean_ci(p[g], f"slide 18b w{width} {g} GPUs") for g in gs]
+        ax.errorbar(gs, [m for m, _ in st], yerr=[h for _, h in st], fmt="o-", color=col,
+                    markersize=8, linewidth=2.2, ecolor=INK, elinewidth=2.2, capsize=12,
+                    capthick=2.2, zorder=3, label=f"hidden size {width}")
+        xs = np.linspace(base, 4, 30)
+        ax.plot(xs, tb * base / xs, color=col, linestyle="--", linewidth=1.5, zorder=2)
+        lines = []
+        for b in gs[:-1]:
+            r, lo, hi = ratio_ci(p[b], p[4], paired=False)
+            lines.append(f"{b} → 4: {r:.2f}× [{lo:.2f}, {hi:.2f}], {100 * r / (4 / b):.0f}%")
+        ax.text(4.08, st[-1][0], "\n".join(lines), fontsize=15, color=INK, va="center")
+        top = max(top, tb)
+    ax.legend(frameon=False, fontsize=17, loc="upper right", bbox_to_anchor=(1.0, 1.08))
+    ax.set_xticks([2, 3, 4])
+    ax.set_xlim(1.8, 4.05)
+    ax.set_ylim(0, top * 1.2)
     clean(ax, grid="y", xlabel="Number of GPUs", ylabel=TIME_LABEL)
-    note(fig, f"n = {len(pts[2])} fresh launches per point, interleaved over the GPU counts; run = "
-              "median of 8 timed steps after 3 warm-up. Speed-up: ratio of means, 95% CI (bootstrap).")
-    save(fig, out, "18b-scaling-w128.png")
+    note(fig, f"n = {min(n)} fresh launches per point, interleaved over the GPU counts; run = median "
+              "of 8 timed steps after 3 warm-up. Labels \"a → 4\": speed-up from a to 4 GPUs, 95% CI "
+              "(bootstrap), and efficiency (speed-up / ideal speed-up).")
+    save(fig, out, "18b-scaling-wide.png")
 
 
 def s18_rollout(out, rs):
@@ -1260,8 +1260,7 @@ def slides(out):
     s16_capacity(out)
     s17_one_gpu(out)
     s17_scaling(out, rs)
-    if glob.glob(os.path.join(R, "ci-scaling-w128")):
-        s18b_scaling_w128(out)
+    s18b_scaling_wide(out)
     s18_rollout(out, rs)
     s05_backends(out, rs)
     s19_transformer(out, rs)

@@ -460,23 +460,23 @@ busiest GPU's communication time rises from 9 to 58 to 317 ms.
   13154.
 ---
 
-## 18b · "At hidden size 128, going from 2 to 4 GPUs makes a step 1.71× shorter"
+## 18b · "Wider models scale better"
 
-**In one sentence:** For a model twice as wide, adding GPUs pays off much better: 4 GPUs
-are 1.71× faster than 2, against the ideal 2×.
+**In one sentence:** The wider the model, the closer adding GPUs comes to perfect scaling:
+from 3 to 4 GPUs, hidden size 128 reaches 97% efficiency and the paper's 256 reaches 100%.
 
-**In more detail:** 2 GPUs 625 ms, 3 GPUs 476 ms (1.31×, ideal 1.5×), 4 GPUs 367 ms (1.71×,
-ideal 2×), so 85% parallel efficiency from 2 to 4 GPUs. At hidden size 64 the same step from
-3 to 4 GPUs gains only 13%: a wider model has more compute per GPU for the same
-communication pattern, so communication is a smaller share. Every launch is within 2 ms of
-the others.
+**In more detail:** Hidden size 128: 2 GPUs 625 ms, 3 GPUs 476 ms, 4 GPUs 367 ms; 2 → 4 is
+1.71× (85% of the ideal 2×), 3 → 4 is 1.30× (97% of the ideal 1.33×). Hidden size 256
+(needs at least 3 GPUs): 3 GPUs 938 ms, 4 GPUs 702 ms; 3 → 4 is 1.34× (CI 1.33–1.34), as good
+as perfect. At hidden size 64 (slide 18) the same 3 → 4 step gains only 13%. A wider model
+has more computation per GPU for the same communication pattern, so communication is a
+smaller share of the step. Every launch is within a few ms of the others.
 
 **Setting:**
-- Hidden size 128 (the largest that fits on 2 GPUs), 1°, WAVES, batch 1, 1-step rollout,
-  gradient checkpointing.
-- Job 15865 (`ci-scaling-w128`): 5 fresh-process launches per GPU count, interleaved; GPU
-  clocks logged (steady, no throttling).
-
+- 1°, WAVES, batch 1, 1-step rollout, gradient checkpointing.
+- Jobs 15865 (`ci-scaling-w128`) and 15885 (`ci-scaling-w256`): 5 fresh-process launches per
+  GPU count, interleaved; GPU clocks logged (steady; a few one-second power-cap samples in
+  15885).
 ---
 
 ## 19 · "Split over 4 GPUs, the paper's 7-step training fits at 0.25°"
