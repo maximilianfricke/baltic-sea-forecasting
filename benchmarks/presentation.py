@@ -449,7 +449,7 @@ def s07_span(out, graph, model):
     ax.set_xticklabels([f"GPU {g + 1}" for g in range(4)], fontsize=14)
     ax.set_ylim(0, hi * 1.1)
     clean(ax, grid="y", ylabel="Modelled work [10³ edge updates]",
-          title="Mesh level 0, Coordinate Bisection\n(computed from the partition, not measured)")
+          title="Mesh level 0, Coordinate Bisection")
     ax.title.set_fontsize(16)
     ax.yaxis.label.set_fontsize(15)
     _layer_table(fig, [
