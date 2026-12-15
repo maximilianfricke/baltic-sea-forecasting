@@ -337,6 +337,18 @@ def write_metrics(run, args, size, device, step_seconds, owners, partition_s):
     )
     peaks = [torch.zeros_like(peak) for _ in range(dist.get_world_size())]
     dist.all_gather(peaks, peak)
+    # Caching-allocator counters over the whole run: retries (frees cached blocks
+    # and tries again, synchronising the GPU) show memory pressure near the limit.
+    alloc_keys = ("num_alloc_retries", "num_device_alloc", "num_device_free")
+    stats = torch.cuda.memory_stats(device) if device.type == "cuda" else {}
+    alloc = torch.tensor(
+        [float(stats.get(key, -1)) for key in alloc_keys]
+        + [stats.get("reserved_bytes.all.peak", 0) / 2**30],
+        dtype=torch.float64,
+        device=device,
+    )
+    allocs = [torch.zeros_like(alloc) for _ in range(dist.get_world_size())]
+    dist.all_gather(allocs, alloc)
     if dist.get_rank() != 0:
         return
     step_ms = (times * 1e3).tolist()
@@ -346,6 +358,11 @@ def write_metrics(run, args, size, device, step_seconds, owners, partition_s):
         "median_ms": float(np.median(measured)) if measured else None,
         "measured_steps": len(measured),
         "peak_gib_per_rank": [float(p.item()) for p in peaks],
+        "reserved_peak_gib_per_rank": [float(a[-1].item()) for a in allocs],
+        **{
+            f"{key}_per_rank": [int(a[i].item()) for a in allocs]
+            for i, key in enumerate(alloc_keys)
+        },
     }
     record = {
         "mode": run.mode,
