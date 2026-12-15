@@ -1,0 +1,14 @@
+# Strong scaling at the paper's hidden size 256, WAVES, 1 degree: 3 and 4 GPUs
+# (256 does not fit on 2), 5 fresh-process launches each, interleaved, like
+# ci-scaling-w128.txt. epochs 1 = 11 steps, 3 warm-up.
+# name      gpus res width layers ar batch ckpt backend     epochs strategies
+w256-3gpu-01  3    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-4gpu-01  4    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-3gpu-02  3    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-4gpu-02  4    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-3gpu-03  3    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-4gpu-03  4    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-3gpu-04  3    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-4gpu-04  4    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-3gpu-05  3    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
+w256-4gpu-05  4    1   256   6      1  1     1    physicsnemo 1      launcher:model_bands
