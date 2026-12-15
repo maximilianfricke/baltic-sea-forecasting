@@ -12,6 +12,7 @@ states its point, plus the same slide as SVG; all slides also go, in order, into
 import glob
 import json
 import os
+import re
 import sys
 
 # Third-party
@@ -122,6 +123,101 @@ def rows():
 
 def row(rs, study, case, strategy):
     return rs[(study, case, strategy)]
+
+
+# --- statistics (Hoefler & Belli, SC'15) -------------------------------------
+# The independent unit is a run (a round of the interleaved sweep, or one fresh
+# launch), not a step: steps within a run share the process and the node's
+# state. Each run contributes the median of its timed steps (GPUs synchronised
+# before and after every step). Per configuration we report the arithmetic mean
+# of the runs (times are costs, rule 3) with a 95% t-interval, after checking
+# the runs for normality (Shapiro-Wilk, rule 6). Ratios are ratios of mean
+# times (rule 4) with a 95% bootstrap interval, resampling rounds jointly when
+# the runs were interleaved (paired) and independently otherwise.
+
+TIME_LABEL = "Time per training step [ms]"
+
+
+def runs_in(pattern, by="round"):
+    """{run: median timed step (ms)} of the result files matching a glob under
+    benchmark_results/. by="round": keyed by the round (repN) of an interleaved
+    sweep; by="launch": keyed by the case name, one fresh launch per case."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(R, pattern))):
+        m = re.search(r"-rep(\d+)\.json$", f)
+        if not m:
+            continue
+        d = json.load(open(f))
+        key = int(m.group(1)) if by == "round" else f.replace(os.sep, "/").split("/")[-3]
+        out[key] = float(np.median(d["step_ms"][d["warmup_steps"]:]))
+    assert out, f"no runs match {pattern}"
+    return out
+
+
+def run_medians(study, case, strategy):
+    """{round: median timed step (ms)} of one case and strategy."""
+    return runs_in(os.path.join(study, case, "*", f"{case}-{strategy}-rep*.json"))
+
+
+NORMALITY = []  # (label, Shapiro-Wilk p) of every summarised configuration
+
+
+def mean_ci(runs, label=""):
+    """Mean over runs and the half-width of its 95% t-interval."""
+    from scipy import stats
+    x = np.asarray(list(runs.values() if isinstance(runs, dict) else runs), float)
+    if len(x) >= 3 and np.ptp(x) > 0:
+        NORMALITY.append((label, stats.shapiro(x).pvalue))
+    return x.mean(), stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x))
+
+
+def ratio_ci(slow, fast, paired=True, n=20000):
+    """mean(slow) / mean(fast) with a 95% percentile-bootstrap interval."""
+    rng = np.random.default_rng(0)
+    if paired:
+        keys = sorted(set(slow) & set(fast))
+        a, b = np.array([slow[k] for k in keys]), np.array([fast[k] for k in keys])
+        idx = rng.integers(0, len(keys), (n, len(keys)))
+        boot = a[idx].mean(1) / b[idx].mean(1)
+    else:
+        a, b = np.array(list(slow.values())), np.array(list(fast.values()))
+        boot = (a[rng.integers(0, len(a), (n, len(a)))].mean(1)
+                / b[rng.integers(0, len(b), (n, len(b)))].mean(1))
+    lo, hi = np.percentile(boot, [2.5, 97.5])
+    return a.mean() / b.mean(), lo, hi
+
+
+def speedup(ratio):
+    """'1.11× (95% CI 1.09–1.13×)' from a ratio_ci() triple."""
+    r, lo, hi = ratio
+    return f"{r:.2f}× (95% CI {lo:.2f}–{hi:.2f}×)"
+
+
+def measured_bar(ax, x, runs, color, width=0.6, horizontal=False, label=None):
+    """Bar at the mean of the runs, its 95% CI as an error bar and the runs as
+    dots; returns (mean, half-width)."""
+    m, h = mean_ci(runs, label or str(x))
+    vals = np.array(list(runs.values()))
+    jit = np.linspace(-width * 0.25, width * 0.25, len(vals)) if len(vals) > 1 else [0]
+    if horizontal:
+        ax.barh(x, m, height=width, color=color, zorder=1)
+        ax.scatter(vals, x + np.asarray(jit), s=14, color="white", edgecolors=INK,
+                   linewidths=0.8, zorder=3)
+        ax.errorbar(m, x, xerr=h, fmt="none", ecolor=INK, elinewidth=2, capsize=6,
+                    capthick=2, zorder=4)
+    else:
+        ax.bar(x, m, width=width, color=color, zorder=1)
+        ax.scatter(x + np.asarray(jit), vals, s=14, color="white", edgecolors=INK,
+                   linewidths=0.8, zorder=3)
+        ax.errorbar(x, m, yerr=h, fmt="none", ecolor=INK, elinewidth=2, capsize=6,
+                    capthick=2, zorder=4)
+    return m, h
+
+
+def methods(n, how="interleaved rounds in one job", steps="8 timed steps after 3 warm-up"):
+    """Standard one-line statistics note."""
+    return (f"n = {n} runs per bar ({how}); run = median of {steps}, GPUs synchronised. "
+            "Bar: mean; error bar: 95% CI (t); dots: runs.")
 
 
 def owners(case_dir, strategy, graph):
@@ -547,27 +643,35 @@ def s12_layers(out, graph, model):
     save(fig, out, "12-layers.png")
 
 
+CI_STRATEGIES = ("ci-1deg", "ci-strategies")  # job 15800: 10 interleaved rounds
+
+
+def strategy_runs(k):
+    return run_medians(*CI_STRATEGIES, k)
+
+
 def s13_result(out, rs):
-    rcb = row(rs, "scaling-1deg", "w256-4gpu", "rcb")
-    wav = row(rs, "scaling-1deg", "w256-4gpu", "model_bands")
-    fig = slide(f"{WAVES} trains 10% faster and balances memory almost perfectly",
-                "Paper's model, 1°, 4 GPUs")
+    rcb, wav = strategy_runs("rcb"), strategy_runs("model_bands")
+    r = ratio_ci(rcb, wav)
+    fig = slide(f"{WAVES} cuts the step time by {100 * (1 - 1 / r[0]):.0f}% and balances "
+                "memory almost perfectly", "Paper's model, 1°, 4 GPUs")
     ax = fig.add_axes([0.07, 0.15, 0.36, 0.58])
-    ax.bar([0, 1], [rcb["median"], wav["median"]], width=0.55, color=[OTHER, OURS])
-    for x, v in ((0, rcb["median"]), (1, wav["median"])):
-        ax.text(x, v + 12, f"{v:.0f} ms", ha="center", fontsize=22, color=INK)
+    for x, (k, runs) in enumerate((("rcb", rcb), ("model_bands", wav))):
+        m, h = measured_bar(ax, x, runs, OURS if k == "model_bands" else OTHER, width=0.55,
+                            label=f"slide 13 {k}")
+        ax.text(x, m + h + 15, f"{m:.0f} ms", ha="center", fontsize=22, color=INK)
     ax.set_xticks([0, 1])
     ax.set_xticklabels([NAMES["rcb"], WAVES], fontsize=17)
     ink_labels(ax, "x")
-    ax.set_ylim(0, rcb["median"] * 1.18)
-    ax.set_yticks([])
-    ax.set_title("Time per training step", fontsize=20, color=MUTED, loc="left")
-    clean(ax, grid=None)
-    ax.spines["left"].set_visible(False)
+    ax.set_ylim(0, max(rcb.values()) * 1.18)
+    ax.tick_params(axis="y", labelsize=14)
+    ax.set_title(TIME_LABEL, fontsize=20, color=MUTED, loc="left")
+    clean(ax, grid="y")
     ax2 = fig.add_axes([0.53, 0.15, 0.42, 0.58])
     peaks = {}
     for k in ("rcb", "model_bands"):
-        f = glob.glob(os.path.join(R, "scaling-1deg/w256-4gpu/*", f"*-{k}-rep1.json"))[0]
+        f = glob.glob(os.path.join(R, CI_STRATEGIES[0], CI_STRATEGIES[1], "*",
+                                   f"*-{k}-rep1.json"))[0]
         peaks[k] = json.load(open(f))["peak_gib_per_rank"]
     for i, k in enumerate(("rcb", "model_bands")):
         x = np.arange(4) + i * 5
@@ -579,11 +683,12 @@ def s13_result(out, rs):
     ax2.set_xticklabels([NAMES["rcb"], WAVES], fontsize=17)
     ink_labels(ax2, "x")
     ax2.set_ylim(0, 9.8)
-    ax2.set_yticks([])
-    ax2.set_title("Peak memory, one bar per GPU", fontsize=20, color=MUTED, loc="left")
-    clean(ax2, grid=None)
-    ax2.spines["left"].set_visible(False)
-    note(fig, "Median of 3 interleaved runs each; same total work, same total memory.")
+    ax2.tick_params(axis="y", labelsize=14)
+    ax2.set_title("Peak memory per GPU [GiB], one bar per GPU", fontsize=20, color=MUTED,
+                  loc="left")
+    clean(ax2, grid="y")
+    note(fig, methods(len(rcb)) + f" Speed-up {speedup(r)}, paired by round. "
+              "Memory: identical in every run.")
     save(fig, out, "13-result.png")
 
 
@@ -619,27 +724,38 @@ def s14_waiting(out):
 
 
 def s15_strategies(out, rs):
-    fig = slide(f"{WAVES} is at least as fast as every other strategy",
-                "Paper's model, 1°, 4 GPUs, time per training step")
     keys = ["model_refined", "model_bands", "per_layer_geo_rcb", "mesh0_metis_unweighted",
             "per_layer_rcb", "rcb"]
-    vals = [row(rs, "scaling-1deg", "w256-4gpu", k)["median"] for k in keys]
-    order = np.argsort(vals)
-    ax = fig.add_axes([0.3, 0.12, 0.62, 0.62])
-    for y, i in enumerate(order[::-1]):
-        k = keys[i]
-        ax.barh(y, vals[i], height=0.6, color=OURS if k.startswith("model_") else OTHER)
-        ax.text(vals[i] + 5, y, f"{vals[i]:.0f} ms", va="center", fontsize=19, color=INK)
+    runs = {k: strategy_runs(k) for k in keys}
+    wav = runs["model_bands"]
+    ratios = {k: ratio_ci(runs[k], wav) for k in keys}  # > 1: WAVES faster
+    faster = [k for k in keys if ratios[k][2] < 1]  # significantly faster than WAVES
+    title = (f"{WAVES} is at least as fast as every other strategy" if not faster else
+             f"{WAVES} is within {100 * (1 - min(ratios[k][0] for k in faster)):.0f}% "
+             "of the fastest strategy")
+    fig = slide(title, "Paper's model, 1°, 4 GPUs")
+    order = sorted(keys, key=lambda k: np.mean(list(runs[k].values())), reverse=True)
+    ax = fig.add_axes([0.27, 0.13, 0.5, 0.6])
+    for y, k in enumerate(order):
+        m, h = measured_bar(ax, y, runs[k], OURS if k.startswith("model_") else OTHER,
+                            horizontal=True, label=f"slide 15 {k}")
+        ax.text(m + h + 8, y, f"{m:.0f} ms", va="center", fontsize=19, color=INK)
+        r, lo, hi = ratios[k]
+        txt = "reference" if k == "model_bands" else f"{r:.3f}×  [{lo:.3f}, {hi:.3f}]"
+        fig.text(0.8, 0.13 + 0.6 * (y + 0.5) / len(keys), txt, va="center", fontsize=17,
+                 color=OURS if k == "model_bands" else INK)
+    fig.text(0.8, 0.75, f"time / {WAVES} time\n(95% CI, paired)", fontsize=16, color=MUTED)
     ax.set_yticks(range(len(keys)))
-    ax.set_yticklabels([NAMES[keys[i]] for i in order[::-1]])
+    ax.set_yticklabels([NAMES[k] for k in order])
     ax.set_xlim(0, 880)
-    ax.set_xticks([])
-    clean(ax, grid=None)
-    ax.spines["bottom"].set_visible(False)
+    ax.set_ylim(-0.6, len(keys) - 0.4)
+    ax.tick_params(axis="x", labelsize=14)
+    ax.set_title(TIME_LABEL, fontsize=18, color=MUTED, loc="left")
+    clean(ax, grid="x")
     ax.tick_params(left=False)
-    ink_labels(ax, size=20)
-    note(fig, "The top four differ by less than the run-to-run variation (up to 5%). Not shown: "
-              "PhysicsNeMo's default split (Index Chunks, by node number), 18% slower.")
+    ink_labels(ax, size=19)
+    note(fig, methods(len(wav)) + " Not shown: Index Chunks (PhysicsNeMo's default), "
+              "18% slower in an earlier job.")
     save(fig, out, "15-strategies.png")
 
 
@@ -665,73 +781,94 @@ def s16_capacity(out):
 
 
 def one_gpu_runs():
-    """Per-run medians (ms) and peaks (GiB) at width 64 on one GPU, job 13206:
-    the original model and our code through the same launcher, one model per
-    fresh process, interleaved."""
-    def runs(pattern):
-        files = sorted(glob.glob(os.path.join(R, "diag-launcher", pattern)))
-        ds = [json.load(open(f)) for f in files]
-        return [d["median_ms"] for d in ds], [max(d["peak_gib_per_rank"]) for d in ds]
+    """Runs of the original model and our code on one GPU, job 15804: 10 fresh
+    launches each through the same launcher, alternating; keyed by launch
+    number so original and ours pair up."""
+    def runs(prefix, kind):
+        r = runs_in(f"ci-1gpu/{prefix}-*/*/{prefix}-*-{kind}-rep1.json", by="launch")
+        return {k.split("-")[-1]: v for k, v in r.items()}
 
-    return {"original": runs("orig-?/*/*-rep1.json"), "ours": runs("ours-?/*/*-rep1.json")}
+    def peak(prefix):
+        f = sorted(glob.glob(os.path.join(R, f"ci-1gpu/{prefix}-*/*/*-rep1.json")))[0]
+        return max(json.load(open(f))["peak_gib_per_rank"])
+
+    return {"original": (runs("orig", "original"), peak("orig")),
+            "ours": (runs("ours", "launcher"), peak("ours"))}
 
 
 def s17_one_gpu(out):
     runs = one_gpu_runs()
-    t0, t1 = np.median(runs["original"][0]), np.median(runs["ours"][0])
-    fig = slide(f"On one GPU, our code is already {100 * (1 - t1 / t0):.0f}% faster "
-                "than the original",
+    r = ratio_ci(runs["original"][0], runs["ours"][0])
+    fig = slide(f"On one GPU, our code already cuts the step time by {100 * (1 - 1 / r[0]):.0f}%",
                 "Paper's model at hidden size 64 (the largest that fits), 1°, one GPU")
     bars = [("original", "Original\nmodel", OTHER), ("ours", "Our code", OURS)]
-    for panel, (metric, unit, title, top) in enumerate(
-            ((0, "ms", "Time per training step", 1000), (1, "GiB", "Peak memory", 9.2))):
-        ax = fig.add_axes([0.08 + panel * 0.47, 0.17, 0.38, 0.5])
-        for x, (k, name, col) in enumerate(bars):
-            v = np.median(runs[k][metric])
-            ax.bar(x, v, width=0.55, color=col)
-            ax.text(x, v + top * 0.02, f"{v:.0f} ms" if metric == 0 else f"{v:.2f} GiB",
-                    ha="center", fontsize=24, color=INK, weight="bold" if k == "ours" else "normal")
-        ax.set_xticks([0, 1])
-        ax.set_xticklabels([b[1] for b in bars], fontsize=19)
-        ink_labels(ax, "x")
-        ax.set_ylim(0, top)
-        ax.set_yticks([])
-        ax.set_title(title, fontsize=20, color=MUTED, loc="left")
-        clean(ax, grid=None)
-        ax.spines["left"].set_visible(False)
+    ax = fig.add_axes([0.08, 0.17, 0.38, 0.5])
+    for x, (k, name, col) in enumerate(bars):
+        m, h = measured_bar(ax, x, runs[k][0], col, width=0.55, label=f"slide 17 {k}")
+        ax.text(x, m + h + 25, f"{m:.0f} ms", ha="center", fontsize=24, color=INK,
+                weight="bold" if k == "ours" else "normal")
+    ax2 = fig.add_axes([0.55, 0.17, 0.38, 0.5])
+    for x, (k, name, col) in enumerate(bars):
+        ax2.bar(x, runs[k][1], width=0.55, color=col)
+        ax2.text(x, runs[k][1] + 0.25, f"{runs[k][1]:.2f} GiB", ha="center", fontsize=24,
+                 color=INK, weight="bold" if k == "ours" else "normal")
+    for a, title, top in ((ax, TIME_LABEL, 1000), (ax2, "Peak memory [GiB]", 9.2)):
+        a.set_xticks([0, 1])
+        a.set_xticklabels([b[1] for b in bars], fontsize=19)
+        ink_labels(a, "x")
+        a.set_ylim(0, top)
+        a.tick_params(axis="y", labelsize=14)
+        a.set_title(title, fontsize=20, color=MUTED, loc="left")
+        clean(a, grid="y")
     n = len(runs["ours"][0])
-    note(fig, f"Same launcher and timing for both, {n} runs each, one model per fresh process, "
-              "interleaved; every run within 1 ms of its median.")
+    note(fig, methods(n, "fresh launches through the same launcher, alternating") +
+         f" Speed-up {speedup(r)}. Memory: identical in every run.")
     save(fig, out, "17-one-gpu.png")
 
 
 def s17_scaling(out, rs):
-    # One-GPU reference: our code through the launcher (slide 17, job 13206)
-    t1 = np.median(one_gpu_runs()["ours"][0])
-    pts = [(g, row(rs, "scaling-1deg", f"w64-{g}gpu", "model_bands")["median"])
-           for g in (2, 3, 4)]
-    fig = slide(f"4 GPUs make a training step {t1 / pts[-1][1]:.1f}× shorter, "
-                "communication included",
-                "Hidden size 64 (the largest that fits on one GPU), measured time per training step")
+    one = one_gpu_runs()["ours"][0]
+    pts = {1: one}
+    pts.update({g: run_medians("ci-extra", f"ci-w64-{g}gpu", "model_bands") for g in (2, 3, 4)})
+    t1 = np.mean(list(one.values()))
+    s4 = ratio_ci(one, pts[4], paired=False)
+    fig = slide(f"4 GPUs make a training step {s4[0]:.1f}× shorter, communication included",
+                "Hidden size 64 (the largest that fits on one GPU), WAVES; "
+                f"base case: our code on 1 GPU, {t1:.0f} ms per step")
     ax = fig.add_axes([0.1, 0.15, 0.82, 0.56])
-    ax.bar(1, t1, width=0.6, color=OTHER)
-    ax.text(1, t1 + 18, f"{t1:.0f} ms", ha="center", fontsize=20, color=INK)
-    for g, t in pts:
-        ax.bar(g, t, width=0.6, color=OURS)
-        ax.plot([g - 0.34, g + 0.34], [t1 / g, t1 / g], color=INK, linestyle="--",
-                linewidth=2.2, zorder=3)
-        ax.text(g, max(t, t1 / g) + 18, f"{t:.0f} ms  ·  {t1 / t:.1f}× faster", ha="center",
-                fontsize=20, color=INK)
-    ax.plot([], [], color=INK, linestyle="--", label="perfect scaling (one GPU's time / N)")
+    gs = np.array(sorted(pts))
+    means = []
+    for g in gs:
+        m, h = mean_ci(pts[g], f"slide 18 {g} GPUs")
+        means.append(m)
+        vals = np.array(list(pts[g].values()))
+        ax.scatter(np.full(len(vals), g) + np.linspace(-0.06, 0.06, len(vals)), vals, s=14,
+                   color="white", edgecolors=INK, linewidths=0.8, zorder=3)
+        ax.errorbar(g, m, yerr=h, fmt="o", color=OURS, markersize=10, ecolor=INK,
+                    elinewidth=2, capsize=6, capthick=2, zorder=4)
+        if g > 1:
+            r, lo, hi = ratio_ci(one, pts[g], paired=False)
+            ax.text(g + 0.08, m + 20, f"{m:.0f} ms · {r:.2f}×\n[{lo:.2f}, {hi:.2f}]",
+                    fontsize=17, color=INK, va="bottom")
+        else:
+            ax.text(g + 0.08, m + 20, f"{m:.0f} ms (base)", fontsize=17, color=INK,
+                    va="bottom")
+    ax.plot(gs, means, color=OURS, linewidth=2.5, zorder=2, label="measured (mean, 95% CI)")
+    xs = np.linspace(1, 4, 50)
+    ax.plot(xs, t1 / xs, color=INK, linestyle="--", linewidth=1.8, zorder=2,
+            label="perfect scaling (base / N)")
     ax.legend(frameon=False, fontsize=18, loc="upper right")
-    ax.set_xticks([1, 2, 3, 4])
-    ax.set_xticklabels(["1 GPU", "2 GPUs", "3 GPUs", "4 GPUs"], fontsize=21)
+    ax.set_xticks(gs)
+    ax.set_xticklabels([f"{g} GPU" + ("s" if g > 1 else "") for g in gs], fontsize=20)
     ink_labels(ax, "x")
-    ax.set_ylabel("ms per training step", fontsize=18, color=MUTED)
-    ax.set_ylim(0, t1 * 1.25)
+    ax.set_xlim(0.7, 4.6)
+    ax.set_ylim(0, t1 * 1.15)
+    ax.tick_params(axis="y", labelsize=14)
+    ax.set_title(TIME_LABEL, fontsize=18, color=MUTED, loc="left")
     clean(ax, grid="y")
-    note(fig, "Our code throughout; 1 GPU as on the previous slide. "
-              "Communication grows with the GPU count.")
+    note(fig, f"n = {len(one)} runs per point (1 GPU: fresh launches; 2–4 GPUs: rounds in one "
+              "process); run = median of 8 timed steps. Speed-up: ratio of means, 95% CI "
+              "(bootstrap). Communication grows with the GPU count.")
     save(fig, out, "18-scaling.png")
 
 
@@ -740,24 +877,27 @@ def s18_rollout(out, rs):
                 "Training on 7-step forecasts keeps multi-day forecasts accurate; "
                 "peak memory per GPU at 0.25° (675k grid points)")
     cap = 11.0  # GTX 1080 Ti
-    pts = [("4 GPUs, 1 step", row(rs, "scaling-025", "q128-4gpu", "model_refined")),
-           ("4 GPUs, 4 steps", row(rs, "settings-extra", "q128-ar4", "model_refined")),
-           ("4 GPUs, 7 steps", row(rs, "settings-extra", "q128-ar7", "model_refined"))]
+    pts = [("4 GPUs, 1 step", "ci-q128-ar1"), ("4 GPUs, 4 steps", "ci-q128-ar4"),
+           ("4 GPUs, 7 steps", "ci-q128-ar7")]
+    pts = [(name, {"peak": max(json.load(open(glob.glob(os.path.join(
+                R, "ci-extra", case, "*", f"{case}-model_refined-rep1.json"))[0]))["peak_gib_per_rank"])},
+            mean_ci(run_medians("ci-extra", case, "model_refined"), f"slide 19 {case}"))
+           for name, case in pts]
     ax = fig.add_axes([0.24, 0.13, 0.66, 0.58])
     ax.barh(3, cap, height=0.55, color="white", edgecolor=WARN, hatch="//", linewidth=2)
     ax.text(cap + 0.25, 3, "out of memory", va="center", fontsize=24, color=WARN,
             weight="bold")
     ax.text(-0.3, 3, "1 GPU, 1 step", ha="right", va="center", fontsize=24, color=INK,
             weight="bold")
-    for y, (name, r) in zip((2, 1, 0), pts):
+    for y, (name, r, (t, h)) in zip((2, 1, 0), pts):
         last = y == 0
         ax.barh(y, r["peak"], height=0.55, color=OURS if last else OTHER)
         ax.text(r["peak"] + 0.25, y, f"{r['peak']:.1f} GiB", va="center", fontsize=24,
                 color=INK, weight="bold" if last else "normal")
         ax.text(-0.3, y + 0.06, name, ha="right", va="bottom", fontsize=24,
                 color=OURS if last else INK, weight="bold")
-        ax.text(-0.3, y - 0.04, f"{r['median'] / 1e3:.1f} s per training step", ha="right", va="top", fontsize=17,
-                color=MUTED)
+        ax.text(-0.3, y - 0.04, f"{t / 1e3:.2f} s per step [{(t - h) / 1e3:.2f}, {(t + h) / 1e3:.2f}]", ha="right",
+                va="top", fontsize=17, color=MUTED)
     ax.plot([cap, cap], [-0.45, 3.45], color=INK, linestyle="--", linewidth=2.5)
     ax.text(cap, 3.55, f"GPU memory: {cap:.0f} GiB", ha="center", va="bottom", fontsize=22,
             color=INK, weight="bold")
@@ -765,7 +905,8 @@ def s18_rollout(out, rs):
     ax.set_ylim(-0.5, 4.0)
     ax.axis("off")
     note(fig, "1 GPU: the original model runs out of memory at hidden sizes 64, 96 and 128. 4 GPUs: "
-              "paper's layers at hidden size 128, WAVES + SURF, gradient checkpointing.")
+              "hidden size 128, WAVES + SURF, checkpointing. Time: mean [95% CI] of 10 rounds; "
+              "memory: identical in every run.")
     save(fig, out, "19-rollout.png")
 
 
@@ -875,27 +1016,30 @@ def s05_backends(out, rs):
     fig = slide("Two ways to exchange the halo: PhysicsNeMo matches or beats point-to-point",
                 "PhysicsNeMo: NVIDIA's distributed-graph library. Point-to-point: our own "
                 "send/receive between GPUs")
-    cases = [("Paper's model, 4 GPUs", ("scaling-1deg", "w256-4gpu"), ("settings-1deg", "p2p")),
-             ("Hidden size 128, 2 GPUs", ("scaling-1deg", "w128-2gpu"),
-              ("settings-1deg", "w128-2gpu-p2p"))]
+    cases = [("Paper's model, 4 GPUs", ("ci-1deg", "ci-backends")),
+             ("Hidden size 128, 2 GPUs", ("ci-extra", "ci-w128-2gpu"))]
     ax = fig.add_axes([0.1, 0.15, 0.82, 0.56])
-    for i, (label, pn, p2p) in enumerate(cases):
-        a = row(rs, *pn, "model_bands")["median"]
-        b = row(rs, *p2p, "model_bands")["median"]
+    notes = []
+    for i, (label, (study, case)) in enumerate(cases):
+        pn = run_medians(study, case, "model_bands@physicsnemo")
+        pp = run_medians(study, case, "model_bands@p2p")
         x = i * 3
-        ax.bar(x, a, width=0.9, color=OURS, label="PhysicsNeMo" if i == 0 else None)
-        ax.bar(x + 1, b, width=0.9, color=OTHER, label="point-to-point" if i == 0 else None)
-        for xx, v in ((x, a), (x + 1, b)):
-            ax.text(xx, v + 10, f"{v:.0f} ms", ha="center", fontsize=20, color=INK)
+        for xx, runs, col, name in ((x, pn, OURS, "PhysicsNeMo"), (x + 1, pp, OTHER, "point-to-point")):
+            m, h = measured_bar(ax, xx, runs, col, width=0.9, label=f"slide 20 {case} {name}")
+            ax.text(xx, m + h + 12, f"{m:.0f} ms", ha="center", fontsize=20, color=INK)
+            if i == 0:
+                ax.bar(0, 0, color=col, label=name)
         ax.text(x + 0.5, -75, label, ha="center", fontsize=20, color=INK)
+        r, lo, hi = ratio_ci(pp, pn)
+        notes.append(f"{label.lower()}: {r:.2f}× [{lo:.2f}, {hi:.2f}]")
     ax.set_xticks([])
-    ax.set_yticks([])
     ax.set_ylim(0, 850)
-    ax.legend(frameon=False, fontsize=19, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.08))
-    clean(ax, grid=None)
-    ax.spines["left"].set_visible(False)
-    note(fig, f"Time per training step with {WAVES}, median of 3 interleaved runs. "
-              "Correctness: both backends match one GPU to round-off.")
+    ax.tick_params(axis="y", labelsize=14)
+    ax.set_title(TIME_LABEL, fontsize=18, color=MUTED, loc="left")
+    ax.legend(frameon=False, fontsize=19, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.1))
+    clean(ax, grid="y")
+    note(fig, methods(10, "both backends interleaved in one process") +
+         " Point-to-point / PhysicsNeMo time, paired: " + "; ".join(notes) + ".")
     save(fig, out, "20-backends.png")
 
 
@@ -928,11 +1072,11 @@ def draw_stack(ax, graph, own, layers=(0, 1, 2), sizes=(0.25, 1.2, 4.0),
 
 def s21_takeaways(out, rs):
     fig = slide("Takeaways")
-    rcb = row(rs, "scaling-1deg", "w256-4gpu", "rcb")["median"]
+    r = ratio_ci(strategy_runs("rcb"), strategy_runs("model_bands"))[0]
     wav = row(rs, "scaling-1deg", "w256-4gpu", "model_bands")["median"]
     gt = row(rs, "transformer", "w256-4gpu", "model_bands")["median"]
     cards = [
-        (f"{100 * (rcb / wav - 1):.0f}%", "faster training\nwith WAVES",
+        (f"{100 * (1 - 1 / r):.0f}%", "shorter training step\nwith WAVES",
          "partition chosen by a\nstep-time model; memory\nbalanced to within 0.4%"),
         ("5×", "larger hidden size\non four GPUs",
          "than on one; the speed-up\nis capped by communication"),

@@ -60,7 +60,9 @@ def file_label(label):
 
 
 def main():
-    sweep = argparse.ArgumentParser(add_help=False)
+    # allow_abbrev=False: the training flag --halo-backend must not be read as
+    # an abbreviation of --halo-backends
+    sweep = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     sweep.add_argument("--strategies", required=True)
     sweep.add_argument("--reps", type=int, default=3)
     sweep.add_argument("--cost", required=True)
