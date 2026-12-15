@@ -1,0 +1,10 @@
+# The 2-GPU point of slide 18: hidden size 64, WAVES, 1 degree, 5 fresh-process
+# launches, because inside one process the first 2-GPU run took 379 ms and the
+# rest 452 ms (ci-extra ci-w64-2gpu). Submit with --gpus=1080ti:2
+# --cpus-per-task=4 --mem=32G. epochs 1 = 11 steps, 3 warm-up.
+# name        gpus res width layers ar batch ckpt backend     epochs strategies
+w64-2gpu-01   2    1   64    6      1  1     1    physicsnemo 1      launcher:model_bands
+w64-2gpu-02   2    1   64    6      1  1     1    physicsnemo 1      launcher:model_bands
+w64-2gpu-03   2    1   64    6      1  1     1    physicsnemo 1      launcher:model_bands
+w64-2gpu-04   2    1   64    6      1  1     1    physicsnemo 1      launcher:model_bands
+w64-2gpu-05   2    1   64    6      1  1     1    physicsnemo 1      launcher:model_bands
