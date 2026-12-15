@@ -1,0 +1,1 @@
+{"communication (NCCL, incl. waiting)": 75.26750559999839, "matrix multiply": 343.2146500000037, "other kernels": 307.6608564000056, "steps": 5}

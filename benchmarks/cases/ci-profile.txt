@@ -1,0 +1,7 @@
+# GPU kernel time per GPU (slides 6 and 14) with confidence intervals: the
+# paper's model on 4 GPUs, Coordinate Bisection and WAVES, 10 interleaved
+# rounds, 5 profiled steps in every round. Submit with REPS=10 and
+# SWEEP_ARGS="--profile-steps 5 --profile-all-rounds". epochs 1 = 11 steps,
+# 3 warm-up.
+# name         gpus res width layers ar batch ckpt backend     epochs strategies
+ci-profile     4    1   256   6      1  1     1    physicsnemo 1      rcb,model_bands

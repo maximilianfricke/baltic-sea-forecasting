@@ -82,11 +82,45 @@ interleaved with the other strategies. Numbers are medians of all measured steps
    MLPs. Partitioning matters less for it (`model_bands` 3% faster than RCB at width 256,
    all strategies tie at width 128), and at width 128 it gains little from 2 to 4 GPUs (303 →
    282 ms). This compares speed only, not forecast quality. *Figure: `architectures.png`.*
+   These numbers are for the earlier attention-only transformer; the full mesh Transformer
+   now on `main` is re-measured below.
 
 9. **The benchmark harness agrees with the documented launcher.** The default run through
    `training_scripts/run_experiment.sbatch` with timing switched on gives 2,738 ms per step;
    the harness measured 2,733–2,913 ms for the same setting (3 runs). The difference is within
    the run-to-run variation on the node.
+
+## Confidence intervals
+
+The presentation's numbers come from repeated runs analysed following Hoefler and Belli,
+*Scientific Benchmarking of Parallel Computing Systems* (SC 2015). The independent unit is a
+run: one round of an interleaved sweep (all strategies once, in shuffled order, in one
+process), or one fresh launch. A run's value is the median of its 8 timed steps after 3
+warm-up steps. Per configuration we report the mean with a 95% t-interval and check
+normality with Shapiro–Wilk. Ratios are ratios of mean step times with a 95% percentile
+bootstrap (20,000 resamples), paired by round when the configurations were interleaved.
+Rounds from several jobs are pooled and stay paired within their own round.
+
+| Measurement | Result (mean, 95% CI) | Jobs |
+| --- | --- | --- |
+| Strategies, paper's model, 1°, 4 GPUs (20 rounds) | `model_bands` 708 ms; vs it: `model_refined` +0.2% (−0.2, +0.6), `per_layer_geo_rcb` +0.7% (+0.2, +1.1), `per_layer_rcb` +1.6% (+1.1, +2.2), `mesh0_metis_unweighted` +2.2% (+1.8, +2.6), `rcb` +10.4% (+9.8, +11.0) | 15800, 15837 |
+| Strategies, 0.25°, width 128, 4 GPUs (20 rounds) | `model_bands` 693 ms; vs it: `model_refined` +0.3% (−0.0, +0.6), `per_layer_geo_rcb` +0.5% (+0.1, +1.0), `rcb` +2.2% (+1.8, +2.4), `per_layer_rcb` +3.5% (+3.1, +3.8), `mesh0_metis_unweighted` +3.7% (+3.7, +3.8) | 15830, 15876 |
+| Profile, paper's model, 4 GPUs (10 rounds × 5 steps) | compute per GPU `rcb` 722 / 668 / 665 / 559 ms, `model_bands` 654 / 651 / 657 / 655 ms; communication `rcb` up to 383 ms; every CI within ±4.6 ms | 15827 |
+| Halo backends, paper's model, 4 GPUs (10 rounds) | PhysicsNeMo 705.5 ms, point-to-point 727.5 ms, +3.1% (+2.9, +3.3) | 15809 |
+| One GPU, width 64 (10 fresh launches each) | original 834 ms, ours 717 ms; original takes 1.163× as long (1.162, 1.164) | 15828 |
+| Scaling, width 64, `model_bands` | 2 GPUs 375 ms (1.91× over one GPU; 5 fresh launches), 3 GPUs 315 ms (2.28×), 4 GPUs 278 ms (2.58×) (10 rounds in one process; 2 GPUs in one process is unusable: first round 379 ms, the rest 452 ms) | 15877, 15803 |
+| Scaling, width 128, `model_bands` (5 fresh launches each) | 2 GPUs 625 ms, 3 GPUs 476 ms (1.31×, CI 1.31–1.32), 4 GPUs 367 ms (1.71×, CI 1.70–1.71) | 15865 |
+| Rollout, 0.25°, width 128, `model_refined` (10 rounds) | 1 step 0.69 s, 4 steps 2.79 s, 7 steps 4.89 s; peak 7.1 / 8.0 / 8.9 GiB | 15803 |
+| Graph Transformer (full mesh Transformer, `main` a504061), paper's widths, 4 GPUs (10 rounds) | `model_bands` 441 ms, 5.0 GiB; Interaction Network takes 1.61× as long (1.60, 1.62); `rcb` +3.0% (+2.8, +3.3) | 15864 |
+
+Notes:
+- The two 1° strategy jobs differ by about 2% for every strategy (job-to-job drift). This
+  widens the per-strategy intervals and fails the normality check for three of them, but
+  cancels in the paired ratios.
+- In the first 0.25° job the first round is up to 3% slower for some strategies; with both jobs
+  pooled, three of the six configurations fail the normality check. The rollout cases show the same first-round
+  effect (about 2%).
+- Fresh launches on one GPU are nearly deterministic (±0.1 ms for our code).
 
 ## Caveats
 
@@ -121,6 +155,15 @@ from the repository root (see its header for the case format):
 | Time breakdown | `CASES=benchmarks/cases/breakdown.txt SWEEP_ARGS="--phases --profile-steps 5" sbatch benchmarks/matrix.sbatch` (and `breakdown-w64.txt`, `breakdown-1gpu.txt` on 1 GPU) | 17 min |
 | One-GPU launcher check | `CASES=benchmarks/cases/diag-launcher.txt GPU_LOG=1 sbatch --account=dphpc --gpus=1080ti:1 --cpus-per-task=2 benchmarks/matrix.sbatch` | 7 min |
 | Graph Transformer | `CASES=benchmarks/cases/transformer.txt SWEEP_ARGS="--architecture graph_transformer" sbatch benchmarks/matrix.sbatch` | 8 min |
+| Strategies with CIs, 1° | `CASES=benchmarks/cases/ci-1deg.txt REPS=10 sbatch benchmarks/matrix.sbatch` (run twice) | 11 min each |
+| Strategies with CIs, 0.25° | `CASES=benchmarks/cases/ci-025.txt REPS=10 sbatch benchmarks/matrix.sbatch` (run twice) | 14 min each |
+| 2-GPU scaling point, fresh launches | `CASES=benchmarks/cases/ci-scaling-w64-2gpu.txt GPU_LOG=1 sbatch --gpus=1080ti:2 --cpus-per-task=4 --mem=32G benchmarks/matrix.sbatch` | 6 min |
+| Profile with CIs | `CASES=benchmarks/cases/ci-profile.txt REPS=10 SWEEP_ARGS="--profile-steps 5 --profile-all-rounds" sbatch benchmarks/matrix.sbatch` | 14 min |
+| Halo backends with CIs | `CASES=benchmarks/cases/ci-backends.txt REPS=10 sbatch benchmarks/matrix.sbatch` | 5 min |
+| Scaling and rollout with CIs | `CASES=benchmarks/cases/ci-extra.txt REPS=10 sbatch benchmarks/matrix.sbatch` | 34 min |
+| One GPU with CIs | `CASES=benchmarks/cases/ci-1gpu.txt GPU_LOG=1 sbatch --account=dphpc --gpus=1080ti:1 --cpus-per-task=2 benchmarks/matrix.sbatch` | 19 min |
+| Graph Transformer with CIs | `CASES=benchmarks/cases/ci-transformer.txt REPS=10 SWEEP_ARGS="--architecture graph_transformer" sbatch benchmarks/matrix.sbatch` | 4 min |
+| Scaling at width 128, fresh launches | `CASES=benchmarks/cases/ci-scaling-w128.txt GPU_LOG=1 sbatch benchmarks/matrix.sbatch` | 19 min |
 
 Then `python -m benchmarks.report benchmark_results/report benchmark_results/<study> ...`
 rebuilds the tables and figures, and `python -m benchmarks.presentation OUT_DIR` the slides

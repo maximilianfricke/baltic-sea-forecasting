@@ -1,0 +1,6 @@
+# All strategies at 0.25 degrees (the paper's graph, ~675k grid nodes) on 4
+# GPUs, hidden size 128: 10 interleaved rounds in one process, compared round
+# by round (a 0.25-degree counterpart of slide 15). Submit with REPS=10;
+# epochs 1 = 7 steps per run, 2 of them warm-up.
+# name             gpus res width layers ar batch ckpt backend     epochs strategies
+ci-q128-strategies 4    025 128   6      1  1     1    physicsnemo 1      model_bands,model_refined,per_layer_geo_rcb,mesh0_metis_unweighted,per_layer_rcb,rcb
