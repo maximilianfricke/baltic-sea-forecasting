@@ -110,6 +110,7 @@ Rounds from several jobs are pooled and stay paired within their own round.
 | One GPU, width 64 (10 fresh launches each) | original 834 ms, ours 717 ms; original takes 1.163× as long (1.162, 1.164) | 15828 |
 | Scaling, width 64, `model_bands` | 2 GPUs 375 ms (1.91× over one GPU; 5 fresh launches), 3 GPUs 315 ms (2.28×), 4 GPUs 278 ms (2.58×) (10 rounds in one process; 2 GPUs in one process is unusable: first round 379 ms, the rest 452 ms) | 15877, 15803 |
 | Scaling, width 128, `model_bands` (5 fresh launches each) | 2 GPUs 625 ms, 3 GPUs 476 ms (1.31×, CI 1.31–1.32), 4 GPUs 367 ms (1.71×, CI 1.70–1.71) | 15865 |
+| Scaling, width 256, `model_bands` (5 fresh launches each) | 3 GPUs 938 ms, 4 GPUs 702 ms (1.34×, CI 1.33–1.34, 100% efficiency) | 15885 |
 | Rollout, 0.25°, width 128, `model_refined` (10 rounds) | 1 step 0.69 s, 4 steps 2.79 s, 7 steps 4.89 s; peak 7.1 / 8.0 / 8.9 GiB | 15803 |
 | Graph Transformer (full mesh Transformer, `main` a504061), paper's widths, 4 GPUs (10 rounds) | `model_bands` 441 ms, 5.0 GiB; Interaction Network takes 1.61× as long (1.60, 1.62); `rcb` +3.0% (+2.8, +3.3) | 15864 |
 
@@ -164,6 +165,7 @@ from the repository root (see its header for the case format):
 | One GPU with CIs | `CASES=benchmarks/cases/ci-1gpu.txt GPU_LOG=1 sbatch --account=dphpc --gpus=1080ti:1 --cpus-per-task=2 benchmarks/matrix.sbatch` | 19 min |
 | Graph Transformer with CIs | `CASES=benchmarks/cases/ci-transformer.txt REPS=10 SWEEP_ARGS="--architecture graph_transformer" sbatch benchmarks/matrix.sbatch` | 4 min |
 | Scaling at width 128, fresh launches | `CASES=benchmarks/cases/ci-scaling-w128.txt GPU_LOG=1 sbatch benchmarks/matrix.sbatch` | 19 min |
+| Scaling at width 256, fresh launches | `CASES=benchmarks/cases/ci-scaling-w256.txt GPU_LOG=1 sbatch benchmarks/matrix.sbatch` | 14 min |
 
 Then `python -m benchmarks.report benchmark_results/report benchmark_results/<study> ...`
 rebuilds the tables and figures, and `python -m benchmarks.presentation OUT_DIR` the slides
