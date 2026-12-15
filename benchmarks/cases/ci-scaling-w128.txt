@@ -1,0 +1,20 @@
+# Strong scaling at hidden size 128 (the largest that fits on 2 GPUs), WAVES,
+# 1 degree: 2, 3 and 4 GPUs, 5 fresh-process launches each, interleaved,
+# because models rebuilt inside one process run at two speeds on 2 GPUs
+# (ci-extra ci-w64-2gpu). epochs 1 = 11 steps, 3 warm-up.
+# name      gpus res width layers ar batch ckpt backend     epochs strategies
+w128-2gpu-01  2    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-3gpu-01  3    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-4gpu-01  4    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-2gpu-02  2    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-3gpu-02  3    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-4gpu-02  4    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-2gpu-03  2    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-3gpu-03  3    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-4gpu-03  4    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-2gpu-04  2    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-3gpu-04  3    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-4gpu-04  4    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-2gpu-05  2    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-3gpu-05  3    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
+w128-4gpu-05  4    1   128   6      1  1     1    physicsnemo 1      launcher:model_bands
