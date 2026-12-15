@@ -208,7 +208,7 @@ def ratio_ci(slow, fast, paired=True, n=20000):
 def speedup(ratio):
     """'1.11× (95% CI 1.09–1.13×)' from a ratio_ci() triple."""
     r, lo, hi = ratio
-    return f"{r:.2f}× (95% CI {lo:.2f}–{hi:.2f}×)"
+    return f"{r:.3f}× (95% CI {lo:.3f}–{hi:.3f}×)"
 
 
 def measured_bar(ax, x, runs, color, width=0.6, horizontal=False, label=None):
@@ -731,38 +731,37 @@ def s14_waiting(out):
 
 
 def s15_strategies(out, rs):
-    keys = ["model_refined", "per_layer_geo_rcb", "per_layer_rcb", "mesh0_metis_unweighted", "rcb"]
-    wav = strategy_runs("model_bands")
+    keys = ["model_refined", "model_bands", "per_layer_geo_rcb", "mesh0_metis_unweighted",
+            "per_layer_rcb", "rcb"]
     runs = {k: strategy_runs(k) for k in keys}
+    wav = runs["model_bands"]
     diff = {k: [100 * (v - 1) for v in ratio_ci(runs[k], wav)] for k in keys}  # % slower
-    faster = [k for k in keys if diff[k][2] < 0]  # significantly faster than WAVES
+    faster = [k for k in keys if k != "model_bands" and diff[k][2] < 0]
     title = (f"{WAVES} is at least as fast as every other strategy" if not faster else
              f"{WAVES} is within {-min(diff[k][0] for k in faster):.0f}% of the fastest strategy")
-    fig = slide(title, f"Paper's model, 1°, 4 GPUs: step time of each strategy relative to {WAVES}")
-    order = sorted(keys, key=lambda k: diff[k][0], reverse=True)
-    ax = fig.add_axes([0.3, 0.19, 0.62, 0.53])
-    ax.axvspan(-1, 1, color=GRID, alpha=0.8, zorder=0)
-    ax.axvline(0, color=OURS, linewidth=2, zorder=1)
-    ax.text(-0.15, len(keys) - 0.35, f"{WAVES} = 0", ha="right", va="bottom", fontsize=17,
-            color=OURS, weight="bold")
-    ax.text(1.15, len(keys) - 0.35, "±1%: practically equal", ha="left", va="bottom",
-            fontsize=15, color=MUTED)
+    fig = slide(title, "Paper's model, 1°, 4 GPUs")
+    order = sorted(keys, key=lambda k: np.mean(list(runs[k].values())), reverse=True)
+    ax = fig.add_axes([0.3, 0.19, 0.5, 0.55])
     for y, k in enumerate(order):
-        m, lo, hi = diff[k]
-        ax.errorbar(m, y, xerr=[[m - lo], [hi - m]], fmt="o", color=INK, markersize=8,
-                    ecolor=INK, elinewidth=1.5, capsize=6, capthick=1.5, zorder=3)
-        ax.text(hi + 0.35, y, f"{m:+.1f}%  [{lo:+.1f}, {hi:+.1f}]", va="center", fontsize=16,
-                color=INK)
+        m, h = mean_ci(runs[k], f"slide 15 {k}")
+        ax.errorbar(m, y, xerr=h, fmt="o", color=OURS if k.startswith("model_") else OTHER,
+                    markersize=11, markeredgecolor=INK, ecolor=INK, elinewidth=1.5, capsize=6,
+                    capthick=1.5, zorder=3)
+        ax.text(m + h + 2, y, f"{m:.0f}", va="center", fontsize=17, color=INK)
+        if k != "model_bands":
+            d, lo, hi = diff[k]
+            fig.text(0.83, 0.19 + 0.55 * (y + 0.5) / len(keys), f"{d:+.1f}% [{lo:+.1f}, {hi:+.1f}]",
+                     va="center", fontsize=16, color=INK)
+    fig.text(0.83, 0.76, f"Step time vs {WAVES}\n[95% CI, paired]", fontsize=16, color=INK)
     ax.set_yticks(range(len(keys)))
     ax.set_yticklabels([NAMES[k] for k in order], fontsize=17)
-    ax.set_ylim(-0.6, len(keys) - 0.1)
-    ax.set_xlim(-2, 16)
-    clean(ax, grid="x", xlabel=f"Step time relative to {WAVES} [%] (positive: slower than {WAVES})",
+    ax.set_xlim(680, 820)
+    ax.set_ylim(-0.6, len(keys) - 0.4)
+    clean(ax, grid="x", xlabel=TIME_LABEL + " (axis starts at 680 ms)",
           ylabel="Partitioning strategy")
-    m, h = mean_ci(wav, "slide 15 model_bands")
-    note(fig, f"n = {len(wav)} interleaved rounds in one job; run = median of 8 timed steps. Point: "
-              "ratio of mean step times − 1; bar: 95% CI, bootstrap over rounds (paired). "
-              f"{WAVES}: {m:.0f} ms [{m - h:.0f}, {m + h:.0f}]. Not shown: Index Chunks "
+    note(fig, f"n = {len(wav)} interleaved rounds in one job; run = median of 8 timed steps after 3 "
+              "warm-up, GPUs synchronised. Point: mean; error bar: 95% CI (t). Right: ratio of mean "
+              "step times, 95% bootstrap CI over rounds (paired). Not shown: Index Chunks "
               "(PhysicsNeMo's default), 18% slower in an earlier job.")
     save(fig, out, "15-strategies.png")
 
@@ -1001,34 +1000,26 @@ def s03_setup(out):
 
 
 def s05_backends(out, rs):
-    fig = slide("Two ways to exchange the halo: PhysicsNeMo matches or beats point-to-point",
-                "PhysicsNeMo: NVIDIA's distributed-graph library. Point-to-point: our own "
-                "send/receive between GPUs")
-    cases = [("Paper's model, 4 GPUs", ("ci-backends", "ci-backends")),
-             ("Hidden size 128, 2 GPUs", ("ci-extra", "ci-w128-2gpu"))]
-    notes, first = [], None
-    for i, (label, (study, case)) in enumerate(cases):
-        pn = run_medians(study, case, "model_bands@physicsnemo")
-        pp = run_medians(study, case, "model_bands@p2p")
-        ax = fig.add_axes([0.1 + i * 0.47, 0.18, 0.38, 0.52], sharey=first)
-        first = first or ax
-        for x, (runs, col, name) in enumerate(((pn, OURS, "PhysicsNeMo"),
-                                               (pp, OTHER, "Point-to-point"))):
-            m, h, end = measured_bar(ax, x, runs, col, width=0.55,
-                                     label=f"slide 20 {case} {name}")
-            ax.text(x, end + 15, f"{m:.0f}", ha="center", fontsize=20, color=INK)
-        ax.set_xticks([0, 1])
-        ax.set_xticklabels(["PhysicsNeMo", "Point-to-point"], fontsize=17)
-        ax.set_xlim(-0.6, 1.6)
-        ax.set_ylim(0, 900)
-        clean(ax, grid="y", ylabel=TIME_LABEL if i == 0 else None,
-              xlabel="Halo exchange", title=label)
-        if i:
-            ax.tick_params(labelleft=False)
-        r, lo, hi = ratio_ci(pp, pn)
-        notes.append(f"{label.lower()}: {r:.2f}× [{lo:.2f}, {hi:.2f}]")
-    note(fig, methods(10, "both backends interleaved in one process") +
-         " Point-to-point time / PhysicsNeMo time, paired: " + "; ".join(notes) + ".")
+    pn = run_medians("ci-backends", "ci-backends", "model_bands@physicsnemo")
+    pp = run_medians("ci-backends", "ci-backends", "model_bands@p2p")
+    r = ratio_ci(pp, pn)
+    fig = slide(f"PhysicsNeMo's halo exchange is {100 * (r[0] - 1):.0f}% faster than our "
+                "point-to-point version",
+                "Paper's model, 1°, 4 GPUs, WAVES. PhysicsNeMo: NVIDIA's distributed-graph "
+                "library")
+    ax = fig.add_axes([0.3, 0.19, 0.4, 0.53])
+    for x, (runs, col, name) in enumerate(((pn, OURS, "PhysicsNeMo"),
+                                           (pp, OTHER, "Point-to-point"))):
+        m, h, end = measured_bar(ax, x, runs, col, width=0.55, label=f"slide 20 {name}")
+        ax.text(x, end + 15, f"{m:.0f}", ha="center", fontsize=20, color=INK)
+    ax.set_xticks([0, 1])
+    ax.set_xticklabels(["PhysicsNeMo", "Point-to-point"], fontsize=17)
+    ax.set_xlim(-0.6, 1.6)
+    ax.set_ylim(0, 850)
+    clean(ax, grid="y", ylabel=TIME_LABEL, xlabel="Halo exchange")
+    note(fig, methods(len(pn), "both backends interleaved in one process") +
+         f" Point-to-point / PhysicsNeMo time, paired by round: {speedup(r)}. Both backends "
+         "match one GPU to round-off.")
     save(fig, out, "20-backends.png")
 
 
