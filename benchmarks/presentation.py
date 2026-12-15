@@ -952,12 +952,10 @@ def s17_scaling(out, rs):
     save(fig, out, "18-scaling.png")
 
 
-def s18b_scaling_wide(out):
-    """Strong scaling at hidden sizes 128 and 256, each from the smallest GPU count it fits
-    on: fresh launches, interleaved over the GPU counts."""
-    series = [(128, (2, 3, 4), GPU_COLOURS[0]), (256, (3, 4), GPU_COLOURS[1])]
-    fig = slide("Wider models scale better", "1°, WAVES; each hidden size from the smallest GPU "
-                "count it fits on. Dashed: perfect scaling from that base")
+def scaling_wide(out, name, series, title, subtitle, extra_note=""):
+    """Strong scaling, one line per hidden size from the smallest GPU count it fits on:
+    fresh launches, interleaved over the GPU counts."""
+    fig = slide(title, subtitle)
     ax = fig.add_axes([0.08, 0.23, 0.66, 0.48])
     top, n = 0, set()
     for width, gs, col in series:
@@ -978,15 +976,26 @@ def s18b_scaling_wide(out):
             lines.append(f"{b} → 4: {r:.2f}× [{lo:.2f}, {hi:.2f}], {100 * r / (4 / b):.0f}%")
         ax.text(4.08, st[-1][0], "\n".join(lines), fontsize=15, color=INK, va="center")
         top = max(top, tb)
-    ax.legend(frameon=False, fontsize=17, loc="upper right", bbox_to_anchor=(1.0, 1.08))
+    if len(series) > 1:
+        ax.legend(frameon=False, fontsize=17, loc="upper right", bbox_to_anchor=(1.0, 1.08))
     ax.set_xticks([2, 3, 4])
     ax.set_xlim(1.8, 4.05)
     ax.set_ylim(0, top * 1.2)
     clean(ax, grid="y", xlabel="Number of GPUs", ylabel=TIME_LABEL)
     note(fig, f"n = {min(n)} fresh launches per point, interleaved over the GPU counts; run = median "
               "of 8 timed steps after 3 warm-up. Labels \"a → 4\": speed-up from a to 4 GPUs, 95% CI "
-              "(bootstrap), and efficiency (speed-up / ideal speed-up).")
-    save(fig, out, "18b-scaling-wide.png")
+              "(bootstrap), and efficiency (speed-up / ideal speed-up)." + extra_note)
+    save(fig, out, name)
+
+
+def s18b_scaling_w128(out):
+    p = {g: runs_in(f"ci-scaling-w128/w128-{g}gpu-*/*/*-launcher-rep1.json", by="launch")
+         for g in (2, 4)}
+    r = ratio_ci(p[2], p[4], paired=False)[0]
+    scaling_wide(out, "18b-scaling-w128.png", [(128, (2, 3, 4), OURS)],
+                 f"At hidden size 128, going from 2 to 4 GPUs makes a step {r:.2f}× shorter",
+                 "Hidden size 128 (the largest that fits on 2 GPUs), 1°, WAVES. "
+                 "Dashed: perfect scaling from 2 GPUs")
 
 
 def s18_rollout(out, rs):
@@ -1115,9 +1124,9 @@ def s03_setup(out):
                                                     "grid–mesh edge features 32"]),
         ("Graph", "3", "mesh levels (K-means clusters)", ["33.8k / 8.4k / 2.1k mesh nodes",
                                                          "grid: 42k nodes at 1°,", "675k at 0.25°"]),
-        ("Measurement", "57+", "timed steps per strategy", ["3 runs of 19–26 steps,",
-                                                                "interleaved, shuffled order",
-                                                                "median step time, peak memory"]),
+        ("Measurement", "5–20", "runs per configuration", ["run: median of 8 timed steps",
+                                                            "rounds or fresh launches",
+                                                            "mean with 95% CI"]),
     ]
     for i, (head, big, unit, lines) in enumerate(cards):
         x = 0.03 + i * 0.24
@@ -1260,7 +1269,7 @@ def slides(out):
     s16_capacity(out)
     s17_one_gpu(out)
     s17_scaling(out, rs)
-    s18b_scaling_wide(out)
+    s18b_scaling_w128(out)
     s18_rollout(out, rs)
     s05_backends(out, rs)
     s19_transformer(out, rs)
