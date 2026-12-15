@@ -723,8 +723,7 @@ def s14_waiting(out):
     for i, k in enumerate(("rcb", "model_bands")):
         comp, comm = profile_runs(k)
         cm, mm = comp.mean(0), comm.mean(0)
-        sd = max(sd, (np.maximum(comp.std(0, ddof=1), comm.std(0, ddof=1))
-                      / (cm + mm)).max())
+        sd = max(sd, ci_columns(comp)[1].max(), ci_columns(comm)[1].max())  # widest 95% CI
         ax = fig.add_axes([0.09 + i * 0.46, 0.23, 0.41, 0.48], sharey=first)
         first = first or ax
         x = np.arange(4)
@@ -744,8 +743,7 @@ def s14_waiting(out):
                          (WARN, "communication and waiting"))],
                frameon=False, fontsize=16, loc="lower center", bbox_to_anchor=(0.5, 0.1), ncol=3)
     note(fig, f"Paper's model, 1°, 4 GPUs; GPU kernel time per step, mean of {comp.shape[0]} rounds "
-              f"of 5 profiled steps. Nearly deterministic: across rounds, every value's standard "
-              f"deviation is below {100 * sd:.1f}% of that GPU's time per step. Communication kernels partly overlap computing. "
+              f"of 5 profiled steps; every 95% CI is within ±{sd:.1f} ms (not drawn). Communication kernels partly overlap computing. "
               "Labels: communication time [ms].")
     save(fig, out, "14-waiting.png")
 
