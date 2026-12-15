@@ -93,6 +93,11 @@ def main():
         help="Profile N steps after warm-up of every first-round run and write "
         "GPU kernel time by category to <metrics>.profile.json",
     )
+    sweep.add_argument(
+        "--profile-all-rounds", action="store_true",
+        help="With --profile-steps: profile every round, not only the first "
+        "(one profile per run, for confidence intervals)",
+    )
     options, rest = sweep.parse_known_args()
     os.makedirs(options.out, exist_ok=True)
     run, train_argv = parse_args(rest)
@@ -154,7 +159,8 @@ def main():
             for epoch in range(args.epochs):
                 for step, batch in enumerate(batches):
                     index = epoch * len(batches) + step
-                    if (options.profile_steps and rep == 1 and profiler is None
+                    if (options.profile_steps and profiler is None
+                            and (rep == 1 or options.profile_all_rounds)
                             and index == run.warmup_steps):
                         profiler = torch.profiler.profile(activities=[
                             torch.profiler.ProfilerActivity.CPU,
