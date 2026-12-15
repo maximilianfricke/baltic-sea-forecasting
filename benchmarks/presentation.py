@@ -806,37 +806,42 @@ def s15_strategies_025(out):
 
 
 def s15c_memory(out):
-    """Peak memory of the busiest GPU per strategy at both resolutions."""
-    order = ["model_refined", "model_bands", "per_layer_geo_rcb", "per_layer_rcb",
-             "mesh0_metis_unweighted", "rcb"]
-    panels = (("1°, paper's model (hidden size 256)", "ci-1deg", "ci-strategies"),
-              ("0.25°, hidden size 128", "ci-025", "ci-q128-strategies"))
+    """Peak memory of the busiest GPU per strategy, both resolutions in one chart."""
+    panels = (("1°, paper's model (hidden size 256)", "ci-1deg", "ci-strategies", GPU_COLOURS[0]),
+              ("0.25°, hidden size 128", "ci-025", "ci-q128-strategies", GPU_COLOURS[1]))
     busiest, avg, spread = {}, {}, 0.0
-    for _, study, case in panels:
-        for k in order:
+    for _, study, case, _ in panels:
+        for k in STRATEGY_KEYS:
             a = np.array([json.load(open(f))["peak_gib_per_rank"] for f in glob.glob(
                 os.path.join(R, study, case, "*", f"*-{k}-rep*.json"))])
             spread = max(spread, np.ptp(a.max(1)))
             busiest[study, k] = a.max(1).mean()
             avg.setdefault(study, a.mean())
+    # lowest at the top: sort by the mean over both resolutions
+    order = sorted(STRATEGY_KEYS, key=lambda k: -np.mean([busiest[p[1], k] for p in panels]))
     fig = slide(f"With {WAVES} + SURF, the busiest GPU needs the least memory",
                 "Peak memory of the busiest of the 4 GPUs; it decides whether a model fits")
-    first = None
-    for i, (title, study, case) in enumerate(panels):
-        ax = fig.add_axes([0.2 + i * 0.41, 0.2, 0.33, 0.52], sharey=first)
-        first = first or ax
-        for y, k in enumerate(reversed(order)):
+    ax = fig.add_axes([0.25, 0.17, 0.62, 0.56])
+    h = 0.36
+    for y, k in enumerate(order):
+        for j, (label, study, _, col) in enumerate(panels):
             v = busiest[study, k]
-            ax.barh(y, v, height=0.6, color=OURS if k.startswith("model_") else OTHER,
-                    **BAR_EDGE)
-            ax.text(v + 0.12, y, f"{v:.2f}", va="center", fontsize=16, color=INK)
-        ax.set_xlim(0, 9.5)
-        ax.set_ylim(-0.6, len(order) - 0.4)
-        ax.set_yticks(range(len(order)))
-        ax.set_yticklabels([NAMES[k] for k in reversed(order)], fontsize=16)
-        clean(ax, grid="x", xlabel="Peak memory of the busiest GPU [GiB]", title=title)
-        if i:
-            ax.tick_params(labelleft=False)
+            yy = y + (0.5 - j) * h
+            ax.barh(yy, v, height=h, color=col, label=label if y == 0 else None, **BAR_EDGE)
+            ax.text(v + 0.1, yy, f"{v:.2f}", va="center", fontsize=15, color=INK)
+    ax.set_yticks(range(len(order)))
+    ax.set_yticklabels([NAMES[k] for k in order], fontsize=17)
+    ax.set_xlim(0, 9.5)
+    ax.set_ylim(-0.6, len(order) - 0.4)
+    clean(ax, grid="x", xlabel="Peak memory of the busiest GPU [GiB]",
+          ylabel="Partitioning strategy")
+    for t, k in zip(ax.get_yticklabels(), order):
+        if k.startswith("model_"):
+            t.set_color(OURS)
+            t.set_fontweight("bold")
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles, labels, frameon=False, fontsize=16, loc="lower center",
+              bbox_to_anchor=(0.5, 1.0), ncol=2)
     note(fig, f"Mean over n = 20 runs (1°) and 10 runs (0.25°); the busiest GPU's peak varies by at "
               f"most {spread * 1024:.0f} MiB between runs. Every strategy uses the same memory on "
               f"average ({avg['ci-1deg']:.2f} GiB per GPU at 1°, {avg['ci-025']:.2f} GiB at 0.25°); "
