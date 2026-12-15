@@ -437,6 +437,25 @@ model in the same process (slide 18b measures scaling with fresh launches instea
 
 ---
 
+## 18b · "At hidden size 128, going from 2 to 4 GPUs makes a step 1.71× shorter"
+
+**In one sentence:** For a model twice as wide, adding GPUs pays off much better: 4 GPUs
+are 1.71× faster than 2, against the ideal 2×.
+
+**In more detail:** 2 GPUs 625 ms, 3 GPUs 476 ms (1.31×, ideal 1.5×), 4 GPUs 367 ms (1.71×,
+ideal 2×), so 85% parallel efficiency from 2 to 4 GPUs. At hidden size 64 the same step from
+3 to 4 GPUs gains only 13%: a wider model has more compute per GPU for the same
+communication pattern, so communication is a smaller share. Every launch is within 2 ms of
+the others.
+
+**Setting:**
+- Hidden size 128 (the largest that fits on 2 GPUs), 1°, WAVES, batch 1, 1-step rollout,
+  gradient checkpointing.
+- Job 15865 (`ci-scaling-w128`): 5 fresh-process launches per GPU count, interleaved; GPU
+  clocks logged (steady, no throttling).
+
+---
+
 ## 19 · "Split over 4 GPUs, the paper's 7-step training fits at 0.25°"
 
 **In one sentence:** At the paper's 0.25° resolution, one GPU can't train even a single
