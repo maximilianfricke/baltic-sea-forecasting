@@ -448,8 +448,8 @@ def s07_span(out, graph, model):
     ax.set_xticks(range(4))
     ax.set_xticklabels([f"GPU {g + 1}" for g in range(4)], fontsize=14)
     ax.set_ylim(0, hi * 1.1)
-    clean(ax, grid="y", ylabel="Work [10³ edge updates]",
-          title="Mesh level 0 (dashed: waiting)")
+    clean(ax, grid="y", ylabel="Modelled work [10³ edge updates]",
+          title="Mesh level 0, Coordinate Bisection\n(computed from the partition, not measured)")
     ax.title.set_fontsize(16)
     ax.yaxis.label.set_fontsize(15)
     _layer_table(fig, [
@@ -457,8 +457,8 @@ def s07_span(out, graph, model):
         ("cost per edge  e", [f"{model.work_weights(k)[0]:.2f}" for k in LAYER_KEYS]),
         ("cost per node  v", [f"{model.work_weights(k)[1]:.2f}" for k in LAYER_KEYS]),
     ], y=0.26)
-    note(fig, "e, v: multiply-adds of the layer's networks relative to one mesh edge. Grid–mesh "
-              "layers are narrow (32-feature edges), so their edges are cheap.")
+    note(fig, "Dashed: time the other GPUs wait. e, v: multiply-adds of the layer's networks "
+              "relative to one mesh edge; grid–mesh edges (32 features) are cheap.")
     save(fig, out, "07-span.png")
 
 
@@ -684,8 +684,12 @@ def s13_result(out, rs):
         a.title.set_fontsize(18)
         if i:
             a.tick_params(labelleft=False)
-    note(fig, methods(len(rcb)) + f" Speed-up {speedup(r)}, paired by round. "
-              "Memory: identical in every run.")
+    spread = max(np.ptp(np.array([json.load(open(f))["peak_gib_per_rank"] for f in glob.glob(
+        os.path.join(R, CI_STRATEGIES[0], CI_STRATEGIES[1], "*", f"*-{k}-rep*.json"))]), axis=0).max()
+        for k in ("rcb", "model_bands")) * 1024
+    note(fig, methods(len(rcb)) + f" Speed-up {speedup(r)}, paired by round. Memory: "
+              f"peak per GPU varies by at most {spread:.0f} MiB across the {len(rcb)} runs "
+              "(shown: round 1).")
     save(fig, out, "13-result.png")
 
 
@@ -727,34 +731,39 @@ def s14_waiting(out):
 
 
 def s15_strategies(out, rs):
-    keys = ["model_refined", "model_bands", "per_layer_geo_rcb", "mesh0_metis_unweighted",
-            "per_layer_rcb", "rcb"]
+    keys = ["model_refined", "per_layer_geo_rcb", "per_layer_rcb", "mesh0_metis_unweighted", "rcb"]
+    wav = strategy_runs("model_bands")
     runs = {k: strategy_runs(k) for k in keys}
-    wav = runs["model_bands"]
-    ratios = {k: ratio_ci(runs[k], wav) for k in keys}  # > 1: WAVES faster
-    faster = [k for k in keys if ratios[k][2] < 1]  # significantly faster than WAVES
+    diff = {k: [100 * (v - 1) for v in ratio_ci(runs[k], wav)] for k in keys}  # % slower
+    faster = [k for k in keys if diff[k][2] < 0]  # significantly faster than WAVES
     title = (f"{WAVES} is at least as fast as every other strategy" if not faster else
-             f"{WAVES} is within {100 * (1 - min(ratios[k][0] for k in faster)):.0f}% "
-             "of the fastest strategy")
-    fig = slide(title, "Paper's model, 1°, 4 GPUs")
-    order = sorted(keys, key=lambda k: np.mean(list(runs[k].values())), reverse=True)
-    ax = fig.add_axes([0.3, 0.17, 0.46, 0.57])
+             f"{WAVES} is within {-min(diff[k][0] for k in faster):.0f}% of the fastest strategy")
+    fig = slide(title, f"Paper's model, 1°, 4 GPUs: step time of each strategy relative to {WAVES}")
+    order = sorted(keys, key=lambda k: diff[k][0], reverse=True)
+    ax = fig.add_axes([0.3, 0.19, 0.62, 0.53])
+    ax.axvspan(-1, 1, color=GRID, alpha=0.8, zorder=0)
+    ax.axvline(0, color=OURS, linewidth=2, zorder=1)
+    ax.text(-0.15, len(keys) - 0.35, f"{WAVES} = 0", ha="right", va="bottom", fontsize=17,
+            color=OURS, weight="bold")
+    ax.text(1.15, len(keys) - 0.35, "±1%: practically equal", ha="left", va="bottom",
+            fontsize=15, color=MUTED)
     for y, k in enumerate(order):
-        m, h, end = measured_bar(ax, y, runs[k], OURS if k.startswith("model_") else OTHER,
-                                 horizontal=True, width=0.6, label=f"slide 15 {k}")
-        ax.text(end + 10, y, f"{m:.0f}", va="center", fontsize=17, color=INK)
-        r, lo, hi = ratios[k]
-        txt = "reference" if k == "model_bands" else f"{r:.3f}  [{lo:.3f}, {hi:.3f}]"
-        fig.text(0.79, 0.17 + 0.57 * (y + 0.6) / (len(keys) + 0.2), txt, va="center",
-                 fontsize=17, color=OURS if k == "model_bands" else INK)
-    fig.text(0.79, 0.76, f"Time / {WAVES} time\n[95% CI, paired]", fontsize=16, color=INK)
+        m, lo, hi = diff[k]
+        ax.errorbar(m, y, xerr=[[m - lo], [hi - m]], fmt="o", color=INK, markersize=8,
+                    ecolor=INK, elinewidth=1.5, capsize=6, capthick=1.5, zorder=3)
+        ax.text(hi + 0.35, y, f"{m:+.1f}%  [{lo:+.1f}, {hi:+.1f}]", va="center", fontsize=16,
+                color=INK)
     ax.set_yticks(range(len(keys)))
     ax.set_yticklabels([NAMES[k] for k in order], fontsize=17)
-    ax.set_xlim(0, 900)
-    ax.set_ylim(-0.6, len(keys) - 0.4)
-    clean(ax, grid="x", xlabel=TIME_LABEL, ylabel="Partitioning strategy")
-    note(fig, methods(len(wav)) + " Not shown: Index Chunks (PhysicsNeMo's default), "
-              "18% slower in an earlier job.")
+    ax.set_ylim(-0.6, len(keys) - 0.1)
+    ax.set_xlim(-2, 16)
+    clean(ax, grid="x", xlabel=f"Step time relative to {WAVES} [%] (positive: slower than {WAVES})",
+          ylabel="Partitioning strategy")
+    m, h = mean_ci(wav, "slide 15 model_bands")
+    note(fig, f"n = {len(wav)} interleaved rounds in one job; run = median of 8 timed steps. Point: "
+              "ratio of mean step times − 1; bar: 95% CI, bootstrap over rounds (paired). "
+              f"{WAVES}: {m:.0f} ms [{m - h:.0f}, {m + h:.0f}]. Not shown: Index Chunks "
+              "(PhysicsNeMo's default), 18% slower in an earlier job.")
     save(fig, out, "15-strategies.png")
 
 
