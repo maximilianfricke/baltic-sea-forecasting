@@ -158,15 +158,18 @@ TIME_LABEL = "Time per training step [ms]"
 
 def runs_in(pattern, by="round"):
     """{run: median timed step (ms)} of the result files matching a glob under
-    benchmark_results/. by="round": keyed by the round (repN) of an interleaved
-    sweep; by="launch": keyed by the case name, one fresh launch per case."""
+    benchmark_results/. by="round": keyed by (job, round) of an interleaved
+    sweep, so rounds of several jobs pool and pair within their own round;
+    by="launch": keyed by the case name, one fresh launch per case."""
     out = {}
     for f in sorted(glob.glob(os.path.join(R, pattern))):
         m = re.search(r"-rep(\d+)\.json$", f)
         if not m:
             continue
         d = json.load(open(f))
-        key = int(m.group(1)) if by == "round" else f.replace(os.sep, "/").split("/")[-3]
+        parts = f.replace(os.sep, "/").split("/")
+        # rounds of several jobs pool: (job, round) keeps pairs within a round
+        key = (parts[-2], int(m.group(1))) if by == "round" else parts[-3]
         out[key] = float(np.median(d["step_ms"][d["warmup_steps"]:]))
     assert out, f"no runs match {pattern}"
     return out
