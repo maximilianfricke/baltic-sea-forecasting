@@ -1,0 +1,13 @@
+# Confidence intervals for the slides whose configurations had only 3 runs:
+# scaling (18), the 2-GPU halo backends (20) and the 0.25-degree rollouts (19).
+# Submit with REPS=10: 10 rounds per case in one process (multi-GPU runs show
+# no in-process slowdown). 1 degree: epochs 1 = 11 steps, 3 warm-up; 0.25
+# degree: 7 steps per epoch, 2 warm-up.
+# name               gpus res width layers ar batch ckpt backend         epochs strategies
+ci-w64-2gpu          2    1   64    6      1  1     1    physicsnemo     1      model_bands
+ci-w64-3gpu          3    1   64    6      1  1     1    physicsnemo     1      model_bands
+ci-w64-4gpu          4    1   64    6      1  1     1    physicsnemo     1      model_bands
+ci-w128-2gpu         2    1   128   6      1  1     1    physicsnemo,p2p 1      model_bands
+ci-q128-ar1          4    025 128   6      1  1     1    physicsnemo     2      model_refined
+ci-q128-ar4          4    025 128   6      4  1     1    physicsnemo     1      model_refined
+ci-q128-ar7          4    025 128   6      7  1     1    physicsnemo     1      model_refined

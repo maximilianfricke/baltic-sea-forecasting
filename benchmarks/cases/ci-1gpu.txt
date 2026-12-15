@@ -1,0 +1,25 @@
+# One GPU, original model vs our code through the same launcher (slides 17,
+# 18): 10 fresh-process launches each, alternating, because models rebuilt
+# inside one process run ~15% slower on one GPU (diag-1gpu). Submit on the
+# dphpc account, 1 GPU. epochs 1 = 11 steps, 3 warm-up.
+# name      gpus res width layers ar batch ckpt backend     epochs strategies
+orig-01     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-01     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-02     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-02     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-03     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-03     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-04     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-04     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-05     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-05     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-06     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-06     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-07     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-07     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-08     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-08     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-09     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-09     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
+orig-10     1    1   64    6      1  1     1    physicsnemo 1      original
+ours-10     1    1   64    6      1  1     1    physicsnemo 1      launcher:rcb
