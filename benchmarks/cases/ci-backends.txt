@@ -1,0 +1,6 @@
+# Halo backends for the paper's model on 4 GPUs (slide 20): PhysicsNeMo and
+# point-to-point interleaved round by round in one process. Submit with
+# REPS=10. (Job 15800 ran this case in ci-1deg.txt, but an option-parsing bug
+# ran every round with PhysicsNeMo; those results are not used.)
+# name         gpus res width layers ar batch ckpt backend         epochs strategies
+ci-backends    4    1   256   6      1  1     1    physicsnemo,p2p 1      model_bands
