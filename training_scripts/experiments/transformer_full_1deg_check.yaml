@@ -1,0 +1,7 @@
+base: njord_1deg_accuracy.yaml
+model:
+  architecture: graph_transformer_full
+parallel:
+  partition: rcb
+run:
+  combinations: single

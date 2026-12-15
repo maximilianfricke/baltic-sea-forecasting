@@ -12,8 +12,17 @@ import yaml
 ARCHITECTURES = {
     "interaction_network": "graph_efm",
     "graph_transformer": "graph_transformer",
+    "graph_transformer_full": "graph_transformer_full",
 }
 HALO_BACKENDS = ("physicsnemo", "p2p")
+
+
+def comparison_models(settings):
+    """Preserve the original pair unless the full transformer was requested."""
+    if settings.get("model", {}).get("architecture") == "graph_transformer_full":
+        return ("graph_transformer_full", "interaction_network")
+    return ("interaction_network", "graph_transformer")
+
 
 # Each setting uses the same parser as a command-line invocation. Keys mapped
 # to two options configure the training and forecasting horizons together.
@@ -180,7 +189,7 @@ def launch_experiments(path, cpus, module, overrides):
             backends = HALO_BACKENDS[:1]
         cases = [
             ["--architecture", architecture, "--halo-backend", backend]
-            for architecture, backend in product(ARCHITECTURES, backends)
+            for architecture, backend in product(comparison_models(settings), backends)
         ]
 
     # Read the user's YAML and any base files once for the entire job.

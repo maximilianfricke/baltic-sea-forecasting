@@ -5,6 +5,7 @@ from neural_lam.interaction_net import FlexibleNet, InteractionNet
 from neural_lam.models.graph_layers.graph_transformer import (
     GraphAttention, MeshTransformer,
 )
+from neural_lam.models.graph_layers.graph_transformer_full import FullMeshTransformer
 from neural_lam.models.hi_graph_latent_decoder import HiGraphLatentDecoder
 from neural_lam.models.hi_graph_latent_encoder import HiGraphLatentEncoder
 
@@ -50,7 +51,7 @@ def test_empty_mesh_uses_root_projection():
     torch.testing.assert_close(actual, layer.attention.lin_skip(nodes))
 
 
-@pytest.mark.parametrize("variant", ["interaction", "graph_transformer"])
+@pytest.mark.parametrize("variant", ["interaction", "graph_transformer", "graph_transformer_full"])
 def test_graph_layers_cover_grid_and_hierarchy_in_both_directions(variant):
     edges = torch.tensor([[0, 1, 0], [1, 0, 0]])
     common = dict(
@@ -66,10 +67,53 @@ def test_graph_layers_cover_grid_and_hierarchy_in_both_directions(variant):
     grid = [encoder.g2m_gnn, decoder.g2m_gnn, decoder.m2g_gnn]
     hierarchy = [*encoder.mesh_up_gnns, *decoder.mesh_up_gnns, *decoder.mesh_down_gnns]
     processors = [*encoder.intra_level_gnns, *decoder.intra_up_gnns, *decoder.intra_down_gnns]
-    grid_type = GraphAttention if variant == "graph_transformer" else FlexibleNet
+    grid_type = FlexibleNet if variant == "interaction" else GraphAttention
     assert all(isinstance(m, grid_type) for m in grid)
-    mesh_type = GraphAttention if variant == "graph_transformer" else InteractionNet
+    mesh_type = InteractionNet if variant == "interaction" else GraphAttention
     assert all(isinstance(m, mesh_type) for m in hierarchy)
     for seq in processors:
         (layer,) = seq.children()
         assert isinstance(layer, mesh_type)
+        assert isinstance(layer, FullMeshTransformer) == (variant == "graph_transformer_full")
+    assert not any(isinstance(layer, FullMeshTransformer) for layer in grid + hierarchy)
+
+
+def test_full_mesh_attention_matches_direct_equations_and_gradients():
+    torch.manual_seed(42)
+    edges = torch.tensor([[1, 2, 1, 0], [2, 0, 2, 0]])
+    layer = FullMeshTransformer(edges, 8).double()
+    src = torch.randn(2, 4, 8, dtype=torch.float64, requires_grad=True)
+    dst = torch.randn(2, 3, 8, dtype=torch.float64, requires_grad=True)
+    conv = layer.attention
+    s, r = layer.norm_attn(src), layer.norm_attn(dst)
+    q = conv.lin_query(r).unflatten(-1, (4, 2))
+    k = conv.lin_key(s).unflatten(-1, (4, 2))
+    v = conv.lin_value(s).unflatten(-1, (4, 2))
+    parts = []
+    for i in range(dst.size(1)):
+        ids = edges[0, edges[1] == i]
+        dots = (q[:, i:i+1] * k[:, ids]).sum(-1) / (2 ** 0.5)
+        parts.append((dots.softmax(1).unsqueeze(-1) * v[:, ids]).sum(1).flatten(1))
+    x = dst + conv.lin_skip(torch.stack(parts, dim=1))
+    expected = x + layer.ffn(layer.norm_ffn(x))
+    actual, edge_features = layer(src, dst, None)
+    assert edge_features is None
+    torch.testing.assert_close(actual, expected)
+    inputs = (src, dst, *layer.parameters())
+    probe = torch.randn_like(actual)
+    observed = torch.autograd.grad((actual * probe).sum(), inputs)
+    reference = torch.autograd.grad((expected * probe).sum(), inputs)
+    for a, b in zip(observed, reference):
+        assert torch.isfinite(a).all()
+        torch.testing.assert_close(a, b)
+
+
+def test_full_mesh_parameter_count_and_identity():
+    op = FullMeshTransformer(torch.tensor([[0, 1], [1, 0]]), 64)
+    assert sum(p.numel() for p in op.parameters()) == 4 * 64**2 + 16832
+    with torch.no_grad():
+        op.attention.lin_skip.weight.zero_()
+        op.ffn[-1].weight.zero_()
+        op.ffn[-1].bias.zero_()
+        x = torch.randn(1, 2, 64)
+        torch.testing.assert_close(op(x, x, None)[0], x, rtol=0, atol=0)

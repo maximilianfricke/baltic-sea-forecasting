@@ -54,8 +54,9 @@ class GraphEFM(ARProbModel):
         self.kl_beta = args.kl_beta
         self.crps_weight = args.crps_weight
         self.num_latents_plot = args.num_latents_plot
-        self.node_only = getattr(args, "model", "graph_efm") == "graph_transformer"
-        mesh_layer = "graph_transformer" if self.node_only else "interaction"
+        variant = getattr(args, "model", "graph_efm")
+        self.node_only = variant in ("graph_transformer", "graph_transformer_full")
+        mesh_layer = variant if self.node_only else "interaction"
 
         # Load graph with static features
         graph_dir_path = datastore.root_path / "graphs" / args.graph

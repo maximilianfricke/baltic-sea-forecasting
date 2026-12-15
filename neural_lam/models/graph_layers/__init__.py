@@ -6,7 +6,7 @@ from typing import Callable
 import torch_geometric as pyg
 
 from ...utils import IdentityModule
-from . import graph_transformer, interaction_network
+from . import graph_transformer, graph_transformer_full, interaction_network
 
 
 @dataclass(frozen=True)
@@ -42,6 +42,11 @@ _LAYER_SETS = {
         graph_transformer.make_grid_mesh_layer,
         graph_transformer.make_hierarchy_layer,
         graph_transformer.make_mesh_layer,
+    ),
+    "graph_transformer_full": GraphLayers(
+        graph_transformer.make_grid_mesh_layer,
+        graph_transformer.make_hierarchy_layer,
+        graph_transformer_full.make_mesh_layer,
     ),
 }
 
