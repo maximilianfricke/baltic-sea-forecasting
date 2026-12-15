@@ -46,6 +46,9 @@ def prepare(case, size, device, overrides, checkpoint=None):
         del state
     if not any(isinstance(layer, FullMeshTransformer) for layer in model.modules()):
         raise ValueError("Expected the full mesh transformer")
+    final_norm = isinstance(model.decoder.post_mesh_proj[0], torch.nn.LayerNorm)
+    if checkpoint is None and not final_norm:
+        raise ValueError("Fresh transformer halo checks require the final decoder mesh LayerNorm")
     blocks = read_windows(options.windows_file, args.config_path)
     loaders = study_loaders(data, args, blocks)
     if len(loaders["test"]) != 6:
@@ -61,7 +64,7 @@ def prepare(case, size, device, overrides, checkpoint=None):
         crossing = 0
     if rank == 0:
         print(f"HALO_CASE case={case} ranks={size} device={device} "
-              f"architecture={options.architecture} {initialization} "
+              f"architecture={options.architecture} final_mesh_norm={final_norm} {initialization} "
               f"crossing_m2g_edges={crossing} test_windows=6", flush=True)
     if pool:
         pool.restore("before_check", rank)
