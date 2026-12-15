@@ -153,8 +153,8 @@ work, and it looks perfectly balanced. The next slide shows it isn't.
 GPU does 10% more work and another 16% less, and our cost model predicts this exactly.
 
 **In more detail:** Three bars per GPU: grid nodes (all 100%); work from our cost model
-(110 / 103 / 103 / 84%); and GPU compute time measured with the profiler (111 / 103 / 102 /
-84%). 98% of the work is in the mesh layers, and the mesh is not spread over the ocean the
+(110 / 103 / 103 / 84%); and GPU compute time measured with the profiler (110 / 102 / 102 /
+86%, mean of 10 rounds with 95% CIs). 98% of the work is in the mesh layers, and the mesh is not spread over the ocean the
 same way the grid is, so balancing the grid leaves the mesh unbalanced. Since every layer
 waits for the slowest GPU, the GPU with 110% sets the pace for all four.
 
@@ -162,8 +162,8 @@ waits for the slowest GPU, the GPU with 110% sets the pace for all four.
 - Paper's model (hidden size 256), 1°, 4 GPUs, Coordinate Bisection.
 - Cost-model work: weighted work per GPU summed over all layers (slide 7's formula).
 - Measured: GPU kernel time per GPU (matrix multiplies plus other kernels, excluding
-  communication) over 5 profiled steps, job 13113 (`breakdown`, case `bd-w256-4gpu`).
-  Absolute values: 738 / 683 / 678 / 560 ms.
+  communication), 10 rounds of 5 profiled steps, job 15827 (`ci-profile`). Absolute values:
+  722 / 668 / 665 / 559 ms.
 
 ---
 
@@ -297,37 +297,42 @@ each layer's borders are set from its own work.
 
 ---
 
-## 13 · "WAVES trains 10% faster and balances memory almost perfectly"
+## 13 · "WAVES cuts the step time by 9% and balances memory almost perfectly"
 
-**In one sentence:** Measured on the paper's model, WAVES makes a training step 10% faster
+**In one sentence:** Measured on the paper's model, WAVES makes a training step 9% shorter
 and gives all four GPUs the same memory.
 
-**In more detail:** Time per training step: 790 ms with Coordinate Bisection, 714 ms with
-WAVES (10.6% faster in speed, a 9.6% shorter step). Peak memory per GPU: 6.25–8.07 GiB with
-Coordinate Bisection, 7.32–7.34 GiB with WAVES. Total work and total memory are the same;
-WAVES only distributes them evenly. That evenness also means larger models fit (slide 16).
+**In more detail:** Time per training step: 781 ms with Coordinate Bisection, 708 ms with
+WAVES. Coordinate Bisection takes 1.104× as long (95% CI 1.098–1.110), so WAVES's step is
+9.4% shorter. Peak memory per GPU: 6.25–8.07 GiB with Coordinate Bisection, 7.32–7.34 GiB
+with WAVES, varying by at most a few MiB between runs. Total work and total memory are the
+same; WAVES only distributes them evenly. That evenness also means larger models fit
+(slide 16).
 
 **Setting:**
-- Paper's model (hidden size 256), 1°, 4 GPUs; job 13055 (`scaling-1deg`, case `w256-4gpu`).
-- Median of 3 interleaved runs per strategy; peak memory per GPU from run 1.
+- Paper's model (hidden size 256), 1°, 4 GPUs; jobs 15800 and 15837 (`ci-1deg`), 10
+  interleaved rounds each, 20 in total.
+- A run is the median of 8 timed steps after 3 warm-up. Bars: mean with a 95% t-interval.
+  Speed-up: ratio of means, 95% percentile bootstrap, paired by round.
 
 ---
 
 ## 14 · "With Coordinate Bisection, three GPUs wait for the fourth"
 
 **In one sentence:** The profiler shows the cost of imbalance directly: with Coordinate
-Bisection the less-loaded GPUs spend up to 412 ms per step waiting inside communication.
+Bisection the less-loaded GPUs spend up to 383 ms per step waiting inside communication.
 
 **In more detail:** For each GPU: time computing, and time inside communication kernels,
-which includes waiting for the slowest GPU to be ready. Coordinate Bisection: compute 738 /
-683 / 678 / 560 ms, communication 58 / 169 / 179 / 412 ms. The busiest GPU (GPU 1) waits
-least, and the lightest (GPU 4) waits most. WAVES: compute 664 / 666 / 665 / 656 ms,
-communication 68 / 61 / 65 / 85 ms on every GPU. Most "communication" under Coordinate
-Bisection is waiting, not data transfer.
+which includes waiting for the slowest GPU to be ready. Coordinate Bisection: compute 722 /
+668 / 665 / 559 ms, communication 58 / 165 / 171 / 383 ms. The busiest GPU (GPU 1) waits
+least, and the lightest (GPU 4) waits most. WAVES: compute 654 / 651 / 657 / 655 ms,
+communication 71 / 77 / 64 / 69 ms. Most "communication" under Coordinate Bisection is
+waiting, not data transfer. The runs are nearly deterministic: every 95% CI is within
+±4.6 ms, so the slide states this instead of drawing the intervals.
 
 **Setting:**
-- Paper's model, 1°, 4 GPUs; PyTorch profiler, GPU kernel time summed over 5 profiled
-  steps and averaged per step; job 13113 (`breakdown`, case `bd-w256-4gpu`).
+- Paper's model, 1°, 4 GPUs; PyTorch profiler, GPU kernel time per step, mean of 10 rounds
+  of 5 profiled steps; job 15827 (`ci-profile`).
 - Communication kernels partly overlap computing, so the bars do not add up to the step
   time.
 
@@ -335,20 +340,43 @@ Bisection is waiting, not data transfer.
 
 ## 15 · "WAVES is at least as fast as every other strategy"
 
-**In one sentence:** All the teammates' strategies plus ours, on the paper's model: WAVES
-and WAVES + SURF are at the top, Coordinate Bisection at the bottom.
+**In one sentence:** All the teammates' strategies plus ours, on the paper's model: no
+strategy is faster than WAVES, and every strategy except WAVES + SURF is measurably slower.
 
-**In more detail:** Time per training step: WAVES + SURF 709 ms, WAVES 714, Per-Layer
-Quadrants (Max) 722, Mesh-Anchored Graph Cut (Nils) 733, Per-Layer Bisection (Alex) 736,
-Coordinate Bisection 790. The top four are within the run-to-run variation, so the honest
-statement is "at least as fast": the strategies that balance every layer are all good, and
-ours gets there from the model without tuning. Index Chunks, PhysicsNeMo's default split by
-node number, is 18% slower and is left off the chart.
+**In more detail:** Mean time per training step: WAVES 708 ms, WAVES + SURF 709, Per-Layer
+Quadrants (Max) 713, Per-Layer Bisection (Alex) 719, Mesh-Anchored Graph Cut (Nils) 724,
+Coordinate Bisection 781. The right-hand column is what decides the ranking: each strategy's
+step time relative to WAVES, paired by round. WAVES + SURF is a tie (+0.2%, CI −0.2 to
++0.6); Per-Layer Quadrants +0.7% (CI +0.2 to +1.1), Per-Layer Bisection +1.6%, Mesh-Anchored
+Graph Cut +2.2%, Coordinate Bisection +10.4% (CI +9.8 to +11.0) are all slower with 95%
+confidence. The per-strategy error bars overlap more than the paired differences suggest
+because the second job ran about 2% faster for every strategy; pairing by round removes
+that. Index Chunks, PhysicsNeMo's default split by node number, is 18% slower and is left
+off the chart.
 
 **Setting:**
-- Paper's model, 1°, 4 GPUs; job 13055 (`scaling-1deg`, case `w256-4gpu`); median of 3
-  interleaved runs each.
+- Paper's model, 1°, 4 GPUs; jobs 15800 and 15837 (`ci-1deg`), 20 interleaved rounds.
 - Index Chunks from job 10330 (822 ms against WAVES's 696 in that job).
+
+---
+
+## 15b · "At 0.25°, too, WAVES is at least as fast as every other strategy"
+
+**In one sentence:** At the paper's resolution the strategies are closer together, but WAVES
+is still the fastest; only Per-Layer Quadrants ties with it.
+
+**In more detail:** Mean time per training step: WAVES 694 ms, Per-Layer Quadrants 697,
+WAVES + SURF 698, Coordinate Bisection 707, Per-Layer Bisection 717, Mesh-Anchored Graph Cut
+719. Relative to WAVES (paired): Per-Layer Quadrants +0.5% (CI −0.1 to +1.2, a tie), WAVES +
+SURF +0.6%, Coordinate Bisection +1.9%, Per-Layer Bisection +3.4%, Mesh-Anchored Graph Cut
++3.6%. Coordinate Bisection loses much less here than at 1° because at hidden size 128 the
+GPUs spend relatively more time on the grid, which it balances. Peak memory of the busiest
+GPU is 7.1–7.5 GiB for all strategies except Mesh-Anchored Graph Cut (8.2 GiB).
+
+**Setting:**
+- 0.25° (`global_cluster_analysis`, ~675k grid nodes), hidden size 128, 4 GPUs, batch 1,
+  1-step rollout, gradient checkpointing.
+- Job 15830 (`ci-025`), 10 interleaved rounds.
 
 ---
 
@@ -371,39 +399,41 @@ Coordinate Bisection's busiest GPU needs about 10% more memory and runs out (its
 
 ---
 
-## 17 · "On one GPU, our code is already 14% faster than the original"
+## 17 · "On one GPU, our code already cuts the step time by 14%"
 
 **In one sentence:** Even without splitting, our implementation trains 14% faster than the
-original code at the same memory, so the multi-GPU speed-ups are measured against a fair
-baseline.
+original code at almost the same memory, so the multi-GPU speed-ups are measured against a
+fair baseline.
 
-**In more detail:** Same model, one GPU: the original Njord code takes 830 ms per step, our
-code 713 ms; peak memory 7.37 vs 7.43 GiB. Both ran through the same launcher and timing
-loop, each run in a fresh process, alternating between the two, three runs each; every run
-was within 1 ms of its median. The next slide uses our 713 ms as the one-GPU reference.
+**In more detail:** Same model, one GPU: the original Njord code takes 834 ms per step, our
+code 717 ms (the original takes 1.163× as long, CI 1.162–1.164); peak memory 7.37 vs 7.43
+GiB, identical in every run. Both ran through the same launcher and timing loop, each run
+in a fresh process, alternating, 10 launches each. The next slide uses our 717 ms as the
+one-GPU reference.
 
 **Setting:**
 - Hidden size 64 (the largest that fits on one GPU), 1°, batch 1, 1-step rollout, gradient
-  checkpointing; 1 GPU; job 13206 (`diag-launcher`), GPU clocks logged (steady, no
-  throttling).
+  checkpointing; 1 GPU; job 15828 (`ci-1gpu`), GPU clocks logged.
 
 ---
 
 ## 18 · "4 GPUs make a training step 2.6× shorter, communication included"
 
-**In one sentence:** With WAVES, a step of the one-GPU-sized model gets 1.9×, 2.3× and 2.6×
-faster on 2, 3 and 4 GPUs, and communication is what keeps it from perfect scaling.
+**In one sentence:** With WAVES, a step of the one-GPU-sized model gets 2.3× and 2.6×
+faster on 3 and 4 GPUs, and communication is what keeps it from perfect scaling.
 
-**In more detail:** One GPU 713 ms; 2 GPUs 379 ms (1.9×); 3 GPUs 316 ms (2.3×); 4 GPUs
-279 ms (2.6×). Dashed lines mark perfect scaling (713 ms / N). The gap grows with the GPU
-count because the compute per GPU shrinks while communication does not: from the time
-breakdown, matrix multiplies drop from 254 to 137 to 72 ms per step (1, 2, 4 GPUs) while the
-busiest GPU's communication time rises from 9 to 58 to 317 ms.
+**In more detail:** One GPU 717 ms; 3 GPUs 315 ms (2.28×); 4 GPUs 278 ms (2.58×). The
+dashed line marks perfect scaling (717 ms / N). The gap grows with the GPU count because the
+compute per GPU shrinks while communication does not: from the time breakdown, matrix
+multiplies drop from 254 to 137 to 72 ms per step (1, 2, 4 GPUs) while the busiest GPU's
+communication time rises from 9 to 58 to 317 ms. The 2-GPU point is left out: in one
+process its first run took 379 ms and the other nine 452 ms, an artefact of rebuilding the
+model in the same process (slide 18b measures scaling with fresh launches instead).
 
 **Setting:**
 - Hidden size 64, 1°, batch 1, 1-step rollout, gradient checkpointing; WAVES.
-- 1 GPU: our code through the launcher (job 13206, as slide 17); 2–4 GPUs: job 13055
-  (`scaling-1deg`, cases `w64-2gpu` to `w64-4gpu`); breakdown from jobs 13153 and 13154.
+- 1 GPU: fresh launches (job 15828, as slide 17); 3 and 4 GPUs: 10 rounds in one process,
+  job 15803 (`ci-extra`); breakdown from jobs 13153 and 13154.
 
 ---
 
@@ -414,8 +444,9 @@ forecast step, but four GPUs fit the paper's 7-step training with memory to spar
 
 **In more detail:** The paper trains the model to forecast 7 steps ahead from its own
 forecasts, with the loss over all 7. That rollout training is what keeps multi-day forecasts
-from drifting. Peak memory per GPU on 4 GPUs: 1 step 7.1 GiB (0.7 s per training step),
-4 steps 8.0 GiB (2.8 s), 7 steps 8.9 GiB (4.9 s), against 11 GiB available. Gradient
+from drifting. Peak memory per GPU on 4 GPUs: 1 step 7.1 GiB (0.69 s per training step),
+4 steps 8.0 GiB (2.79 s), 7 steps 8.9 GiB (4.89 s), against 11 GiB available; each time is
+the mean of 10 rounds, and the first round is about 2% slower in each configuration. Gradient
 checkpointing keeps memory almost flat as the rollout grows, and time grows linearly
 (about 0.7 s per rollout step).
 
@@ -425,62 +456,66 @@ checkpointing keeps memory almost flat as the rollout grows, and time grows line
 - Paper's layer structure at half its hidden size (128); hidden size 256 does not fit at
   0.25° in fp32 even on 4 GPUs.
 - 4 GPUs, WAVES + SURF, batch 1, gradient checkpointing.
-- Jobs 13074 (`scaling-025`, 1 step) and 13121 (`settings-extra`, 4 and 7 steps).
+- Job 15803 (`ci-extra`, cases `ci-q128-ar1`, `ci-q128-ar4`, `ci-q128-ar7`).
 - 1 GPU: the original model runs out of memory at hidden sizes 64, 96 and 128 (job 13057).
 
 ---
 
-## 20 · "Two ways to exchange the halo: PhysicsNeMo matches or beats point-to-point"
+## 20 · "PhysicsNeMo's halo exchange is 3% faster than our point-to-point version"
 
-**In one sentence:** NVIDIA's PhysicsNeMo halo exchange is never slower than our own
+**In one sentence:** NVIDIA's PhysicsNeMo halo exchange is slightly faster than our own
 point-to-point version, so it is the default.
 
 **In more detail:** We implemented the halo exchange twice: with PhysicsNeMo's
 distributed-graph primitives, and with our own NCCL point-to-point sends and receives. Paper's
-model on 4 GPUs: 714 ms vs 722 ms (equal within noise). Hidden size 128 on 2 GPUs: 638 vs
-713 ms, PhysicsNeMo 12% faster. Both produce the same results as one GPU.
+model on 4 GPUs: 705.5 ms vs 727.5 ms; point-to-point takes 3.1% longer (CI 2.9–3.3%). Both
+produce the same results as one GPU.
 
 **Setting:**
-- WAVES partition, 1°, batch 1, 1-step rollout, gradient checkpointing; median of 3
-  interleaved runs.
-- Job 13084 (`settings-1deg`, cases `p2p` and `w128-2gpu-p2p`) against the PhysicsNeMo runs
-  of job 13055.
+- Paper's model, WAVES partition, 1°, 4 GPUs, batch 1, 1-step rollout, gradient
+  checkpointing; the two backends interleaved round by round, 10 rounds.
+- Job 15809 (`ci-backends`).
 
 ---
 
-## 21 · "The Graph Transformer trains 2.3× faster with half the memory"
+## 21 · "The Graph Transformer trains 1.6× faster with 32% less memory"
 
 **In one sentence:** Swapping the per-edge neural networks for attention makes a training
-step 2.3× faster with half the memory, though we have not yet checked forecast accuracy.
+step 1.6× faster with a third less memory, though we have not yet checked forecast accuracy.
 
 **In more detail:** The Interaction Network runs a small neural network on every edge. The
 Graph Transformer instead projects every node once and computes cheap dot products per
-edge: about 6× fewer multiply-adds in the mesh layers. Paper's hidden sizes on 4 GPUs:
-714 ms and 7.3 GiB against 316 ms and 3.6 GiB. Distributed training of the transformer
-matches one GPU, like the Interaction Network. The red banner is there because we compare
-speed only: whether it forecasts as well is untested.
+edge, then applies a feed-forward network per node. This is Max's full mesh Transformer
+(pre-norm attention and a node-wise FFN with residuals, final decoder LayerNorm). Paper's
+hidden sizes on 4 GPUs: 708 ms and 7.3 GiB against 441 ms and 5.0 GiB; the Interaction
+Network takes 1.61× as long (CI 1.60–1.62). The earlier, attention-only transformer was
+faster (316 ms, 3.6 GiB); the FFN adds work per node. The red banner is there because we
+compare speed only: whether it forecasts as well is untested.
 
 **Setting:**
 - Paper's hidden sizes (256 / 128 / 32), 1°, 4 GPUs, WAVES, batch 1, 1-step rollout,
   gradient checkpointing.
-- Job 13124 (`transformer`, case `w256-4gpu`) against job 13055.
+- Graph Transformer: job 15864 (`ci-transformer`), 10 interleaved rounds, on `main` at
+  a504061. Interaction Network: jobs 15800 and 15837. Unpaired bootstrap, since the
+  architectures ran in different jobs.
 
 ---
 
-## 22 · "For the Graph Transformer, the partition barely matters"
+## 22 · "For the Graph Transformer, the partition matters less"
 
-**In one sentence:** WAVES gains 11% on the Interaction Network but only 3% on the Graph
-Transformer, because the transformer's work is in its nodes rather than its edges.
+**In one sentence:** Coordinate Bisection costs the Interaction Network 10% but the Graph
+Transformer only 3%, because the transformer's work is more in its nodes than its edges.
 
-**In more detail:** How much faster WAVES is than Coordinate Bisection on the paper's
-hidden sizes, 4 GPUs: Interaction Network 790 → 714 ms (11%), Graph Transformer 325 →
-316 ms (3%). Our step-time model counts work per edge. The transformer's heavy work is per
-node (projections), and nodes are what Coordinate Bisection balances, so there is little
-left to gain. The accuracy banner applies here too.
+**In more detail:** How much longer a step takes with Coordinate Bisection than with WAVES,
+paper's hidden sizes, 4 GPUs: Interaction Network +10.4% (CI 9.8–11.0), Graph Transformer
++3.0% (CI 2.8–3.3; 454 vs 441 ms). Our step-time model counts work per edge. Much of the
+transformer's work is per node (projections and the FFN), and nodes are what Coordinate
+Bisection balances, so there is less left to gain. The accuracy banner applies here too.
 
 **Setting:**
 - Paper's hidden sizes, 1°, 4 GPUs, batch 1, 1-step rollout, gradient checkpointing; jobs
-  13055 and 13124 (`w256-4gpu`); median of 3 interleaved runs.
+  15800 and 15837 (Interaction Network, 20 rounds) and 15864 (Graph Transformer, 10 rounds);
+  ratios paired by round within each architecture.
 
 ---
 
@@ -491,13 +526,14 @@ that trains faster, balances memory and lets the paper's model and training setu
 consumer GPUs.
 
 **In more detail:**
-- **11% faster training with WAVES** (paper's model, 4 GPUs, 790 → 714 ms), from a partition
-  chosen by the step-time model, with peak memory balanced to within 0.4% across GPUs.
+- **9% shorter training step with WAVES** (paper's model, 4 GPUs, 781 → 708 ms), from a
+  partition chosen by the step-time model, with peak memory balanced to within 0.4% across
+  GPUs.
 - **5× larger hidden size on four GPUs than on one** (320 against 64); the speed-up on the
   small model is limited by communication (2.6× on 4 GPUs).
 - **7 rollout steps fit at 0.25°:** the paper's training setup runs on four 11 GB GPUs, at
   half the hidden size.
-- **Graph Transformer, 2.3× faster** with half the memory, greyed out until its forecast
+- **Graph Transformer, 1.6× faster** with 32% less memory, greyed out until its forecast
   accuracy is tested.
 
 **Setting:** as on the slides referenced above (13, 16, 18, 19, 21).
