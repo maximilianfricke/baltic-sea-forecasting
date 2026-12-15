@@ -380,6 +380,28 @@ GPU is 7.1–7.5 GiB for all strategies except Mesh-Anchored Graph Cut (8.2 GiB)
 
 ---
 
+## 15c · "With WAVES + SURF, the busiest GPU needs the least memory"
+
+**In one sentence:** Every strategy uses the same memory in total; what differs is how much
+lands on the busiest GPU, and that is what decides whether a model fits.
+
+**In more detail:** Peak memory of the busiest GPU at 1° (paper's model): WAVES + SURF and
+WAVES 7.34 GiB, Per-Layer Bisection 7.41, Mesh-Anchored Graph Cut 7.47, Per-Layer Quadrants
+7.50, Coordinate Bisection 8.07. At 0.25° (hidden size 128): WAVES + SURF 7.12, Per-Layer
+Quadrants 7.13, WAVES 7.17, Coordinate Bisection 7.45, Per-Layer Bisection 7.46,
+Mesh-Anchored Graph Cut 8.22. The average per GPU is the same for all (7.34 and 7.11 GiB).
+Why the others are uneven: Coordinate Bisection splits the grid evenly but not the mesh (its
+busiest GPU owns 9% more of mesh level 0, as on slide 6). Mesh-Anchored Graph Cut does the
+opposite: even mesh, uneven grid (one GPU gets 130% of the grid at 0.25°, where the 675k grid
+nodes dominate memory). Per-Layer Bisection has equal node counts in every layer, yet one
+GPU needs 0.45 GiB more at 0.25°, probably from unequal edge or halo counts (not verified).
+
+**Setting:**
+- Same runs as slides 15 and 15b; mean over runs, the busiest GPU's peak varies by at most
+  10 MiB between runs. GPU memory 11 GiB.
+
+---
+
 ## 16 · "Four GPUs train a model with a five times larger hidden size"
 
 **In one sentence:** The largest model that trains grows from hidden size 64 on one GPU to
