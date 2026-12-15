@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 import torch_geometric as pyg
+from torch import nn
 
 from ...utils import IdentityModule
 from . import graph_transformer, interaction_network
@@ -14,6 +15,14 @@ class GraphLayers:
     grid_mesh: Callable
     hierarchy: Callable
     mesh: Callable
+    final_mesh_norm: bool = False
+
+    def mesh_output_projection(self, hidden_dim, hidden_dim_grid):
+        """Project decoder mesh nodes to grid width before mesh-to-grid transfer."""
+        layers = [nn.SiLU(), nn.Linear(hidden_dim, hidden_dim_grid)]
+        if self.final_mesh_norm:
+            layers.insert(0, nn.LayerNorm(hidden_dim))
+        return nn.Sequential(*layers)
 
     def mesh_sequence(
         self, edge_index, num_gnn_layers, hidden_layers, hidden_dim
@@ -42,6 +51,7 @@ _LAYER_SETS = {
         graph_transformer.make_grid_mesh_layer,
         graph_transformer.make_hierarchy_layer,
         graph_transformer.make_mesh_layer,
+        final_mesh_norm=True,
     ),
 }
 

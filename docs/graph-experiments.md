@@ -47,6 +47,11 @@ a run uses it. It needs 4 GPUs, about 8 GiB each, which is what `run_experiment.
 | Training | `run.mode` selects `train` or `forecast`. The YAML also sets `run.epochs`, `run.seed` and `run.grad_checkpointing`. |
 | Forecast memory | `run.inference_chunk_rows` (forecast mode, optional) evaluates MLPs and Interaction Network message passing in chunks of that many nodes or edges. The forecast is unchanged up to round-off, and peak memory falls from the largest edge set to one chunk: at 0.25° one GTX 1080 Ti forecasts with hidden 256 at `65536`. Graph Transformer attention is not chunked. |
 
+**Transformer checkpoints.** The `graph_transformer` YAML setting now selects the
+full mesh Transformer with a final decoder LayerNorm. To resume or evaluate a checkpoint
+from the earlier Transformer, use the Git revision that trained it. The last `main`
+revision with the earlier architecture was `0e65acb`.
+
 ## Choose a partition
 
 `parallel.partition` takes the name of a registered strategy. The default run YAML trains the

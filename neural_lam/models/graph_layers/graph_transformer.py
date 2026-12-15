@@ -57,7 +57,7 @@ class GraphAttention(nn.Module):
 
 
 class MeshTransformer(GraphAttention):
-    """Same-level processor with Njord's node-and-edge return convention."""
+    """Same-level attention with Njord's node-and-edge return convention."""
 
     def __init__(self, edge_index, hidden_dim, *, bias=True):
         super().__init__(
@@ -66,6 +66,31 @@ class MeshTransformer(GraphAttention):
 
     def forward(self, send_rep, rec_rep, edge_rep, emb=None):
         return super().forward(send_rep, rec_rep, edge_rep), edge_rep
+
+
+class FullMeshTransformer(MeshTransformer):
+    """Pre-norm mesh attention and a node-wise FFN, each with a residual."""
+
+    def __init__(self, edge_index, hidden_dim, *, bias=False):
+        super().__init__(edge_index, hidden_dim, bias=bias)
+        # Use PyG's lin_skip as the output projection on concatenated heads.
+        # The receiver already has an identity path in the residual below.
+        self.attention.root_weight = False
+        self.norm_attn = nn.LayerNorm(hidden_dim)
+        self.norm_ffn = nn.LayerNorm(hidden_dim)
+        self.ffn = nn.Sequential(
+            nn.Linear(hidden_dim, 2 * hidden_dim),
+            nn.GELU(),
+            nn.Linear(2 * hidden_dim, hidden_dim),
+        )
+
+    def forward(self, send_rep, rec_rep, edge_rep, emb=None):
+        # Partitioned senders can include halo nodes beyond the owned receivers.
+        queries = self.norm_attn(rec_rep)
+        sources = queries if send_rep is rec_rep else self.norm_attn(send_rep)
+        heads, edge_rep = super().forward(sources, queries, edge_rep)
+        x = rec_rep + self.attention.lin_skip(heads)
+        return x + self.ffn(self.norm_ffn(x)), edge_rep
 
 
 def make_grid_mesh_layer(
@@ -82,4 +107,4 @@ def make_hierarchy_layer(edge_index, hidden_dim, hidden_layers, **_):
 
 
 def make_mesh_layer(edge_index, hidden_dim, hidden_layers, *, bias=False):
-    return MeshTransformer(edge_index, hidden_dim, bias=bias)
+    return FullMeshTransformer(edge_index, hidden_dim, bias=bias)
