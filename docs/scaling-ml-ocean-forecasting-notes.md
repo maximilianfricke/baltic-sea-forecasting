@@ -29,10 +29,19 @@ results and caveats.
   depths), 7 atmospheric forcings, day-of-year and 7 static fields. Training period
   2023-01-01 to 01-14.
 - **Training step:** batch 1, 1-step rollout, gradient checkpointing.
-- **Measurement:** each strategy runs 3 times, shuffled and interleaved with the other
-  strategies in the same job. Each run has 3 warm-up steps (2 at 0.25°), then 19–26 timed
-  steps with the GPUs synchronised. Reported time is the median of all timed steps.
-  Reported memory is PyTorch's peak allocated memory on the busiest GPU.
+- **Measurement** (slides 6, 13–15c, 17–22; following Hoefler and Belli, *Scientific
+  Benchmarking of Parallel Computing Systems*, SC 2015):
+  - A *run* is one training job of 11 steps: 3 warm-up steps, then 8 timed steps with the
+    GPUs synchronised. Its value is the median of the 8 timed steps.
+  - Runs are either rounds of an interleaved sweep (every configuration once per round, in
+    shuffled order, inside one process) or fresh launches (one process per run, used on 1
+    and 2 GPUs, where models rebuilt inside a process run at a different speed).
+  - 5–20 runs per configuration. A configuration's time is the mean over runs with a 95%
+    t-interval. A comparison is a ratio of mean times with a 95% percentile bootstrap
+    (20,000 resamples), paired by round when the configurations were interleaved.
+  - Reported memory is PyTorch's peak allocated memory on the busiest GPU.
+  - Slides 9–12 use the earlier partition study (job 10330: 3 runs per strategy, median of
+    the timed steps).
 - **Strategy names on the slides:**
 
   | Slide name | Code name | What it does | Author |
@@ -90,13 +99,16 @@ and 96 already runs out of memory: 64 is a quarter of the paper's 256. At
 ## 3 · "Setup: the paper's model on four student GPUs"
 
 **In one sentence:** Everything that follows runs the paper's model on one node with four
-11 GB GPUs, and every number is a median over many timed training steps.
+11 GB GPUs, and every measured number is a mean over repeated runs with a 95% confidence
+interval.
 
 **In more detail:** The four cards are the hardware, the model, the graph and how we
-measure. The measurement card is the one to dwell on. Each strategy runs 3 times in a job,
-and every run times 19–26 training steps, so a number rests on at least 57 timed steps. The
-runs of different strategies are interleaved in a new random order every round, so slow
-periods on the node hit every strategy equally.
+measure. The measurement card is the one to dwell on. Each configuration is run 5–20 times;
+a run is the median of 8 timed training steps after 3 warm-up steps. Comparisons between
+strategies are interleaved: every round runs each strategy once in a new random order, so a
+slow period on the node hits all of them, and differences are computed round by round. On 1
+and 2 GPUs each run is a fresh launch instead, because models rebuilt inside one process run
+at a different speed there.
 
 **Setting:** see "Standard setting" above.
 - Hardware: 4× GTX 1080 Ti, one node, fp32, PyTorch + PhysicsNeMo.
@@ -128,6 +140,9 @@ once per training step. The result is the same model, computed in pieces.
 - Correctness check: distributed training compared with one GPU in float64, for both
   architectures (Interaction Network and Graph Transformer) and both halo backends;
   relative errors below 2e-13 ([`benchmark_results/correctness/`](../benchmark_results/correctness/)).
+  The Graph Transformer in that check is the earlier attention-only version; checks of
+  Max's full mesh Transformer are on his `Transformer` branch, and we have not reviewed
+  their results.
 
 ---
 
@@ -150,7 +165,8 @@ work, and it looks perfectly balanced. The next slide shows it isn't.
 ## 6 · "Equal grid nodes, unequal work: one GPU does 10% more"
 
 **In one sentence:** Equal grid nodes do not mean equal work: with Coordinate Bisection one
-GPU does 10% more work and another 16% less, and our cost model predicts this exactly.
+GPU does 10% more work and another 16% less, and our cost model predicts this to within
+2 percentage points per GPU.
 
 **In more detail:** Three bars per GPU: grid nodes (all 100%); work from our cost model
 (110 / 103 / 103 / 84%); and GPU compute time measured with the profiler (110 / 102 / 102 /
@@ -371,14 +387,17 @@ Quadrants 696, Coordinate Bisection 708, Per-Layer Bisection 717, Mesh-Anchored 
 719. Relative to WAVES (paired): WAVES + SURF +0.3% (CI −0.0 to +0.6, a tie), Per-Layer
 Quadrants +0.5% (CI +0.1 to +1.0), Coordinate Bisection +2.2%, Per-Layer Bisection +3.5%,
 Mesh-Anchored Graph Cut +3.7%. With 10 rounds Per-Layer Quadrants was a tie; 10 more rounds
-separated it. Coordinate Bisection loses much less here than at 1° because at hidden size
-128 the GPUs spend relatively more time on the grid, which it balances.
+separated it. Coordinate Bisection loses much less here than at 1° (+2.2% against +10.4%).
+The likely reason, not verified with the cost model at 0.25°: the 675k-node grid carries a
+much larger share of the work than at 1°, and the grid is what Coordinate Bisection
+balances.
 
 **Setting:**
 - 0.25° (`global_cluster_analysis`, ~675k grid nodes), hidden size 128, 4 GPUs, batch 1,
   1-step rollout, gradient checkpointing.
 - Jobs 15830 and 15876 (`ci-025`), 10 interleaved rounds each; the two jobs agree to within
   1% for every strategy.
+
 ---
 
 ## 15c · "With WAVES + SURF, the busiest GPU needs the least memory"
@@ -398,8 +417,8 @@ nodes dominate memory). Per-Layer Bisection has equal node counts in every layer
 GPU needs 0.45 GiB more at 0.25°, probably from unequal edge or halo counts (not verified).
 
 **Setting:**
-- Same runs as slides 15 and 15b (20 rounds each); mean over runs, the busiest GPU's peak varies by at most
-  10 MiB between runs. GPU memory 11 GiB.
+- Same runs as slides 15 and 15b (20 rounds each); mean over runs. The busiest GPU's peak
+  varies by at most 10 MiB between runs. GPU memory 11 GiB.
 
 ---
 
@@ -458,6 +477,7 @@ busiest GPU's communication time rises from 9 to 58 to 317 ms.
   rebuilt after the first run at a different speed on 1 and 2 GPUs (2 GPUs: 379 ms, then
   452 ms), not on 3 and 4, hence fresh launches for 1 and 2. Breakdown from jobs 13153 and
   13154.
+
 ---
 
 ## 18b · "At hidden size 128, going from 2 to 4 GPUs makes a step 1.71× shorter"
@@ -477,6 +497,16 @@ within 2 ms of the others.
   gradient checkpointing.
 - Job 15865 (`ci-scaling-w128`): 5 fresh-process launches per GPU count, interleaved; GPU
   clocks logged (steady, no throttling).
+
+**If asked about the paper's hidden size (256):** it fits only on 3 and 4 GPUs. From 3 to 4
+GPUs a step went from 938 to 702 ms, 1.34× against the ideal 1.33×, and the same in a
+second job on another node (932 → 704 ms). We left it off the slides because we can't
+explain near-perfect efficiency yet. Ruled out: imbalance (WAVES is within 0.1% of a perfect
+split at both GPU counts) and memory pressure (no allocator retries at 3 GPUs, where the
+GPUs use 10.3 of 11 GiB). Our step-time model predicts 97%, but its fixed overhead was
+fitted only on 4-GPU runs, so it can't tell whether that overhead really stays fixed. Jobs
+15885 and 15889.
+
 ---
 
 ## 19 · "Split over 4 GPUs, the paper's 7-step training fits at 0.25°"
@@ -532,7 +562,7 @@ edge, then applies a feed-forward network per node. This is Max's full mesh Tran
 hidden sizes on 4 GPUs: 708 ms and 7.3 GiB against 441 ms and 5.0 GiB; the Interaction
 Network takes 1.61× as long (CI 1.60–1.62). The earlier, attention-only transformer was
 faster (316 ms, 3.6 GiB); the FFN adds work per node. If asked: this compares speed only;
-whether it forecasts as well is not yet tested (Alex is running that study).
+whether it forecasts as well is not yet tested.
 
 **Setting:**
 - Paper's hidden sizes (256 / 128 / 32), 1°, 4 GPUs, WAVES, batch 1, 1-step rollout,
@@ -546,13 +576,16 @@ whether it forecasts as well is not yet tested (Alex is running that study).
 ## 22 · "For the Graph Transformer, the partition matters less"
 
 **In one sentence:** Coordinate Bisection costs the Interaction Network 10% but the Graph
-Transformer only 3%, because the transformer's work is more in its nodes than its edges.
+Transformer only 3%.
 
 **In more detail:** How much longer a step takes with Coordinate Bisection than with WAVES,
 paper's hidden sizes, 4 GPUs: Interaction Network +10.4% (CI 9.8–11.0), Graph Transformer
-+3.0% (CI 2.8–3.3; 454 vs 441 ms). Our step-time model counts work per edge. Much of the
-transformer's work is per node (projections and the FFN), and nodes are what Coordinate
-Bisection balances, so there is less left to gain.
++3.0% (CI 2.8–3.3; 454 vs 441 ms). We have not analysed why. Coordinate Bisection leaves the
+mesh nodes as unbalanced as the mesh edges (its busiest GPU owns 9% more of mesh level 0,
+slide 6), so "the transformer's work is per node" does not explain it on its own. More
+likely, a larger share of the transformer's shorter step is in parts that every partition
+handles equally, such as the grid layers and the fixed per-step overhead. Our step-time
+model describes the Interaction Network only, so it can't check this.
 
 **Setting:**
 - Paper's hidden sizes, 1°, 4 GPUs, batch 1, 1-step rollout, gradient checkpointing; jobs
