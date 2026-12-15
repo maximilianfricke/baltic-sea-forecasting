@@ -381,22 +381,20 @@ def s06_imbalance(out, graph, model):
     own = owners(PAPER, "rcb", graph)
     _, total = per_gpu_work(graph, model, own, 4)
     cells = np.bincount(own[0], minlength=4)
-    comp = []
-    for g in range(4):
-        p = json.load(open(glob.glob(os.path.join(
-            R, "breakdown/bd-w256-4gpu/*", f"*-rcb-rep1.json.profile-rank{g}.json"))[0]))
-        comp.append(p["matrix multiply"] + p["other kernels"])
-    comp = np.array(comp)
-    series = [("grid nodes", 100 * cells / cells.mean(), OTHER),
-              ("work (cost model)", 100 * total / total.mean(), "#c9a184"),
-              ("GPU compute time (measured)", 100 * comp / comp.mean(), WARN)]
+    comp, _ = profile_runs("rcb")
+    share, share_h = ci_columns(100 * comp / comp.mean(1, keepdims=True))
+    series = [("grid nodes", 100 * cells / cells.mean(), OTHER, None),
+              ("work (cost model)", 100 * total / total.mean(), "#c9a184", None),
+              ("GPU compute time (measured)", share, WARN, share_h)]
     ax = fig.add_axes([0.1, 0.17, 0.86, 0.53])
     x = np.arange(4)
-    for j, (label, vals, c) in enumerate(series):
+    for j, (label, vals, c, h) in enumerate(series):
         xs = x + (j - 1) * 0.27
         ax.bar(xs, vals, width=0.25, color=c, label=label, **BAR_EDGE)
+        if h is not None:
+            ax.errorbar(xs, vals, yerr=h, **ERR)
         for xi, v in zip(xs, vals):
-            ax.text(xi, v + 1.5, f"{v:.0f}", ha="center", fontsize=14, color=INK)
+            ax.text(xi, v + 2.5, f"{v:.0f}", ha="center", fontsize=14, color=INK)
     ax.axhline(100, color=INK, linestyle="--", linewidth=1.2)
     ax.set_xticks(x)
     ax.set_xticklabels([f"GPU {g + 1}" for g in range(4)], fontsize=18)
@@ -404,7 +402,8 @@ def s06_imbalance(out, graph, model):
     ax.legend(frameon=False, fontsize=17, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.1))
     clean(ax, grid="y", ylabel="Share of the mean [%]")
     note(fig, "98% of the work is in the mesh layers, and the mesh is not spread over the ocean "
-              "like the grid nodes. Measured: GPU kernel time excluding communication, 5 profiled steps.")
+              "like the grid nodes. Grid nodes and work are exact; measured: GPU kernel time "
+              f"excluding communication, mean and 95% CI over {comp.shape[0]} profiled rounds.")
     save(fig, out, "06-imbalance.png")
 
 
@@ -651,6 +650,27 @@ def strategy_runs(k):
     return run_medians(*CI_STRATEGIES, k)
 
 
+def profile_runs(k):
+    """(compute, communication) GPU kernel time per step [ms], arrays of shape
+    (rounds, GPUs), from the 10-round profiling job (5 profiled steps per round)."""
+    comp, comm = {}, {}
+    for f in glob.glob(os.path.join(R, "ci-profile/ci-profile/*",
+                                    f"*-{k}-rep*.json.profile-rank*.json")):
+        r, g = map(int, re.search(r"-rep(\d+)\.json\.profile-rank(\d+)", f).groups())
+        d = json.load(open(f))
+        comp[r, g] = d["matrix multiply"] + d["other kernels"]
+        comm[r, g] = d["communication (NCCL, incl. waiting)"]
+    rounds, gpus = sorted({r for r, _ in comp}), sorted({g for _, g in comp})
+    return tuple(np.array([[x[r, g] for g in gpus] for r in rounds]) for x in (comp, comm))
+
+
+def ci_columns(a):
+    """Per-column mean and 95% t-interval half-width of a (runs, columns) array."""
+    from scipy import stats
+    n = a.shape[0]
+    return a.mean(0), stats.t.ppf(0.975, n - 1) * a.std(0, ddof=1) / np.sqrt(n)
+
+
 def s13_result(out, rs):
     rcb, wav = strategy_runs("rcb"), strategy_runs("model_bands")
     r = ratio_ci(rcb, wav)
@@ -701,21 +721,18 @@ def s14_waiting(out):
                 "Each GPU's time per step: computing vs. inside communication (mostly waiting)")
     first = None
     for i, k in enumerate(("rcb", "model_bands")):
-        comp, comm = [], []
-        for g in range(4):
-            p = json.load(open(glob.glob(os.path.join(
-                R, "breakdown/bd-w256-4gpu/*", f"*-{k}-rep1.json.profile-rank{g}.json"))[0]))
-            comp.append(p["matrix multiply"] + p["other kernels"])
-            comm.append(p["communication (NCCL, incl. waiting)"])
+        comp, comm = profile_runs(k)
+        cm, ch = ci_columns(comp)
+        mm, mh = ci_columns(comm)
         ax = fig.add_axes([0.09 + i * 0.46, 0.23, 0.41, 0.48], sharey=first)
         first = first or ax
         x = np.arange(4)
-        ax.bar(x, comp, width=0.65, color=OURS if k == "model_bands" else OTHER,
-               label="computing", **BAR_EDGE)
-        ax.bar(x, comm, bottom=comp, width=0.65, color=WARN,
-               label="communication and waiting", **BAR_EDGE)
-        for xi, a, b in zip(x, comp, comm):
-            ax.text(xi, a + b + 10, f"{b:.0f}", ha="center", fontsize=15, color=INK)
+        ax.bar(x, cm, width=0.65, color=OURS if k == "model_bands" else OTHER, **BAR_EDGE)
+        ax.bar(x, mm, bottom=cm, width=0.65, color=WARN, **BAR_EDGE)
+        ax.errorbar(x - 0.1, cm, yerr=ch, **ERR)
+        ax.errorbar(x + 0.1, cm + mm, yerr=mh, **ERR)
+        for xi, a, b, h in zip(x, cm, mm, mh):
+            ax.text(xi, a + b + h + 12, f"{b:.0f}", ha="center", fontsize=15, color=INK)
         ax.set_xticks(x)
         ax.set_xticklabels([f"GPU {g + 1}" for g in range(4)], fontsize=16)
         ax.set_ylim(0, 1050)
@@ -727,9 +744,10 @@ def s14_waiting(out):
                         ((OTHER, f"computing ({NAMES['rcb']})"), (OURS, f"computing ({WAVES})"),
                          (WARN, "communication and waiting"))],
                frameon=False, fontsize=16, loc="lower center", bbox_to_anchor=(0.5, 0.1), ncol=3)
-    note(fig, "Paper's model, 1°, 4 GPUs; GPU kernel time averaged over 5 profiled steps of one run "
-              "(communication kernels partly overlap computing). Labels: communication time [ms]. "
-              "Profiled once, so no confidence interval.")
+    note(fig, f"Paper's model, 1°, 4 GPUs; GPU kernel time per step, mean and 95% CI over "
+              f"{comp.shape[0]} rounds of 5 profiled steps (error bars: computing, and "
+              "communication on top). Communication kernels partly overlap computing. "
+              "Labels: communication time [ms].")
     save(fig, out, "14-waiting.png")
 
 
