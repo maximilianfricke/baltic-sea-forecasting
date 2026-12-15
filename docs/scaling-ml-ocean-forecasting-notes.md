@@ -363,21 +363,21 @@ off the chart.
 ## 15b · "At 0.25°, too, WAVES is at least as fast as every other strategy"
 
 **In one sentence:** At the paper's resolution the strategies are closer together, but WAVES
-is still the fastest; only Per-Layer Quadrants ties with it.
+is still the fastest; only WAVES + SURF ties with it, as at 1°.
 
-**In more detail:** Mean time per training step: WAVES 694 ms, Per-Layer Quadrants 697,
-WAVES + SURF 698, Coordinate Bisection 707, Per-Layer Bisection 717, Mesh-Anchored Graph Cut
-719. Relative to WAVES (paired): Per-Layer Quadrants +0.5% (CI −0.1 to +1.2, a tie), WAVES +
-SURF +0.6%, Coordinate Bisection +1.9%, Per-Layer Bisection +3.4%, Mesh-Anchored Graph Cut
-+3.6%. Coordinate Bisection loses much less here than at 1° because at hidden size 128 the
-GPUs spend relatively more time on the grid, which it balances. Peak memory of the busiest
-GPU is 7.1–7.5 GiB for all strategies except Mesh-Anchored Graph Cut (8.2 GiB).
+**In more detail:** Mean time per training step: WAVES 693 ms, WAVES + SURF 695, Per-Layer
+Quadrants 696, Coordinate Bisection 708, Per-Layer Bisection 717, Mesh-Anchored Graph Cut
+719. Relative to WAVES (paired): WAVES + SURF +0.3% (CI −0.0 to +0.6, a tie), Per-Layer
+Quadrants +0.5% (CI +0.1 to +1.0), Coordinate Bisection +2.2%, Per-Layer Bisection +3.5%,
+Mesh-Anchored Graph Cut +3.7%. With 10 rounds Per-Layer Quadrants was a tie; 10 more rounds
+separated it. Coordinate Bisection loses much less here than at 1° because at hidden size
+128 the GPUs spend relatively more time on the grid, which it balances.
 
 **Setting:**
 - 0.25° (`global_cluster_analysis`, ~675k grid nodes), hidden size 128, 4 GPUs, batch 1,
   1-step rollout, gradient checkpointing.
-- Job 15830 (`ci-025`), 10 interleaved rounds.
-
+- Jobs 15830 and 15876 (`ci-025`), 10 interleaved rounds each; the two jobs agree to within
+  1% for every strategy.
 ---
 
 ## 15c · "With WAVES + SURF, the busiest GPU needs the least memory"
@@ -397,7 +397,7 @@ nodes dominate memory). Per-Layer Bisection has equal node counts in every layer
 GPU needs 0.45 GiB more at 0.25°, probably from unequal edge or halo counts (not verified).
 
 **Setting:**
-- Same runs as slides 15 and 15b; mean over runs, the busiest GPU's peak varies by at most
+- Same runs as slides 15 and 15b (20 rounds each); mean over runs, the busiest GPU's peak varies by at most
   10 MiB between runs. GPU memory 11 GiB.
 
 ---
@@ -441,22 +441,22 @@ one-GPU reference.
 
 ## 18 · "4 GPUs make a training step 2.6× shorter, communication included"
 
-**In one sentence:** With WAVES, a step of the one-GPU-sized model gets 2.3× and 2.6×
-faster on 3 and 4 GPUs, and communication is what keeps it from perfect scaling.
+**In one sentence:** With WAVES, a step of the one-GPU-sized model gets 1.9×, 2.3× and 2.6×
+faster on 2, 3 and 4 GPUs, and communication is what keeps it from perfect scaling.
 
-**In more detail:** One GPU 717 ms; 3 GPUs 315 ms (2.28×); 4 GPUs 278 ms (2.58×). The
-dashed line marks perfect scaling (717 ms / N). The gap grows with the GPU count because the
-compute per GPU shrinks while communication does not: from the time breakdown, matrix
-multiplies drop from 254 to 137 to 72 ms per step (1, 2, 4 GPUs) while the busiest GPU's
-communication time rises from 9 to 58 to 317 ms. The 2-GPU point is left out: in one
-process its first run took 379 ms and the other nine 452 ms, an artefact of rebuilding the
-model in the same process (slide 18b measures scaling with fresh launches instead).
+**In more detail:** One GPU 717 ms; 2 GPUs 375 ms (1.91×); 3 GPUs 315 ms (2.28×); 4 GPUs
+278 ms (2.58×). The dashed line marks perfect scaling (717 ms / N). The gap grows with the
+GPU count because the compute per GPU shrinks while communication does not: from the time
+breakdown, matrix multiplies drop from 254 to 137 to 72 ms per step (1, 2, 4 GPUs) while the
+busiest GPU's communication time rises from 9 to 58 to 317 ms.
 
 **Setting:**
 - Hidden size 64, 1°, batch 1, 1-step rollout, gradient checkpointing; WAVES.
-- 1 GPU: fresh launches (job 15828, as slide 17); 3 and 4 GPUs: 10 rounds in one process,
-  job 15803 (`ci-extra`); breakdown from jobs 13153 and 13154.
-
+- 1 GPU: 10 fresh launches (job 15828, as slide 17); 2 GPUs: 5 fresh launches (job 15877);
+  3 and 4 GPUs: 10 rounds in one process (job 15803, `ci-extra`). Inside one process, models
+  rebuilt after the first run at a different speed on 1 and 2 GPUs (2 GPUs: 379 ms, then
+  452 ms), not on 3 and 4, hence fresh launches for 1 and 2. Breakdown from jobs 13153 and
+  13154.
 ---
 
 ## 18b · "At hidden size 128, going from 2 to 4 GPUs makes a step 1.71× shorter"

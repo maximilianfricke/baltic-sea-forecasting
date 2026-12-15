@@ -801,7 +801,7 @@ def s15_strategies_025(out):
     jobs = len({j for j, _ in runs["model_bands"]})
     strategy_points(out, "15b-strategies-025.png", runs, "0.25°, hidden size 128, 4 GPUs",
                     f"n = {len(runs['model_bands'])} interleaved rounds from "
-                    f"{'one job' if jobs == 1 else f'{jobs} jobs'}. " + STATS,
+                    f"{['one job', 'two jobs', 'three jobs'][jobs - 1]}. " + STATS,
                     prefix="At 0.25°, too, ")
 
 
@@ -809,7 +809,7 @@ def s15c_memory(out):
     """Peak memory of the busiest GPU per strategy, both resolutions in one chart."""
     panels = (("1°, paper's model (hidden size 256)", "ci-1deg", "ci-strategies", GPU_COLOURS[0]),
               ("0.25°, hidden size 128", "ci-025", "ci-q128-strategies", GPU_COLOURS[1]))
-    busiest, avg, spread = {}, {}, 0.0
+    busiest, avg, spread, n = {}, {}, 0.0, {}
     for _, study, case, _ in panels:
         for k in STRATEGY_KEYS:
             a = np.array([json.load(open(f))["peak_gib_per_rank"] for f in glob.glob(
@@ -817,6 +817,7 @@ def s15c_memory(out):
             spread = max(spread, np.ptp(a.max(1)))
             busiest[study, k] = a.max(1).mean()
             avg.setdefault(study, a.mean())
+            n[study] = len(a)
     # lowest at the top: sort by the mean over both resolutions
     order = sorted(STRATEGY_KEYS, key=lambda k: -np.mean([busiest[p[1], k] for p in panels]))
     fig = slide(f"With {WAVES} + SURF, the busiest GPU needs the least memory",
@@ -842,7 +843,7 @@ def s15c_memory(out):
     handles, labels = ax.get_legend_handles_labels()
     ax.legend(handles, labels, frameon=False, fontsize=16, loc="lower center",
               bbox_to_anchor=(0.5, 1.0), ncol=2)
-    note(fig, f"Mean over n = 20 runs (1°) and 10 runs (0.25°); the busiest GPU's peak varies by at "
+    note(fig, f"Mean over n = {n['ci-1deg']} runs (1°) and {n['ci-025']} runs (0.25°); the busiest GPU's peak varies by at "
               f"most {spread * 1024:.0f} MiB between runs. Every strategy uses the same memory on "
               f"average ({avg['ci-1deg']:.2f} GiB per GPU at 1°, {avg['ci-025']:.2f} GiB at 0.25°); "
               "they differ in how evenly they spread it. GPU memory: 11 GiB.")
@@ -916,6 +917,7 @@ def s17_one_gpu(out):
 def s17_scaling(out, rs):
     one = one_gpu_runs()["ours"][0]
     pts = {1: one}
+    pts[2] = runs_in("ci-scaling-w64-2gpu/w64-2gpu-*/*/*-launcher-rep1.json", by="launch")
     pts.update({g: run_medians("ci-extra", f"ci-w64-{g}gpu", "model_bands") for g in (3, 4)})
     t1 = np.mean(list(one.values()))
     s4 = ratio_ci(one, pts[4], paired=False)
@@ -944,10 +946,10 @@ def s17_scaling(out, rs):
     ax.set_xlim(0.7, 4.5)
     ax.set_ylim(0, t1 * 1.18)
     clean(ax, grid="y", xlabel="Number of GPUs", ylabel=TIME_LABEL)
-    note(fig, f"n = {len(one)} runs per point (1 GPU: fresh launches; 2–4 GPUs: rounds in one "
-              "process); run = median of 8 timed steps. Speed-up: ratio of means, 95% CI "
-              "(bootstrap). 2\u00a0GPUs not shown: in one process its first run took 379 ms and the "
-              "others 452 ms, an artefact of rebuilding the model.")
+    note(fig, f"1 and 2 GPUs: {len(one)} and {len(pts[2])} fresh launches; 3 and 4 GPUs: "
+              f"{len(pts[3])} rounds in one process (models rebuilt in one process run at a different "
+              "speed on 1 and 2 GPUs, not on 3 and 4). Run = median of 8 timed steps. Speed-up: ratio "
+              "of means, 95% CI (bootstrap).")
     save(fig, out, "18-scaling.png")
 
 
