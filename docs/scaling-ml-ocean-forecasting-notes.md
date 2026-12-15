@@ -68,14 +68,14 @@ settings.
 
 ---
 
-## 2 · "One GTX 1080 Ti cannot train even 40% of the paper's model"
+## 2 · "One GPU fits only a quarter of the paper's hidden size"
 
 **In one sentence:** On one of our GPUs the model only fits at a quarter of the paper's
 hidden size, which is why we need several GPUs.
 
 **In more detail:** Hidden size is the number of features per mesh node; the paper uses 256.
 We tried sizes in steps of 32 on one GPU. Hidden size 64 trains, using 7.4 GiB of the 11 GB,
-and 96 already runs out of memory. 96 is 37.5% of the paper's 256, hence "not even 40%". At
+and 96 already runs out of memory: 64 is a quarter of the paper's 256. At
 0.25° nothing fits on one GPU, not even hidden size 64.
 
 **Setting:**

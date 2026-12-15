@@ -283,7 +283,7 @@ def layer_imbalance(graph, model, own, layer_index):
 
 
 def s02_problem(out, rs):
-    fig = slide("One GTX 1080 Ti cannot train even 40% of the paper's model",
+    fig = slide("One GPU fits only a quarter of the paper's hidden size",
                 "Hidden size: features per mesh node (paper: 256). Paper's 6-layer model "
                 "on its mesh, 1° data, 11 GB GPU")
     ax = fig.add_axes([0.33, 0.19, 0.6, 0.52])
