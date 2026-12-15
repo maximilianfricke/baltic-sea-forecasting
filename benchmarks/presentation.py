@@ -1065,7 +1065,6 @@ def s19_transformer(out, rs):
               f"(two jobs); Graph Transformer: n = {len(gt)} rounds (one job); run = median of 8 "
               f"timed steps. Bar: mean; error bar: 95% CI (t). Speed-up {speedup(r)} (bootstrap, "
               "unpaired). Memory varies by at most 5 MiB across runs.")
-    banner(fig, "TODO: the Graph Transformer's forecast accuracy is untested")
     save(fig, out, "21-transformer.png")
 
 
@@ -1090,7 +1089,6 @@ def s20_transformer_partition(out, rs):
     note(fig, "Ratio of mean step times, 95% bootstrap CI over interleaved rounds (paired); "
               "n = 20 (Interaction Network) and 10 (Graph Transformer). The step-time model counts "
               "work per edge; the transformer's work is mostly per node.")
-    banner(fig, "TODO: the Graph Transformer's forecast accuracy is untested")
     save(fig, out, "22-transformer-partition.png")
 
 

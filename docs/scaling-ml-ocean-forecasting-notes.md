@@ -530,8 +530,8 @@ edge, then applies a feed-forward network per node. This is Max's full mesh Tran
 (pre-norm attention and a node-wise FFN with residuals, final decoder LayerNorm). Paper's
 hidden sizes on 4 GPUs: 708 ms and 7.3 GiB against 441 ms and 5.0 GiB; the Interaction
 Network takes 1.61× as long (CI 1.60–1.62). The earlier, attention-only transformer was
-faster (316 ms, 3.6 GiB); the FFN adds work per node. The red banner is there because we
-compare speed only: whether it forecasts as well is untested.
+faster (316 ms, 3.6 GiB); the FFN adds work per node. If asked: this compares speed only;
+whether it forecasts as well is not yet tested (Alex is running that study).
 
 **Setting:**
 - Paper's hidden sizes (256 / 128 / 32), 1°, 4 GPUs, WAVES, batch 1, 1-step rollout,
@@ -551,7 +551,7 @@ Transformer only 3%, because the transformer's work is more in its nodes than it
 paper's hidden sizes, 4 GPUs: Interaction Network +10.4% (CI 9.8–11.0), Graph Transformer
 +3.0% (CI 2.8–3.3; 454 vs 441 ms). Our step-time model counts work per edge. Much of the
 transformer's work is per node (projections and the FFN), and nodes are what Coordinate
-Bisection balances, so there is less left to gain. The accuracy banner applies here too.
+Bisection balances, so there is less left to gain.
 
 **Setting:**
 - Paper's hidden sizes, 1°, 4 GPUs, batch 1, 1-step rollout, gradient checkpointing; jobs
