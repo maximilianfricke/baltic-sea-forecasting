@@ -1,0 +1,7 @@
+# Confidence intervals for the paper's model at 1 degree on 4 GPUs (slides 13,
+# 15 and 20): many short interleaved rounds in one process, so strategies (and
+# halo backends) are compared round by round. Submit with REPS=10; epochs 1 =
+# 11 steps per run, 3 of them warm-up.
+# name           gpus res width layers ar batch ckpt backend         epochs strategies
+ci-strategies    4    1   256   6      1  1     1    physicsnemo     1      model_bands,model_refined,per_layer_geo_rcb,mesh0_metis_unweighted,per_layer_rcb,rcb
+ci-backends      4    1   256   6      1  1     1    physicsnemo,p2p 1      model_bands

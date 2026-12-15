@@ -16,7 +16,8 @@
 #   layers      decoder processor layers (encoder and prior: 1)
 #   ar, batch   rollout steps in training, batch size
 #   ckpt        1 or 0: gradient checkpointing
-#   backend     physicsnemo or p2p
+#   backend     physicsnemo or p2p, or a comma list (e.g. physicsnemo,p2p) to
+#               run every strategy with each, interleaved in the same rounds
 #   epochs      passes over the period (1°: 2 weeks, 0.25°: 1 week)
 #   strategies  comma list for benchmarks/partitioning/sweep.py (3 shuffled,
 #               interleaved rounds), or "original" for the unpartitioned
@@ -82,7 +83,9 @@ grep -v -E '^\s*(#|$)' "$case_file" | while read -r name gpus res width layers a
            --processor_layers "$layers" --encoder_processor_layers 1
            --prior_processor_layers 1 --batch_size "$batch"
            --ar_steps_train "$ar" --ar_steps_eval "$ar" --epochs "$epochs"
-           --num_workers 0 --halo-backend "$backend" "${data[@]}")
+           --num_workers 0 --halo-backend "${backend%%,*}" "${data[@]}")
+    backends=()
+    [[ $backend == *,* ]] && backends=(--halo-backends "$backend")
     [[ $ckpt == 1 ]] && flags+=(--grad_checkpointing) || flags+=(--no-grad_checkpointing)
     echo "=== $name: $gpus GPUs, res $res, width $width, layers $layers, ar $ar, batch $batch, ckpt $ckpt, $backend, $strategies ($(date +%T))"
     devices=$(seq -s, 0 $((gpus - 1)))
@@ -105,7 +108,7 @@ grep -v -E '^\s*(#|$)' "$case_file" | while read -r name gpus res width layers a
         CUDA_VISIBLE_DEVICES=$devices timeout "${CASE_TIMEOUT:-1500}" "$PYTHON" \
             -m torch.distributed.run --standalone --nproc_per_node="$gpus" \
             -m benchmarks.partitioning.sweep --strategies "$strategies" \
-            --reps "$REPS" --shuffle --cost "$cost" --out "$out" --tag "$name" \
+            --reps "$REPS" --shuffle --cost "$cost" --out "$out" --tag "$name" "${backends[@]}" \
             ${SWEEP_ARGS:-} \
             --impl parallel --mode train "${flags[@]}" > "$out/$name.log" 2>&1 < /dev/null
     fi

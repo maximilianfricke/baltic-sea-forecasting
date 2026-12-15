@@ -75,6 +75,12 @@ def main():
         help="Run the strategies in a different (seeded) order every round",
     )
     sweep.add_argument(
+        "--halo-backends", metavar="LIST",
+        help="Comma list of halo backends: every strategy runs with each, "
+        "interleaved in the same rounds (result files NAME@BACKEND); default: "
+        "--halo-backend only",
+    )
+    sweep.add_argument(
         "--phases", action="store_true",
         help="Also time forward, backward, gradient all-reduce and optimizer "
         "step separately (GPUs synchronised between them); written to "
@@ -99,18 +105,23 @@ def main():
     torch.distributions.Distribution.set_default_validate_args(False)
     base, data, args = build(train_argv, run.architecture)
     cpu_batches = list(get_loader(data, args, run.period))
-    labels = options.strategies.split(",")
+    backends = (options.halo_backends.split(",") if options.halo_backends
+                else [run.halo_backend])
+    labels = [(label, backend) for label in options.strategies.split(",")
+              for backend in backends]
     variants = dict(v.split("=", 1) for v in options.cost_variant)
     cache = {}  # label -> (owners, seconds): partitions are deterministic
     for rep in range(1, options.reps + 1):
         order = list(labels)
         if options.shuffle:  # same seed on every rank, so the same order
             random.Random(rep).shuffle(order)
-        for label in order:
+        for label, backend in order:
             partition, cost = strategy(label, options.cost, variants)
             run.partition, run.partition_cost_model = partition, cost
+            run.halo_backend = backend
+            name = file_label(label) + (f"@{backend}" if len(backends) > 1 else "")
             run.metrics_json = os.path.join(
-                options.out, f"{options.tag}-{file_label(label)}-rep{rep}.json"
+                options.out, f"{options.tag}-{name}-rep{rep}.json"
             )
             gc.collect()
             if device.type == "cuda":
@@ -176,7 +187,7 @@ def main():
                             profiler.__exit__(None, None, None)
                             write_profile(profiler, run.metrics_json, profiled, rank)
             if rank == 0:
-                print(f"rep {rep} {label}: last loss {loss.item():.6g}", flush=True)
+                print(f"rep {rep} {name}: last loss {loss.item():.6g}", flush=True)
             write_metrics(
                 run, args, size, device, step_seconds, owners, partition_seconds
             )
