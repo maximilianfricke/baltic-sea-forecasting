@@ -719,20 +719,18 @@ def s13_result(out, rs):
 def s14_waiting(out):
     fig = slide("With Coordinate Bisection, three GPUs wait for the fourth",
                 "Each GPU's time per step: computing vs. inside communication (mostly waiting)")
-    first = None
+    first, sd = None, 0.0
     for i, k in enumerate(("rcb", "model_bands")):
         comp, comm = profile_runs(k)
-        cm, ch = ci_columns(comp)
-        mm, mh = ci_columns(comm)
+        cm, mm = comp.mean(0), comm.mean(0)
+        sd = max(sd, comp.std(0, ddof=1).max(), comm.std(0, ddof=1).max())
         ax = fig.add_axes([0.09 + i * 0.46, 0.23, 0.41, 0.48], sharey=first)
         first = first or ax
         x = np.arange(4)
         ax.bar(x, cm, width=0.65, color=OURS if k == "model_bands" else OTHER, **BAR_EDGE)
         ax.bar(x, mm, bottom=cm, width=0.65, color=WARN, **BAR_EDGE)
-        ax.errorbar(x - 0.1, cm, yerr=ch, **ERR)
-        ax.errorbar(x + 0.1, cm + mm, yerr=mh, **ERR)
-        for xi, a, b, h in zip(x, cm, mm, mh):
-            ax.text(xi, a + b + h + 12, f"{b:.0f}", ha="center", fontsize=15, color=INK)
+        for xi, a, b in zip(x, cm, mm):
+            ax.text(xi, a + b + 12, f"{b:.0f}", ha="center", fontsize=15, color=INK)
         ax.set_xticks(x)
         ax.set_xticklabels([f"GPU {g + 1}" for g in range(4)], fontsize=16)
         ax.set_ylim(0, 1050)
@@ -744,9 +742,9 @@ def s14_waiting(out):
                         ((OTHER, f"computing ({NAMES['rcb']})"), (OURS, f"computing ({WAVES})"),
                          (WARN, "communication and waiting"))],
                frameon=False, fontsize=16, loc="lower center", bbox_to_anchor=(0.5, 0.1), ncol=3)
-    note(fig, f"Paper's model, 1°, 4 GPUs; GPU kernel time per step, mean and 95% CI over "
-              f"{comp.shape[0]} rounds of 5 profiled steps (error bars: computing, and "
-              "communication on top). Communication kernels partly overlap computing. "
+    note(fig, f"Paper's model, 1°, 4 GPUs; GPU kernel time per step, mean of {comp.shape[0]} rounds "
+              f"of 5 profiled steps. Nearly deterministic: every value varies by at most {sd:.1f} ms "
+              "(standard deviation across rounds). Communication kernels partly overlap computing. "
               "Labels: communication time [ms].")
     save(fig, out, "14-waiting.png")
 
