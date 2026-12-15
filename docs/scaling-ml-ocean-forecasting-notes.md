@@ -154,7 +154,7 @@ GPU does 10% more work and another 16% less, and our cost model predicts this ex
 
 **In more detail:** Three bars per GPU: grid nodes (all 100%); work from our cost model
 (110 / 103 / 103 / 84%); and GPU compute time measured with the profiler (110 / 102 / 102 /
-86%, mean of 10 rounds with 95% CIs). 98% of the work is in the mesh layers, and the mesh is not spread over the ocean the
+86%, mean of 10 rounds; every 95% CI within ±0.3 percentage points). 98% of the work is in the mesh layers, and the mesh is not spread over the ocean the
 same way the grid is, so balancing the grid leaves the mesh unbalanced. Since every layer
 waits for the slowest GPU, the GPU with 110% sets the pace for all four.
 

@@ -391,8 +391,6 @@ def s06_imbalance(out, graph, model):
     for j, (label, vals, c, h) in enumerate(series):
         xs = x + (j - 1) * 0.27
         ax.bar(xs, vals, width=0.25, color=c, label=label, **BAR_EDGE)
-        if h is not None:
-            ax.errorbar(xs, vals, yerr=h, **ERR)
         for xi, v in zip(xs, vals):
             ax.text(xi, v + 2.5, f"{v:.0f}", ha="center", fontsize=14, color=INK)
     ax.axhline(100, color=INK, linestyle="--", linewidth=1.2)
@@ -403,7 +401,8 @@ def s06_imbalance(out, graph, model):
     clean(ax, grid="y", ylabel="Share of the mean [%]")
     note(fig, "98% of the work is in the mesh layers, and the mesh is not spread over the ocean "
               "like the grid nodes. Grid nodes and work are exact; measured: GPU kernel time "
-              f"excluding communication, mean and 95% CI over {comp.shape[0]} profiled rounds.")
+              f"excluding communication, mean of {comp.shape[0]} profiled rounds; every 95% CI is "
+              f"within ±{share_h.max():.1f} percentage points (not drawn).")
     save(fig, out, "06-imbalance.png")
 
 
