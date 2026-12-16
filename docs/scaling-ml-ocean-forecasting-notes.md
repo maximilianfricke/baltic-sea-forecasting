@@ -599,7 +599,8 @@ model describes the Interaction Network only, so it can't check this.
 ## 23 · "Takeaways"
 
 **In one sentence:** The Graph Transformer makes training 1.6× faster, four GPUs fit a
-5× larger model than one, and WAVES cuts the training step by 9%.
+5× larger model than one, WAVES cuts the training step by 9%, and WAVES + SURF balances
+memory to within 0.3%.
 
 **In more detail:**
 - **1.6× faster training step with the Graph Transformer** than with the paper's
@@ -611,5 +612,10 @@ model describes the Interaction Network only, so it can't check this.
 - **9% shorter training step with WAVES** than with Coordinate Bisection (781 → 708 ms;
   paper's model, 4 GPUs), from a partition chosen by the step-time model, with peak memory
   balanced to within 0.4% across GPUs.
+- **0.3% memory spread with WAVES + SURF:** the gap between the fullest and the emptiest
+  GPU's peak memory, as a share of the mean, at 0.25° with hidden size 128 on 4 GPUs
+  (worst of 20 runs 0.28%, mean 0.25%). If asked: WAVES alone leaves 1.6% there; at 1° both
+  are below 0.4%.
 
-**Setting:** as on the slides referenced above (21, 16, 13).
+**Setting:** as on the slides referenced above (21, 16, 13, 15c); memory spread from jobs
+15830 and 15876 (`ci-025`).
