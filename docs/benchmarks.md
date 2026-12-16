@@ -95,8 +95,8 @@ interleaved with the other strategies. Numbers are medians of all measured steps
 The presentation's numbers come from repeated runs analysed following Hoefler and Belli,
 *Scientific Benchmarking of Parallel Computing Systems* (SC 2015). The independent unit is a
 run: one round of an interleaved sweep (all strategies once, in shuffled order, in one
-process), or one fresh launch. A run's value is the median of its 8 timed steps after 3
-warm-up steps. Per configuration we report the mean with a 95% t-interval and check
+process), or one fresh launch. A run's value is the median of its timed steps (at 1°: 8 after 3
+warm-up steps; at 0.25°: 5 after 2). Per configuration we report the mean with a 95% t-interval and check
 normality with Shapiro–Wilk. Ratios are ratios of mean step times with a 95% percentile
 bootstrap (20,000 resamples), paired by round when the configurations were interleaved.
 Rounds from several jobs are pooled and stay paired within their own round.

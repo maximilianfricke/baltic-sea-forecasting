@@ -31,8 +31,9 @@ results and caveats.
 - **Training step:** batch 1, 1-step rollout, gradient checkpointing.
 - **Measurement** (slides 6, 13–15c, 17–22; following Hoefler and Belli, *Scientific
   Benchmarking of Parallel Computing Systems*, SC 2015):
-  - A *run* is one training job of 11 steps: 3 warm-up steps, then 8 timed steps with the
-    GPUs synchronised. Its value is the median of the 8 timed steps.
+  - A *run* is a short training job with the GPUs synchronised after every step. At 1°: 3
+    warm-up steps, then 8 timed steps. At 0.25°: 2 warm-up, then 5 timed (12 in the 1-step
+    rollout case of slide 19). Its value is the median of its timed steps.
   - Runs are either rounds of an interleaved sweep (every configuration once per round, in
     shuffled order, inside one process) or fresh launches (one process per run, used on 1
     and 2 GPUs, where models rebuilt inside a process run at a different speed).
@@ -104,7 +105,8 @@ interval.
 
 **In more detail:** The four cards are the hardware, the model, the graph and how we
 measure. The measurement card is the one to dwell on. Each configuration is run 5–20 times;
-a run is the median of 8 timed training steps after 3 warm-up steps. Comparisons between
+a run is the median of its timed training steps (8 after 3 warm-up at 1°, 5 after 2 at
+0.25°). Comparisons between
 strategies are interleaved: every round runs each strategy once in a new random order, so a
 slow period on the node hits all of them, and differences are computed round by round. On 1
 and 2 GPUs each run is a fresh launch instead, because models rebuilt inside one process run

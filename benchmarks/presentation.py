@@ -784,14 +784,15 @@ def strategy_points(out, name, runs, subtitle, footnote, prefix=""):
 
 STRATEGY_KEYS = ("model_refined", "model_bands", "per_layer_geo_rcb", "mesh0_metis_unweighted",
                  "per_layer_rcb", "rcb")
-STATS = ("Point: ratio of mean step times; error bar: 95% bootstrap CI, paired by round. "
-         "Run = median of 8 timed steps after 3 warm-up.")
+def strategy_stats(timed=8, warmup=3):
+    return ("Point: ratio of mean step times; error bar: 95% bootstrap CI, paired by round. "
+            f"Run = median of {timed} timed steps after {warmup} warm-up.")
 
 
 def s15_strategies(out, rs):
     runs = {k: strategy_runs(k) for k in STRATEGY_KEYS}
     strategy_points(out, "15-strategies.png", runs, "Paper's model, 1°, 4 GPUs",
-                    f"n = {len(runs['model_bands'])} interleaved rounds from two jobs. " + STATS +
+                    f"n = {len(runs['model_bands'])} interleaved rounds from two jobs. " + strategy_stats() +
                     " Not shown: Index Chunks (PhysicsNeMo's default), 18% slower in an earlier job.")
 
 
@@ -800,7 +801,7 @@ def s15_strategies_025(out):
     jobs = len({j for j, _ in runs["model_bands"]})
     strategy_points(out, "15b-strategies-025.png", runs, "0.25°, hidden size 128, 4 GPUs",
                     f"n = {len(runs['model_bands'])} interleaved rounds from "
-                    f"{['one job', 'two jobs', 'three jobs'][jobs - 1]}. " + STATS,
+                    f"{['one job', 'two jobs', 'three jobs'][jobs - 1]}. " + strategy_stats(5, 2),
                     prefix="At 0.25°, too, ")
 
 
@@ -1124,7 +1125,7 @@ def s03_setup(out):
                                                     "grid–mesh edge features 32"]),
         ("Graph", "3", "mesh levels (K-means clusters)", ["33.8k / 8.4k / 2.1k mesh nodes",
                                                          "grid: 42k nodes at 1°,", "675k at 0.25°"]),
-        ("Measurement", "5–20", "runs per configuration", ["run: median of 8 timed steps",
+        ("Measurement", "5–20", "runs per configuration", ["run: median of its timed steps",
                                                             "rounds or fresh launches",
                                                             "mean with 95% CI"]),
     ]
