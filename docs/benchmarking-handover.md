@@ -20,23 +20,16 @@ the deck can't claim it's a usable replacement until its accuracy is shown to be
 
 ## 2. What has been measured
 
-All on 1 node with 4× GTX 1080 Ti, fp32. Full tables: [benchmarks.md](benchmarks.md);
-per-slide explanations: [speaker notes](scaling-ml-ocean-forecasting-notes.md); the deck:
-[scaling-ml-ocean-forecasting.pdf](scaling-ml-ocean-forecasting.pdf).
+All speed and memory benchmarks for the deck are done (4× GTX 1080 Ti, fp32, 95% CIs):
+partitioning strategies at 1° and 0.25°, memory per GPU, load imbalance (profiled), our code
+against the original on one GPU, strong scaling, the largest model per GPU count, rollout
+training at 0.25°, halo-exchange backends, and the Graph Transformer's speed against the
+Interaction Network (1.6× faster, 32% less memory: this is what the accuracy comparison
+should back up).
 
-| Measurement | Result | Slides |
-| --- | --- | --- |
-| Partitioning strategies, paper's model, 1°, 4 GPUs | WAVES 708 ms per step; only WAVES + SURF ties; all others slower with 95% confidence; Coordinate Bisection +10.4% | 13, 15 |
-| Same at 0.25°, hidden size 128 | WAVES 693 ms; only WAVES + SURF ties; Coordinate Bisection +2.2% | 15b |
-| Peak memory of the busiest GPU per strategy | WAVES + SURF lowest at both resolutions | 13, 15c |
-| Load imbalance, measured with the profiler | Coordinate Bisection: one GPU does 10% more work, others wait up to 383 ms per step | 6, 14 |
-| One GPU, our code vs the original | 717 vs 834 ms | 17 |
-| Strong scaling, hidden size 64 (1→4 GPUs) | 2.58× on 4 GPUs | 18 |
-| Strong scaling, hidden size 128 (2→4 GPUs) | 1.71× on 4 GPUs (85% efficiency) | 18b |
-| Largest hidden size that trains per GPU count | 1 GPU 64, 4 GPUs 320 | 2, 16 |
-| Rollout training at 0.25° | 7-step training fits on 4 GPUs (8.9 GiB per GPU) | 19 |
-| Halo backends | PhysicsNeMo 3% faster than our point-to-point version | 20 |
-| Graph Transformer vs Interaction Network, speed | 441 vs 708 ms per step, 5.0 vs 7.3 GiB | 21, 22 |
+Results: [benchmarks.md](benchmarks.md). Per-slide explanations: the
+[speaker notes](scaling-ml-ocean-forecasting-notes.md). The deck:
+[scaling-ml-ocean-forecasting.pdf](scaling-ml-ocean-forecasting.pdf).
 
 ## 3. What's missing: Transformer accuracy
 
