@@ -247,15 +247,84 @@ Max is the expert here; this is our reading of his branch, to help you get start
 
 **Data.** 200 days of 0.25° analysis data on the paper's `global_cluster_analysis` graph:
 132 training windows, 28 validation, 28 test days (July 3–30, 2024). The YAML expects it at
-`/scratch/users/$USER/baltic-sea-forecasting-data/njord-025-200d/`. **The docs don't say
-where the data comes from; ask Max.** (His scratch directory isn't readable by other users,
-so he'd need to copy it or share the source.)
+`/scratch/users/$USER/baltic-sea-forecasting-data/njord-025-200d/`:
+
+```
+njord-025-200d/
+  windows.json                 which days belong to training, validation and test
+  source_chunks/configs/       the data: four zarr stores, their YAMLs, the graph
+    analysis_ocean.yaml        the config the training reads
+```
+
+### Getting the 200-day data
+
+**A. Ask Max (simplest).** His scratch directory isn't readable by other users, so ask him
+to copy the `njord-025-200d` folder to you, for example into a shared location or by `scp`
+through his own machine. You then have exactly his days and his `windows.json`, including
+its file count and byte total, which his code uses to detect an incomplete copy.
+
+**B. Download it from Google Drive yourself.** The 0.25° Njord data is public, in the
+Google Drive folder linked in the course's project introduction:
+<https://drive.google.com/drive/folders/1ZNF39tO7-spQIKuUrT6VoDZchANr1dh6>. Its
+`configs/` folder has the same layout as Max's `source_chunks/configs/`, so we think his
+copy comes from there, but we haven't confirmed it. We used the same folder for our 0.25°
+speed benchmarks, with the download script below.
+
+1. **Decide which days you need.** Each data store is split by date: training is 2023,
+   validation January–June 2024, test July–December 2024. `windows.json` lists date blocks
+   per split, and each block must lie inside its split. Easiest: ask Max for just his
+   `windows.json`, a small file that he can paste into a message. Otherwise write your own
+   in the same format (`neural_lam/study_windows.py` on the `Transformer` branch reads it).
+2. **Turn each block's dates into time indices.** The stores are daily, with index 0 =
+   2023-01-01 and index 730 = 2024-12-31:
+
+   ```bash
+   python3 -c "from datetime import date; print((date(2024,7,3)-date(2023,1,1)).days)"   # 549
+   ```
+
+3. **Download**, as a Slurm job rather than on a login node (one block of days per run;
+   files already present are skipped, so runs can be repeated or resumed).
+   [`training_scripts/drive_mirror.py`](../training_scripts/drive_mirror.py) needs only the
+   system `python3`. For each block, with FIRST and LAST its time indices:
+
+   ```bash
+   D=/scratch/users/$USER/baltic-sea-forecasting-data/njord-025-200d/source_chunks/configs
+   python3 training_scripts/drive_mirror.py --time-range FIRST LAST "$D" \
+     file:1doO5EhlmWxi6gerxz5UPjxO4zYSdS8Gy:analysis_ocean.yaml \
+     file:1nhBFncYZX1orfcGadd10OvHNi78A28Mi:analysis_ocean_mdp_config.yaml \
+     file:1Zv1KN5rnnCEE3bbRk9wS5XF1w4ufThuM:analysis_era5_mdp_config.yaml \
+     file:11L1SFqspHdgQtYzdenn7pMQ0IToFwR87:slice_global_ocean_1_4_mdp_config.yaml \
+     file:1ShnzbqhGZwwsQmiqvJfwk1q0B-Gj9BCX:slice_global_era5_1_4_mdp_config.yaml \
+     folder:1EB9essrZ_HbsTUFdkzcQ-6FNEP_iRWIQ:analysis_ocean_mdp_config.zarr \
+     folder:14s6_f6WGLTmzKkKfShjl0jd2OpZ558YK:analysis_era5_mdp_config.zarr \
+     folder:1SrLKWvxHovL0pAcO6EmHRa5pbl9ZmIlZ:slice_global_ocean_1_4_mdp_config.zarr \
+     folder:1v4lei5T62oG0RE14wxvNgRVtd3xp3n94:slice_global_era5_1_4_mdp_config.zarr \
+     folder:1_-LKaFJKhy04Tcw3C-O2g_GuyOOUd498:graphs/global_cluster_analysis
+   ```
+
+   `--time-range` applies only to the daily arrays (`state` and `forcing`) of the two
+   analysis stores; everything else, including the two small `slice_global` stores that
+   hold the normalisation statistics, is downloaded in full. Expect roughly 70 MB per day,
+   so about 14 GB for 200 days, well within the 100 GiB scratch quota. The script caps its
+   rate and backs off when Drive throttles, so a large download takes a while.
+4. **Put `windows.json` at `njord-025-200d/windows.json`.** If it's Max's, delete its
+   `file_count` and `bytes` entries: they describe his copy, and a fresh download won't
+   match them.
+5. **Check that every day arrived.** Without those two entries nothing detects a missing
+   day, and a missing zarr chunk reads as fill values without an error. For each block,
+   check that `analysis_ocean_mdp_config.zarr/state/`, `.../forcing/` and
+   `analysis_era5_mdp_config.zarr/forcing/` contain one file `0.<t>.0` for every index t
+   from FIRST to LAST.
+
+We tested `--time-range` on two days of the ERA5 store (indices 576–577, 2024-07-30 and
+-31), and confirmed the date-to-index mapping from the store's time coordinate. We have not
+run Max's training on data downloaded this way.
 
 ### Recommended: run the accuracy measurements on the `Transformer` branch
 
 Start there now; nothing needs to be ported first.
 
-1. Get the 200-day data from Max.
+1. Get the 200-day data (above: from Max, or from Google Drive).
 2. Set `model.architecture: graph_transformer_full` in the accuracy YAML, and ask Max to
    confirm it's exactly the model of `main`'s `graph_transformer` (see above).
 3. Do a short pilot run. If the real runs will use 4 GPUs, make the pilot a 4-GPU run too:
