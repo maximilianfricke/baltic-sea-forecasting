@@ -1212,24 +1212,30 @@ def s21_takeaways(out, rs):
     mem = 1 - (peak_round1("ci-transformer", "ci-gt", "model_bands")
                / peak_round1(*CI_STRATEGIES, "model_bands"))
     wav_ms, rcb_ms = np.mean(list(wav.values())), np.mean(list(rcb.values()))
+    peaks = np.array([json.load(open(f))["peak_gib_per_rank"] for f in glob.glob(os.path.join(
+        R, "ci-025", "ci-q128-strategies", "*", "*-model_refined-rep*.json"))])
+    spread_025 = 100 * (np.ptp(peaks, 1) / peaks.mean(1)).max()  # worst run
     cards = [
-        (f"{gt:.1f}×", "faster training step with\nthe Graph Transformer",
-         f"than with the paper's Interaction\nNetwork ({wav_ms:.0f} → {gt_ms:.0f} ms), using\n"
+        (f"{gt:.1f}×", "faster training step:\nGraph Transformer",
+         f"than the paper's Interaction\nNetwork ({wav_ms:.0f} → {gt_ms:.0f} ms), with\n"
          f"{100 * mem:.0f}% less GPU memory\n(paper's hidden sizes, 4 GPUs)"),
         ("5×", "larger hidden size\nfits on four GPUs",
-         "than on one: hidden size 320\non 4 GPUs against 64 on one\n(11 GB GTX 1080 Ti)"),
+         "than on one: 320 on 4 GPUs\nagainst 64 on one\n(11 GB GTX 1080 Ti)"),
         (f"{100 * (1 - 1 / r):.0f}%", "shorter training step\nwith WAVES",
-         f"than with Coordinate Bisection\n({rcb_ms:.0f} → {wav_ms:.0f} ms; paper's model,\n4 GPUs)"),
+         f"than with Coordinate\nBisection ({rcb_ms:.0f} → {wav_ms:.0f} ms;\npaper's model, 4 GPUs)"),
+        (f"{np.ceil(10 * spread_025) / 10:.1f}%", f"memory spread\nwith {WAVES} + SURF",
+         "between the fullest and\nemptiest GPU, as a share\nof the mean (0.25°,\n"
+         "hidden size 128, 4 GPUs)"),
     ]
-    w, gap = 0.30, 0.023
+    w, gap = 0.225, 0.014
     for i, (big, head, text) in enumerate(cards):
         x = 0.027 + i * (w + gap)
         fig.patches.append(matplotlib.patches.FancyBboxPatch(
             (x, 0.12), w, 0.62, boxstyle="round,pad=0.005,rounding_size=0.015",
             transform=fig.transFigure, facecolor="#f2f3ec", edgecolor="none"))
-        fig.text(x + 0.02, 0.52, big, fontsize=80, weight="bold", color=OURS)
-        fig.text(x + 0.02, 0.47, head, fontsize=22, weight="bold", color=INK, va="top")
-        fig.text(x + 0.02, 0.33, text, fontsize=17, color=MUTED, va="top")
+        fig.text(x + 0.015, 0.52, big, fontsize=80, weight="bold", color=OURS)
+        fig.text(x + 0.015, 0.47, head, fontsize=22, weight="bold", color=INK, va="top")
+        fig.text(x + 0.015, 0.33, text, fontsize=17, color=MUTED, va="top")
     save(fig, out, "23-takeaways.png")
 
 
