@@ -231,19 +231,64 @@ Max is the expert here; this is our reading of his branch, to help you get start
 - `training_scripts/summarize_window_study.py`: one table per job (time, memory, best epoch,
   validation loss, overall test RMSE).
 
+**Watch out: "graph_transformer" means different models on the two branches.**
+- On `main`, `graph_transformer` is Max's full mesh Transformer (attention plus a
+  feed-forward network per node, final LayerNorm). Slides 21–22 measured this one.
+- On the `Transformer` branch, `graph_transformer` is still the **old attention-only**
+  Transformer. The full one is a separate implementation named `graph_transformer_full`.
+- When a YAML doesn't name an architecture, the branch compares the Interaction Network
+  with the **old** `graph_transformer` (`comparison_models()` in
+  `neural_lam/experiment_config.py`). As far as we can read, `njord_200d_accuracy.yaml`
+  names none, so as written it would test the old model. Set
+  `model.architecture: graph_transformer_full` in the YAML.
+- Ask Max whether the branch's `graph_transformer_full` is exactly the model of `main`'s
+  `graph_transformer`. They look the same but are two separate pieces of code; if they
+  differ, the accuracy and the speed results describe slightly different models.
+
 **Data.** 200 days of 0.25° analysis data on the paper's `global_cluster_analysis` graph:
 132 training windows, 28 validation, 28 test days (July 3–30, 2024). The YAML expects it at
 `/scratch/users/$USER/baltic-sea-forecasting-data/njord-025-200d/`. **The docs don't say
 where the data comes from; ask Max.** (His scratch directory isn't readable by other users,
 so he'd need to copy it or share the source.)
 
-**What's missing for our purposes:**
+### Two ways to proceed
+
+**A. Bring the accuracy tooling to `main` first.**
+- Pros: one codebase; the accuracy runs use exactly the model measured on the slides; our
+  benchmark tools, statistics helpers and slide script are all there; the tooling becomes
+  reviewed, permanent code.
+- Cons: it's real work. Merging the branch conflicts in four files: the Transformer model
+  code (`graph_layers/__init__.py`, `graph_latent_decoder.py`, `hi_graph_latent_decoder.py`)
+  and `graph_parallel_run.py`. The model conflicts need the author to resolve, so **Max
+  should do this** rather than Alex.
+- A smaller version, if Max is busy: bring over only the accuracy pieces
+  (`window_study.py`, `study_windows.py`, the 200-day YAMLs, the two accuracy sbatch
+  scripts and the related `experiment_config.py` options) and use `main`'s
+  `graph_transformer`. The `graph_parallel_run.py` changes then have to be ported by hand.
+
+**B. Run the accuracy measurements on the `Transformer` branch.**
+- Pros: Alex can start now, without waiting for a port.
+- Cons and what to do about them:
+  - Set `model.architecture: graph_transformer_full` and get Max's confirmation that it
+    matches `main`'s model (see above).
+  - We have only tested the partitioned (4-GPU) code on `main`; `graph_parallel_run.py`
+    has diverged on the branch. Make the pilot run a 4-GPU run if the real runs will be.
+  - The slide lives on `main`: copy the small result files into `benchmark_results/` on
+    `main` and build the slide there.
+  - The branches keep drifting apart, which makes the eventual merge harder.
+
+Our suggestion: start with B now (data, pilot run, Max's confirmation), and let Max do A
+when he has time.
+
+### What's missing for our purposes
+
 - **Seeds.** `accuracy_200d.sbatch` doesn't forward extra arguments, so a different seed
   means editing `run.seed` in the YAML or calling `run_experiment.sbatch` directly. The
   config maps `run.seed` to `--seed`, and Max's own probe passes extra flags to
   `run_experiment.sbatch`, so `--seed 43` there looks like it should work.
 - **Hidden size 128 on 4 GPUs.** `impl: original` refuses more than one GPU, so a 4-GPU run
-  needs `--impl parallel` (or `auto`). It would look roughly like this, **untested**:
+  needs `--impl parallel` (or `auto`). On the branch it would look roughly like this,
+  **untested**, after setting `model.architecture: graph_transformer_full` in the YAML:
 
   ```bash
   sbatch --time=06:00:00 training_scripts/run_experiment.sbatch \
@@ -257,8 +302,10 @@ so he'd need to copy it or share the source.)
   paired test has been run with the partitioned code.
 - **The comparison itself.** Nothing yet computes the Transformer / Interaction Network
   ratio with a CI. From `test_by_date.csv`: for each date, pool each model's standardized
-  squared errors over the variables, then compare the models with `ratio_ci(...,
-  paired=True)` keyed by date, resampling seeds separately (section 7).
+  squared errors over the variables, then compare the models keyed by date.
+  `ratio_ci(..., paired=True)` in `benchmarks/presentation.py` does the date pairing for
+  one seed; pooling several seeds (resampled separately per model, section 7) needs a
+  small extension.
 
 **Rough cost** (our measured step time, not including data loading, which Max found slow at
 0.25°): hidden size 128 at 0.25° on 4 GPUs takes about 0.7 s per 1-step training step, so
