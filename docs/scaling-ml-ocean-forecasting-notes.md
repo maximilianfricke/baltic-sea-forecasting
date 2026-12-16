@@ -277,6 +277,36 @@ tell the two costs apart. Points on the diagonal are perfect predictions.
 
 ---
 
+## 10b · "WAVES searches for the partition with the shortest predicted step time"
+
+**In one sentence:** WAVES and SURF turn the step-time model from the previous slide into a
+partitioner: they keep changing the partition as long as the model predicts a shorter
+training step.
+
+**In more detail:**
+- **The loop:** propose a change, let the step-time model predict the new step time, keep
+  the change only if that time falls; repeat until no change helps. No GPU runs are needed.
+- **Start, Equal-Load Slices:** four longitude slices with equal predicted work, the same
+  borders in every layer. Predicted 696 ms (Coordinate Bisection: 757 ms).
+- **WAVES** (Workload-Aware slicing Via the Estimated Step-time): the change is moving one
+  layer's border, so each layer gets its own borders. It also tries four starting longitudes
+  and keeps the best. Predicted 694 ms; takes about 5 s.
+- **SURF** (Single-node Updates Refining the Frontier): after WAVES, the change is moving one
+  node next to a border to the neighbouring GPU. Predicted 693 ms at 1°; it matters more at
+  0.25°, where it is our default.
+- If asked about the figure: it is schematic, not real data. The strips run along longitude;
+  because WAVES's borders are longitudes, a strip shows its partitions faithfully. SURF needs
+  the 2-D close-up: on a line, moving one node is the same as moving the border, while in
+  2-D single-node moves let the border bend around individual nodes.
+- If asked how SURF avoids getting stuck: it scores moves with a smoothed maximum, so GPUs
+  just below the busiest one also count, and keeps the best partition under the exact model.
+
+**Setting:**
+- Predicted times from the step-time model fitted in job 10330; paper's model, 1°, 4 GPUs.
+- Code: `model_bands` and `model_refined` in `neural_lam/graph_viewer/step_model.py`.
+
+---
+
 ## 11 · "WAVES gets within 2 ms of the best possible partition"
 
 **In one sentence:** WAVES builds its partition in two steps and ends up within 2 ms of the
@@ -316,27 +346,7 @@ each layer's borders are set from its own work.
 
 ---
 
-## 13 · "WAVES cuts the step time by 9% and balances memory almost perfectly"
-
-**In one sentence:** Measured on the paper's model, WAVES makes a training step 9% shorter
-and gives all four GPUs the same memory.
-
-**In more detail:** Time per training step: 781 ms with Coordinate Bisection, 708 ms with
-WAVES. Coordinate Bisection takes 1.104× as long (95% CI 1.098–1.110), so WAVES's step is
-9.4% shorter. Peak memory per GPU: 6.25–8.07 GiB with Coordinate Bisection, 7.32–7.34 GiB
-with WAVES, varying by at most a few MiB between runs. Total work and total memory are the
-same; WAVES only distributes them evenly. That evenness also means larger models fit
-(slide 16).
-
-**Setting:**
-- Paper's model (hidden size 256), 1°, 4 GPUs; jobs 15800 and 15837 (`ci-1deg`), 10
-  interleaved rounds each, 20 in total.
-- A run is the median of 8 timed steps after 3 warm-up. Bars: mean with a 95% t-interval.
-  Speed-up: ratio of means, 95% percentile bootstrap, paired by round.
-
----
-
-## 14 · "With Coordinate Bisection, three GPUs wait for the fourth"
+## 13 · "With Coordinate Bisection, three GPUs wait for the fourth"
 
 **In one sentence:** The profiler shows the cost of imbalance directly: with Coordinate
 Bisection the less-loaded GPUs spend up to 383 ms per step waiting inside communication.
@@ -354,6 +364,26 @@ waiting, not data transfer. The runs are nearly deterministic: every 95% CI is w
   of 5 profiled steps; job 15827 (`ci-profile`).
 - Communication kernels partly overlap computing, so the bars do not add up to the step
   time.
+
+---
+
+## 14 · "WAVES cuts the step time by 9% and balances memory almost perfectly"
+
+**In one sentence:** Measured on the paper's model, WAVES makes a training step 9% shorter
+and gives all four GPUs the same memory.
+
+**In more detail:** Time per training step: 781 ms with Coordinate Bisection, 708 ms with
+WAVES. Coordinate Bisection takes 1.104× as long (95% CI 1.098–1.110), so WAVES's step is
+9.4% shorter. Peak memory per GPU: 6.25–8.07 GiB with Coordinate Bisection, 7.32–7.34 GiB
+with WAVES, varying by at most a few MiB between runs. Total work and total memory are the
+same; WAVES only distributes them evenly. That evenness also means larger models fit
+(slide 16).
+
+**Setting:**
+- Paper's model (hidden size 256), 1°, 4 GPUs; jobs 15800 and 15837 (`ci-1deg`), 10
+  interleaved rounds each, 20 in total.
+- A run is the median of 8 timed steps after 3 warm-up. Bars: mean with a 95% t-interval.
+  Speed-up: ratio of means, 95% percentile bootstrap, paired by round.
 
 ---
 
@@ -555,7 +585,7 @@ produce the same results as one GPU.
 ## 21 · "The Graph Transformer trains 1.6× faster with 32% less memory"
 
 **In one sentence:** Swapping the per-edge neural networks for attention makes a training
-step 1.6× faster with a third less memory, though we have not yet checked forecast accuracy.
+step 1.6× faster with a third less memory.
 
 **In more detail:** The Interaction Network runs a small neural network on every edge. The
 Graph Transformer instead projects every node once and computes cheap dot products per
@@ -563,8 +593,8 @@ edge, then applies a feed-forward network per node. This is Max's full mesh Tran
 (pre-norm attention and a node-wise FFN with residuals, final decoder LayerNorm). Paper's
 hidden sizes on 4 GPUs: 708 ms and 7.3 GiB against 441 ms and 5.0 GiB; the Interaction
 Network takes 1.61× as long (CI 1.60–1.62). The earlier, attention-only transformer was
-faster (316 ms, 3.6 GiB); the FFN adds work per node. If asked: this compares speed only;
-whether it forecasts as well is not yet tested.
+faster (316 ms, 3.6 GiB); the FFN adds work per node. If asked about forecast accuracy:
+**[TODO: Alex's accuracy result: metric, ratio to the Interaction Network, 95% CI, seeds.]**
 
 **Setting:**
 - Paper's hidden sizes (256 / 128 / 32), 1°, 4 GPUs, WAVES, batch 1, 1-step rollout,
@@ -598,19 +628,25 @@ model describes the Interaction Network only, so it can't check this.
 
 ## 23 · "Takeaways"
 
-**In one sentence:** A simple model of the training step was enough to build a partition
-that trains faster, balances memory and lets the paper's model and training setup run on
-consumer GPUs.
+**In one sentence:** Four GPUs fit a 5× larger model than one, WAVES cuts the training step
+by 9%, WAVES + SURF balances memory to within 0.3%, and the Graph Transformer makes training
+1.6× faster.
 
 **In more detail:**
-- **9% shorter training step with WAVES** (paper's model, 4 GPUs, 781 → 708 ms), from a
-  partition chosen by the step-time model, with peak memory balanced to within 0.4% across
-  GPUs.
-- **5× larger hidden size on four GPUs than on one** (320 against 64); the speed-up on the
-  small model is limited by communication (2.6× on 4 GPUs).
-- **7 rollout steps fit at 0.25°:** the paper's training setup runs on four 11 GB GPUs, at
-  half the hidden size.
-- **Graph Transformer, 1.6× faster** with 32% less memory, greyed out until its forecast
-  accuracy is tested.
+- **5× larger hidden size fits on four GPUs than on one** (320 against 64, on 11 GB
+  GTX 1080 Ti cards), measured with the paper's Interaction Network, not the Transformer.
+  If asked about speed: on the small model the speed-up is limited by communication
+  (2.6× on 4 GPUs).
+- **9% shorter training step with WAVES** than with Coordinate Bisection (781 → 708 ms;
+  paper's model, 4 GPUs), from a partition chosen by the step-time model, with peak memory
+  balanced to within 0.4% across GPUs.
+- **0.3% memory spread with WAVES + SURF:** the gap between the fullest and the emptiest
+  GPU's peak memory, as a share of the mean, at 0.25° with hidden size 128 on 4 GPUs
+  (worst of 20 runs 0.28%, mean 0.25%). If asked: WAVES alone leaves 1.6% there; at 1° both
+  are below 0.4%.
+- **1.6× faster training step with the Graph Transformer** than with the paper's
+  Interaction Network (708 → 441 ms), using 32% less GPU memory; paper's hidden sizes,
+  4 GPUs. For it, the partition matters less.
 
-**Setting:** as on the slides referenced above (13, 16, 18, 19, 21).
+**Setting:** as on the slides referenced above (16, 14, 15c, 21); memory spread from jobs
+15830 and 15876 (`ci-025`).
