@@ -1205,37 +1205,31 @@ def draw_stack(ax, graph, own, layers=(0, 1, 2), sizes=(0.25, 1.2, 4.0),
 
 def s21_takeaways(out, rs):
     fig = slide("Takeaways")
-    r = ratio_ci(strategy_runs("rcb"), strategy_runs("model_bands"))[0]
-    gt = ratio_ci(strategy_runs("model_bands"), gt_runs("model_bands"), paired=False)[0]
+    rcb, wav = strategy_runs("rcb"), strategy_runs("model_bands")
+    r = ratio_ci(rcb, wav)[0]
+    gt_ms = np.mean(list(gt_runs("model_bands").values()))
+    gt = ratio_ci(wav, gt_runs("model_bands"), paired=False)[0]
     mem = 1 - (peak_round1("ci-transformer", "ci-gt", "model_bands")
                / peak_round1(*CI_STRATEGIES, "model_bands"))
+    wav_ms, rcb_ms = np.mean(list(wav.values())), np.mean(list(rcb.values()))
     cards = [
+        (f"{gt:.1f}×", "faster training step with\nthe Graph Transformer",
+         f"than with the paper's Interaction\nNetwork ({wav_ms:.0f} → {gt_ms:.0f} ms), using\n"
+         f"{100 * mem:.0f}% less GPU memory\n(paper's hidden sizes, 4 GPUs)"),
+        ("5×", "larger hidden size\nfits on four GPUs",
+         "than on one: hidden size 320\non 4 GPUs against 64 on one\n(11 GB GTX 1080 Ti)"),
         (f"{100 * (1 - 1 / r):.0f}%", "shorter training step\nwith WAVES",
-         "partition chosen by a\nstep-time model; memory\nbalanced to within 0.4%"),
-        ("5×", "larger hidden size\non four GPUs",
-         "than on one; the speed-up\nis capped by communication"),
-        ("7", "rollout steps\nfit at 0.25°",
-         "the paper's training setup\nruns on four 11 GB GPUs\n(at half the hidden size)"),
-        (f"{gt:.1f}×", "faster training:\nGraph Transformer",
-         f"with {100 * mem:.0f}% less memory; for\nit the partition matters\nless"),
+         f"than with Coordinate Bisection\n({rcb_ms:.0f} → {wav_ms:.0f} ms; paper's model,\n4 GPUs)"),
     ]
-    pending = set()  # cards to grey out with a PENDING banner (none left)
+    w, gap = 0.30, 0.023
     for i, (big, head, text) in enumerate(cards):
-        x = 0.027 + i * 0.239
-        grey = i in pending
+        x = 0.027 + i * (w + gap)
         fig.patches.append(matplotlib.patches.FancyBboxPatch(
-            (x, 0.12), 0.225, 0.62, boxstyle="round,pad=0.005,rounding_size=0.015",
-            transform=fig.transFigure, facecolor="#f7f7f4" if grey else "#f2f3ec",
-            edgecolor="none"))
-        fig.text(x + 0.015, 0.52, big, fontsize=80, weight="bold",
-                 color="#c8c8c0" if grey else OURS)
-        fig.text(x + 0.015, 0.47, head, fontsize=22, weight="bold",
-                 color="#b4b4ac" if grey else INK, va="top")
-        fig.text(x + 0.015, 0.33, text, fontsize=17, color="#c0c0b8" if grey else MUTED,
-                 va="top")
-        if grey:
-            fig.text(x + 0.015, 0.68, "PENDING: accuracy untested", fontsize=17,
-                     weight="bold", color="#b3261e", va="top")
+            (x, 0.12), w, 0.62, boxstyle="round,pad=0.005,rounding_size=0.015",
+            transform=fig.transFigure, facecolor="#f2f3ec", edgecolor="none"))
+        fig.text(x + 0.02, 0.52, big, fontsize=80, weight="bold", color=OURS)
+        fig.text(x + 0.02, 0.47, head, fontsize=22, weight="bold", color=INK, va="top")
+        fig.text(x + 0.02, 0.33, text, fontsize=17, color=MUTED, va="top")
     save(fig, out, "23-takeaways.png")
 
 
