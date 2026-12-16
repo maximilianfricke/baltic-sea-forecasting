@@ -280,7 +280,51 @@ short pilot first** (Max's probe uses `--window-limit 4 --epochs 1`) to measure 
 - **Hidden size 256 from 3 to 4 GPUs** measured 99–100% efficiency, which we can't explain
   yet, so it is not on the slides (details in the speaker notes under slide 18b).
 
-## 10. Who to ask
+## 10. Likely questions and problems
+
+**My job stays pending.** Check the reason with `squeue -u $USER`. `QOSGrpJobsLimit` means
+you already have a job running: the limit is 1 running and 2 queued per user, so it starts
+when the other finishes. `Priority` or `Resources` means waiting for a free node.
+
+**My job was killed at 30 minutes.** `run_experiment.sbatch` asks for 30 minutes by default.
+Pass a longer limit when submitting: `sbatch --time=06:00:00 training_scripts/run_experiment.sbatch ...`.
+Without a limit, `matrix.sbatch` asks for 80 minutes.
+
+**CUDA out of memory at 0.25°.** Hidden size 128 on 4 GPUs peaks at about 7.1 GiB per GPU in
+our benchmarks (1-step training, batch 1, gradient checkpointing, out of 11 GiB). If you run
+out, check that gradient checkpointing is on and the batch size is 1. Longer rollouts need
+more: 7 steps took 8.9 GiB.
+
+**How do I test a setup without spending hours?** (read, not run) Max's memory probe trains
+on a few samples for one epoch: `--window-limit 4 --epochs 1 --warmup-steps 1`, with a
+separate `--study-dir` so it doesn't mix with real results.
+
+**How many GPU-hours does a job cost?** GPUs × wall time: a 4-GPU job running for 1 hour
+uses 4 GPU-hours. `courses` shows what's left per account.
+
+**Where do Max's results end up, and what should I commit?** (read, not run) Under the
+YAML's `study_dir`, by default `/scratch/users/$USER/njord-results/...`, one folder per job
+and case. Copy the small result files (`test_by_date.csv`, `test_rmse.csv`, `epochs.csv`,
+`benchmark.json`, the job log) into the repository under `benchmark_results/<study>/` and
+commit them, so the slide can be rebuilt by anyone. Don't commit checkpoints.
+
+**Can I use a teammate's data or results directly?** No: cluster rules don't let us read
+each other's scratch directories. Ask them to send the files, or to point you at the source.
+
+**Which Transformer am I training?** `main` from `a504061` onwards, and the `Transformer`
+branch, use Max's full mesh Transformer (attention plus a feed-forward network per node). The
+speed results on slides 21–22 are for this version. The earlier attention-only Transformer is
+at `0e65acb`; don't mix the two.
+
+**Will 1 GPU and 4 GPUs give the same accuracy?** Yes, up to fp32 round-off: the partitioned
+code computes the same model. Still, keep all runs you compare in one setup (same GPU count,
+hidden size and epochs), so nothing but the architecture and the seed differs.
+
+**The normality check fails for some of my numbers.** That's common with few runs, and
+usually has a visible cause (one slow run, two jobs offset). Report it; the bootstrap
+intervals don't assume normality, so the paired ratios stay valid.
+
+## 11. Who to ask
 
 - **Max:** the `Transformer` branch, the 200-day data, the accuracy scripts.
 - **Lassi:** everything on `main` in this file: benchmarks, statistics, slides.
