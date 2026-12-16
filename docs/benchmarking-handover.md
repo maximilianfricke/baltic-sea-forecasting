@@ -280,32 +280,99 @@ measurements:
   `experiment_config.py` options) and use `main`'s `graph_transformer`. The
   `graph_parallel_run.py` changes then have to be ported by hand.
 
-### What's missing for our purposes
+### What's missing, and how we'd add it
 
-- **Seeds.** `accuracy_200d.sbatch` doesn't forward extra arguments, so a different seed
-  means editing `run.seed` in the YAML or calling `run_experiment.sbatch` directly. The
-  config maps `run.seed` to `--seed`, and Max's own probe passes extra flags to
-  `run_experiment.sbatch`, so `--seed 43` there looks like it should work.
-- **Hidden size 128 on 4 GPUs.** `impl: original` refuses more than one GPU, so a 4-GPU run
-  needs `--impl parallel` (or `auto`). On the branch it would look roughly like this,
-  **untested**, after setting `model.architecture: graph_transformer_full` in the YAML:
+These are **our suggestions from reading the branch**, not from running it. We aren't experts
+on Max's code; he may already have a better way for some of them, so check with him.
+
+**1. Several seeds.**
+- `accuracy_200d.sbatch` doesn't forward extra arguments. Two ways to change the seed:
+  - edit `run.seed` in a copy of the YAML, one copy per seed; or
+  - call `run_experiment.sbatch` directly with `--seed N`. The config maps `run.seed` to
+    `--seed`, and Max's own memory probe passes extra flags this way, so it looks like it
+    should work.
+- Give every seed its own result folder (`--study-dir .../accuracy-h128/seed-43`), so runs
+  can't overwrite or mix with each other, and note the seed in the folder name.
+- At least 3 seeds per model (42, 43, 44). Both models train in the same job, so one job per
+  seed gives both models.
+
+**2. Hidden size 128 on 4 GPUs.**
+- `impl: original` refuses more than one GPU, so a 4-GPU run needs `--impl parallel` (or
+  `auto`).
+- After setting `model.architecture: graph_transformer_full` in the YAML, a run would look
+  roughly like this (**untested**):
 
   ```bash
   sbatch --time=06:00:00 training_scripts/run_experiment.sbatch \
     training_scripts/experiments/njord_200d_accuracy.yaml \
     --impl parallel --hidden_dim 128 --hidden_dim_grid 64 --hidden_dim_mesh_nodes 64 \
-    --hidden_dim_edge 16 --seed 43
+    --hidden_dim_edge 16 --seed 43 --study-dir /scratch/users/$USER/njord-results/accuracy-h128/seed-43
   ```
 
-  `run_experiment.sbatch` requests 4 GPUs on `dphpc_4gpu` by default. The hidden size 128
-  widths above follow the paper's ratios, as in our benchmarks. Check with Max whether the
-  paired test has been run with the partitioned code.
-- **The comparison itself.** Nothing yet computes the Transformer / Interaction Network
-  ratio with a CI. From `test_by_date.csv`: for each date, pool each model's standardized
-  squared errors over the variables, then compare the models keyed by date.
-  `ratio_ci(..., paired=True)` in `benchmarks/presentation.py` does the date pairing for
-  one seed; pooling several seeds (resampled separately per model, section 7) needs a
-  small extension.
+- `run_experiment.sbatch` requests 4 GPUs on `dphpc_4gpu` by default. The widths follow the
+  paper's ratios, as in our benchmarks. The partition doesn't matter for accuracy; leave the
+  YAML's default.
+- Ask Max whether the paired test (`paired_test: true`) has run with the partitioned code.
+
+**3. The comparison.** Nothing on the branch compares the two models with a confidence
+interval yet. What we'd do, from each run's `test_by_date.csv` (columns `target_date`,
+`lead_hours`, `variable`, `model_standardized_rmse`, `persistence_standardized_rmse`, ...):
+
+1. **Fix the claim before looking at results:** one primary metric and a margin. We suggest
+   standardized RMSE pooled over all variables, one-day forecasts, and "comparable" meaning
+   the upper end of the 95% CI of the Transformer / Interaction Network ratio is below 1.05.
+2. **One number per model, seed and test date:** pool the variables as
+   `sqrt(mean over variables of model_standardized_rmse²)`. Squares first, because RMSEs
+   don't average.
+3. **Point estimate:** the ratio of means, mean over all seeds and dates for the Transformer
+   divided by the same for the Interaction Network.
+4. **95% CI by bootstrap,** 20,000 resamples:
+   - resample the test dates with replacement, **the same dates for both models** (pairing);
+   - independently, resample each model's seeds with replacement (seeds are not paired
+     across models, section 7);
+   - recompute the ratio each time; the CI is the 2.5th to 97.5th percentile.
+5. **Context:** do the same against persistence (each model / persistence). Both models
+   should be clearly below 1, or the comparison between them means little.
+6. **Secondary:** the same ratio for a few key variables (sea-surface height, surface
+   temperature, surface salinity). Report them as description, or use stricter intervals
+   (e.g. 99.8% for 27 variables, Bonferroni), since some will look significant by chance.
+
+A sketch of steps 2–4 (**untested**; the folder layout and case names are assumptions, so
+check them against a real run):
+
+```python
+import glob, numpy as np, pandas as pd
+
+def per_date(path):
+    """Pooled standardized RMSE per test date, one-day forecasts."""
+    d = pd.read_csv(path)
+    d = d[d.lead_hours == d.lead_hours.min()]
+    return d.groupby("target_date").model_standardized_rmse.apply(lambda x: np.sqrt((x**2).mean()))
+
+# runs[model] = DataFrame: rows = test dates, columns = seeds
+runs = {m: pd.concat({s: per_date(f) for s, f in files.items()}, axis=1)
+        for m, files in {"gt": GT_FILES, "in": IN_FILES}.items()}  # {seed: path} per model
+
+rng = np.random.default_rng(0)
+dates = runs["gt"].index.intersection(runs["in"].index)
+gt, inn = runs["gt"].loc[dates].to_numpy(), runs["in"].loc[dates].to_numpy()
+boot = []
+for _ in range(20000):
+    d = rng.integers(0, len(dates), len(dates))           # same dates for both models
+    sg = rng.integers(0, gt.shape[1], gt.shape[1])        # seeds, separately per model
+    si = rng.integers(0, inn.shape[1], inn.shape[1])
+    boot.append(gt[d][:, sg].mean() / inn[d][:, si].mean())
+print(gt.mean() / inn.mean(), np.percentile(boot, [2.5, 97.5]))
+```
+
+**4. The slide.** One slide after slide 22, built on `main` with the deck's style:
+- the ratio of the primary metric and of the key variables, each with its 95% CI, as points
+  with error bars around a reference line at 1, with the margin (1.05) marked;
+- a title that states the result, e.g. "The Graph Transformer forecasts within X% of the
+  Interaction Network";
+- a footnote with the setup (0.25°, hidden size 128, 1-step training, 20 epochs), n seeds,
+  n test dates, and how the CI was computed.
+- Un-grey the Transformer takeaways card (section 6) only if the result meets the margin.
 
 **Rough cost** (our measured step time, not including data loading, which Max found slow at
 0.25°): hidden size 128 at 0.25° on 4 GPUs takes about 0.7 s per 1-step training step, so
