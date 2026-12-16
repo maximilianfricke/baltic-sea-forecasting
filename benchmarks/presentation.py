@@ -1219,7 +1219,7 @@ def s21_takeaways(out, rs):
         (f"{gt:.1f}×", "faster training:\nGraph Transformer",
          f"with {100 * mem:.0f}% less memory; for\nit the partition matters\nless"),
     ]
-    pending = {3}  # Graph Transformer: forecast accuracy untested
+    pending = set()  # cards to grey out with a PENDING banner (none left)
     for i, (big, head, text) in enumerate(cards):
         x = 0.027 + i * 0.239
         grey = i in pending

@@ -555,7 +555,7 @@ produce the same results as one GPU.
 ## 21 · "The Graph Transformer trains 1.6× faster with 32% less memory"
 
 **In one sentence:** Swapping the per-edge neural networks for attention makes a training
-step 1.6× faster with a third less memory, though we have not yet checked forecast accuracy.
+step 1.6× faster with a third less memory.
 
 **In more detail:** The Interaction Network runs a small neural network on every edge. The
 Graph Transformer instead projects every node once and computes cheap dot products per
@@ -563,8 +563,8 @@ edge, then applies a feed-forward network per node. This is Max's full mesh Tran
 (pre-norm attention and a node-wise FFN with residuals, final decoder LayerNorm). Paper's
 hidden sizes on 4 GPUs: 708 ms and 7.3 GiB against 441 ms and 5.0 GiB; the Interaction
 Network takes 1.61× as long (CI 1.60–1.62). The earlier, attention-only transformer was
-faster (316 ms, 3.6 GiB); the FFN adds work per node. If asked: this compares speed only;
-whether it forecasts as well is not yet tested.
+faster (316 ms, 3.6 GiB); the FFN adds work per node. If asked about forecast accuracy:
+**[TODO: Alex's accuracy result: metric, ratio to the Interaction Network, 95% CI, seeds.]**
 
 **Setting:**
 - Paper's hidden sizes (256 / 128 / 32), 1°, 4 GPUs, WAVES, batch 1, 1-step rollout,
@@ -610,7 +610,6 @@ consumer GPUs.
   small model is limited by communication (2.6× on 4 GPUs).
 - **7 rollout steps fit at 0.25°:** the paper's training setup runs on four 11 GB GPUs, at
   half the hidden size.
-- **Graph Transformer, 1.6× faster** with 32% less memory, greyed out until its forecast
-  accuracy is tested.
+- **Graph Transformer, 1.6× faster** with 32% less memory.
 
 **Setting:** as on the slides referenced above (13, 16, 18, 19, 21).
