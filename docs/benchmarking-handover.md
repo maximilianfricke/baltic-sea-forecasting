@@ -251,34 +251,34 @@ Max is the expert here; this is our reading of his branch, to help you get start
 where the data comes from; ask Max.** (His scratch directory isn't readable by other users,
 so he'd need to copy it or share the source.)
 
-### Two ways to proceed
+### Recommended: run the accuracy measurements on the `Transformer` branch
 
-**A. Bring the accuracy tooling to `main` first.**
-- Pros: one codebase; the accuracy runs use exactly the model measured on the slides; our
-  benchmark tools, statistics helpers and slide script are all there; the tooling becomes
-  reviewed, permanent code.
-- Cons: it's real work. Merging the branch conflicts in four files: the Transformer model
-  code (`graph_layers/__init__.py`, `graph_latent_decoder.py`, `hi_graph_latent_decoder.py`)
-  and `graph_parallel_run.py`. The model conflicts need the author to resolve, so **Max
-  should do this** rather than Alex.
-- A smaller version, if Max is busy: bring over only the accuracy pieces
-  (`window_study.py`, `study_windows.py`, the 200-day YAMLs, the two accuracy sbatch
-  scripts and the related `experiment_config.py` options) and use `main`'s
-  `graph_transformer`. The `graph_parallel_run.py` changes then have to be ported by hand.
+Start there now; nothing needs to be ported first.
 
-**B. Run the accuracy measurements on the `Transformer` branch.**
-- Pros: Alex can start now, without waiting for a port.
-- Cons and what to do about them:
-  - Set `model.architecture: graph_transformer_full` and get Max's confirmation that it
-    matches `main`'s model (see above).
-  - We have only tested the partitioned (4-GPU) code on `main`; `graph_parallel_run.py`
-    has diverged on the branch. Make the pilot run a 4-GPU run if the real runs will be.
-  - The slide lives on `main`: copy the small result files into `benchmark_results/` on
-    `main` and build the slide there.
-  - The branches keep drifting apart, which makes the eventual merge harder.
+1. Get the 200-day data from Max.
+2. Set `model.architecture: graph_transformer_full` in the accuracy YAML, and ask Max to
+   confirm it's exactly the model of `main`'s `graph_transformer` (see above).
+3. Do a short pilot run. If the real runs will use 4 GPUs, make the pilot a 4-GPU run too:
+   we have only tested the partitioned code on `main`, and `graph_parallel_run.py` has
+   diverged on the branch.
+4. Run the full comparison (seeds and hidden size: below).
+5. Copy the small result files into `benchmark_results/` on `main` and build the slide there,
+   where the slide script and statistics helpers live.
 
-Our suggestion: start with B now (data, pilot run, Max's confirmation), and let Max do A
-when he has time.
+### Later: bring the accuracy tooling to `main`
+
+This should happen sooner or later, ideally by Max, but it doesn't need to block the
+measurements:
+- **Why:** one codebase, the accuracy tooling becomes reviewed, permanent code, and future
+  runs use exactly the model measured on the slides. Until then the branches keep drifting
+  apart, which makes the merge harder.
+- **Why Max:** merging the branch conflicts in four files: the Transformer model code
+  (`graph_layers/__init__.py`, `graph_latent_decoder.py`, `hi_graph_latent_decoder.py`)
+  and `graph_parallel_run.py`. The model conflicts need the author to resolve.
+- **Smaller version:** bring over only the accuracy pieces (`window_study.py`,
+  `study_windows.py`, the 200-day YAMLs, the two accuracy sbatch scripts and the related
+  `experiment_config.py` options) and use `main`'s `graph_transformer`. The
+  `graph_parallel_run.py` changes then have to be ported by hand.
 
 ### What's missing for our purposes
 
