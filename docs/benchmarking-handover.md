@@ -234,8 +234,8 @@ Max is the expert here; this is our reading of his branch, to help you get start
 **Data.** 200 days of 0.25° analysis data on the paper's `global_cluster_analysis` graph:
 132 training windows, 28 validation, 28 test days (July 3–30, 2024). The YAML expects it at
 `/scratch/users/$USER/baltic-sea-forecasting-data/njord-025-200d/`. **The docs don't say
-where the data comes from; ask Max.** (Cluster rules don't let us read each other's scratch
-directories.)
+where the data comes from; ask Max.** (His scratch directory isn't readable by other users,
+so he'd need to copy it or share the source.)
 
 **What's missing for our purposes:**
 - **Seeds.** `accuracy_200d.sbatch` doesn't forward extra arguments, so a different seed
@@ -308,8 +308,11 @@ and case. Copy the small result files (`test_by_date.csv`, `test_rmse.csv`, `epo
 `benchmark.json`, the job log) into the repository under `benchmark_results/<study>/` and
 commit them, so the slide can be rebuilt by anyone. Don't commit checkpoints.
 
-**Can I use a teammate's data or results directly?** No: cluster rules don't let us read
-each other's scratch directories. Ask them to send the files, or to point you at the source.
+**Can I use a teammate's data or results directly?** Not by default: personal scratch
+directories aren't readable by other users ("Permission denied"). Ask the owner to copy the
+files to you, to point you at the original source, or to make one folder readable. Each user
+has a private group, so "readable" means readable by every cluster user, which is fine for a
+dataset but not for anything private.
 
 **Which Transformer am I training?** `main` from `a504061` onwards, and the `Transformer`
 branch, use Max's full mesh Transformer (attention plus a feed-forward network per node). The
