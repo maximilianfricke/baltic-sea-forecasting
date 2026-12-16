@@ -598,18 +598,18 @@ model describes the Interaction Network only, so it can't check this.
 
 ## 23 · "Takeaways"
 
-**In one sentence:** A simple model of the training step was enough to build a partition
-that trains faster, balances memory and lets the paper's model and training setup run on
-consumer GPUs.
+**In one sentence:** The Graph Transformer makes training 1.6× faster, four GPUs fit a
+5× larger model than one, and WAVES cuts the training step by 9%.
 
 **In more detail:**
-- **9% shorter training step with WAVES** (paper's model, 4 GPUs, 781 → 708 ms), from a
-  partition chosen by the step-time model, with peak memory balanced to within 0.4% across
-  GPUs.
-- **5× larger hidden size on four GPUs than on one** (320 against 64); the speed-up on the
-  small model is limited by communication (2.6× on 4 GPUs).
-- **7 rollout steps fit at 0.25°:** the paper's training setup runs on four 11 GB GPUs, at
-  half the hidden size.
-- **Graph Transformer, 1.6× faster** with 32% less memory.
+- **1.6× faster training step with the Graph Transformer** than with the paper's
+  Interaction Network (708 → 441 ms), using 32% less GPU memory; paper's hidden sizes,
+  4 GPUs. For it, the partition matters less.
+- **5× larger hidden size fits on four GPUs than on one** (320 against 64, on 11 GB
+  GTX 1080 Ti cards). If asked about speed: on the small model the speed-up is limited by
+  communication (2.6× on 4 GPUs).
+- **9% shorter training step with WAVES** than with Coordinate Bisection (781 → 708 ms;
+  paper's model, 4 GPUs), from a partition chosen by the step-time model, with peak memory
+  balanced to within 0.4% across GPUs.
 
-**Setting:** as on the slides referenced above (13, 16, 18, 19, 21).
+**Setting:** as on the slides referenced above (21, 16, 13).
