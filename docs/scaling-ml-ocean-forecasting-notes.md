@@ -277,6 +277,36 @@ tell the two costs apart. Points on the diagonal are perfect predictions.
 
 ---
 
+## 10b · "WAVES searches for the partition with the shortest predicted step time"
+
+**In one sentence:** WAVES and SURF turn the step-time model from the previous slide into a
+partitioner: they keep changing the partition as long as the model predicts a shorter
+training step.
+
+**In more detail:**
+- **The loop:** propose a change, let the step-time model predict the new step time, keep
+  the change only if that time falls; repeat until no change helps. No GPU runs are needed.
+- **Start, Equal-Load Slices:** four longitude slices with equal predicted work, the same
+  borders in every layer. Predicted 696 ms (Coordinate Bisection: 757 ms).
+- **WAVES** (Workload-Aware slicing Via the Estimated Step-time): the change is moving one
+  layer's border, so each layer gets its own borders. It also tries four starting longitudes
+  and keeps the best. Predicted 694 ms; takes about 5 s.
+- **SURF** (Single-node Updates Refining the Frontier): after WAVES, the change is moving one
+  node next to a border to the neighbouring GPU. Predicted 693 ms at 1°; it matters more at
+  0.25°, where it is our default.
+- If asked about the figure: it is schematic, not real data. The strips run along longitude;
+  because WAVES's borders are longitudes, a strip shows its partitions faithfully. SURF needs
+  the 2-D close-up: on a line, moving one node is the same as moving the border, while in
+  2-D single-node moves let the border bend around individual nodes.
+- If asked how SURF avoids getting stuck: it scores moves with a smoothed maximum, so GPUs
+  just below the busiest one also count, and keeps the best partition under the exact model.
+
+**Setting:**
+- Predicted times from the step-time model fitted in job 10330; paper's model, 1°, 4 GPUs.
+- Code: `model_bands` and `model_refined` in `neural_lam/graph_viewer/step_model.py`.
+
+---
+
 ## 11 · "WAVES gets within 2 ms of the best possible partition"
 
 **In one sentence:** WAVES builds its partition in two steps and ends up within 2 ms of the
@@ -316,27 +346,7 @@ each layer's borders are set from its own work.
 
 ---
 
-## 13 · "WAVES cuts the step time by 9% and balances memory almost perfectly"
-
-**In one sentence:** Measured on the paper's model, WAVES makes a training step 9% shorter
-and gives all four GPUs the same memory.
-
-**In more detail:** Time per training step: 781 ms with Coordinate Bisection, 708 ms with
-WAVES. Coordinate Bisection takes 1.104× as long (95% CI 1.098–1.110), so WAVES's step is
-9.4% shorter. Peak memory per GPU: 6.25–8.07 GiB with Coordinate Bisection, 7.32–7.34 GiB
-with WAVES, varying by at most a few MiB between runs. Total work and total memory are the
-same; WAVES only distributes them evenly. That evenness also means larger models fit
-(slide 16).
-
-**Setting:**
-- Paper's model (hidden size 256), 1°, 4 GPUs; jobs 15800 and 15837 (`ci-1deg`), 10
-  interleaved rounds each, 20 in total.
-- A run is the median of 8 timed steps after 3 warm-up. Bars: mean with a 95% t-interval.
-  Speed-up: ratio of means, 95% percentile bootstrap, paired by round.
-
----
-
-## 14 · "With Coordinate Bisection, three GPUs wait for the fourth"
+## 13 · "With Coordinate Bisection, three GPUs wait for the fourth"
 
 **In one sentence:** The profiler shows the cost of imbalance directly: with Coordinate
 Bisection the less-loaded GPUs spend up to 383 ms per step waiting inside communication.
@@ -354,6 +364,26 @@ waiting, not data transfer. The runs are nearly deterministic: every 95% CI is w
   of 5 profiled steps; job 15827 (`ci-profile`).
 - Communication kernels partly overlap computing, so the bars do not add up to the step
   time.
+
+---
+
+## 14 · "WAVES cuts the step time by 9% and balances memory almost perfectly"
+
+**In one sentence:** Measured on the paper's model, WAVES makes a training step 9% shorter
+and gives all four GPUs the same memory.
+
+**In more detail:** Time per training step: 781 ms with Coordinate Bisection, 708 ms with
+WAVES. Coordinate Bisection takes 1.104× as long (95% CI 1.098–1.110), so WAVES's step is
+9.4% shorter. Peak memory per GPU: 6.25–8.07 GiB with Coordinate Bisection, 7.32–7.34 GiB
+with WAVES, varying by at most a few MiB between runs. Total work and total memory are the
+same; WAVES only distributes them evenly. That evenness also means larger models fit
+(slide 16).
+
+**Setting:**
+- Paper's model (hidden size 256), 1°, 4 GPUs; jobs 15800 and 15837 (`ci-1deg`), 10
+  interleaved rounds each, 20 in total.
+- A run is the median of 8 timed steps after 3 warm-up. Bars: mean with a 95% t-interval.
+  Speed-up: ratio of means, 95% percentile bootstrap, paired by round.
 
 ---
 
@@ -617,5 +647,5 @@ memory to within 0.3%.
   (worst of 20 runs 0.28%, mean 0.25%). If asked: WAVES alone leaves 1.6% there; at 1° both
   are below 0.4%.
 
-**Setting:** as on the slides referenced above (21, 16, 13, 15c); memory spread from jobs
+**Setting:** as on the slides referenced above (21, 16, 14, 15c); memory spread from jobs
 15830 and 15876 (`ci-025`).
