@@ -21,11 +21,17 @@ the deck can't claim it's a usable replacement until its accuracy is shown to be
 ## 2. What has been measured
 
 All speed and memory benchmarks for the deck are done (4× GTX 1080 Ti, fp32, 95% CIs):
-partitioning strategies at 1° and 0.25°, memory per GPU, load imbalance (profiled), our code
-against the original on one GPU, strong scaling, the largest model per GPU count, rollout
-training at 0.25°, halo-exchange backends, and the Graph Transformer's speed against the
-Interaction Network (1.6× faster, 32% less memory: this is what the accuracy comparison
-should back up).
+
+- partitioning strategies at 1° and 0.25°
+- peak memory per GPU for each strategy
+- load imbalance, measured with the profiler
+- our code against the original on one GPU
+- strong scaling over 1–4 GPUs
+- the largest model that trains per GPU count
+- rollout training at 0.25°
+- halo-exchange backends
+- the Graph Transformer's speed against the Interaction Network: 1.6× faster with 32% less
+  memory. This is what the accuracy comparison should back up.
 
 Results: [benchmarks.md](benchmarks.md). Per-slide explanations: the
 [speaker notes](scaling-ml-ocean-forecasting-notes.md). The deck:
