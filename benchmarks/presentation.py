@@ -757,25 +757,33 @@ def strategy_points(out, name, runs, subtitle, footnote, prefix=""):
                       f"{WAVES} is within {-min(diff[k][0] for k in faster):.0f}% of the fastest "
                       "strategy")
     fig = slide(title, subtitle)
-    order = sorted(keys, key=lambda k: diff[k][0], reverse=True)
+    mean_ci(wav, f"{name} model_bands")  # normality check
+    diff["model_bands"] = [0.0, 0.0, 0.0]  # the reference: 0% by definition
+    order = sorted(diff, key=lambda k: diff[k][0], reverse=True)
     ax = fig.add_axes([0.3, 0.22, 0.6, 0.5])
     for y, k in enumerate(order):
         d, lo, hi = diff[k]
-        mean_ci(runs[k], f"{name} {k}")  # normality check
-        tie = lo <= 0
+        ref = k == "model_bands"
+        if not ref:
+            mean_ci(runs[k], f"{name} {k}")  # normality check
+        tie = lo <= 0 and not ref
         ax.errorbar(d, y, xerr=[[d - lo], [hi - d]], fmt="o",
                     color=OURS if k.startswith("model_") else OTHER, markersize=13,
                     markeredgecolor=INK, ecolor=INK, elinewidth=2.2, capsize=12, capthick=2.2,
                     zorder=3)
-        ax.text(hi + 0.25, y, f"{d:+.1f}%" + (" (tie)" if tie else ""), va="center",
-                fontsize=18, color=MUTED if tie else INK)
+        if ref:  # zero-width CI [0, 0]: draw its cap over the marker so it stays visible
+            ax.errorbar(d, y, xerr=[[0], [0]], fmt="none", ecolor=INK, elinewidth=2.2,
+                        capsize=12, capthick=2.2, zorder=4)
+            ax.annotate("0% (reference)", (0, y), xytext=(16, 0), textcoords="offset points",
+                        va="center", fontsize=18, color=INK)
+        else:
+            ax.text(hi + 0.25, y, f"{d:+.1f}%" + (" (tie)" if tie else ""), va="center",
+                    fontsize=18, color=MUTED if tie else INK)
     ax.axvline(0, color=OURS, linewidth=2, linestyle="--", zorder=1)
-    ax.text(0.15, len(order) - 0.45, f"{WAVES} ({mean_ci(wav, f'{name} model_bands')[0]:.0f} ms)",
-            fontsize=17, color=OURS, weight="bold", va="bottom")
     ax.set_yticks(range(len(order)))
     ax.set_yticklabels([NAMES[k] for k in order], fontsize=17)
     ax.set_xlim(-1.5, max(diff[k][2] for k in keys) + 3)
-    ax.set_ylim(-0.6, len(order) - 0.1)
+    ax.set_ylim(-0.6, len(order) - 0.4)
     clean(ax, grid="x", xlabel=f"Step time relative to {WAVES} [%]",
           ylabel="Partitioning strategy")
     note(fig, footnote)
@@ -784,24 +792,25 @@ def strategy_points(out, name, runs, subtitle, footnote, prefix=""):
 
 STRATEGY_KEYS = ("model_refined", "model_bands", "per_layer_geo_rcb", "mesh0_metis_unweighted",
                  "per_layer_rcb", "rcb")
-def strategy_stats(timed=8, warmup=3):
-    return ("Point: ratio of mean step times; error bar: 95% bootstrap CI, paired by round. "
-            f"Run = median of {timed} timed steps after {warmup} warm-up.")
+def strategy_stats(n, jobs, timed=8, warmup=3):
+    return (f"Each round runs every strategy once; {n} rounds from {jobs}. A strategy's time per "
+            f"round: median of {timed} timed steps after {warmup} warm-up. Point: mean over rounds, "
+            f"relative to {WAVES}. Bar: 95% CI, bootstrapped by resampling whole rounds.")
 
 
 def s15_strategies(out, rs):
     runs = {k: strategy_runs(k) for k in STRATEGY_KEYS}
     strategy_points(out, "15-strategies.png", runs, "Paper's model, 1°, 4 GPUs",
-                    f"n = {len(runs['model_bands'])} interleaved rounds from two jobs. " + strategy_stats() +
-                    " Not shown: Index Chunks (PhysicsNeMo's default), 18% slower in an earlier job.")
+                    strategy_stats(len(runs["model_bands"]), "two jobs") +
+                    " Not shown: Index Chunks (PhysicsNeMo's default), 18% slower.")
 
 
 def s15_strategies_025(out):
     runs = {k: run_medians("ci-025", "ci-q128-strategies", k) for k in STRATEGY_KEYS}
     jobs = len({j for j, _ in runs["model_bands"]})
     strategy_points(out, "15b-strategies-025.png", runs, "0.25°, hidden size 128, 4 GPUs",
-                    f"n = {len(runs['model_bands'])} interleaved rounds from "
-                    f"{['one job', 'two jobs', 'three jobs'][jobs - 1]}. " + strategy_stats(5, 2),
+                    strategy_stats(len(runs["model_bands"]),
+                                   ["one job", "two jobs", "three jobs"][jobs - 1], 5, 2),
                     prefix="At 0.25°, too, ")
 
 
