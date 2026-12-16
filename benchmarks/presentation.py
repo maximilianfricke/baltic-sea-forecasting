@@ -1297,16 +1297,17 @@ def s21_takeaways(out, rs):
         R, "ci-025", "ci-q128-strategies", "*", "*-model_refined-rep*.json"))])
     spread_025 = 100 * (np.ptp(peaks, 1) / peaks.mean(1)).max()  # worst run
     cards = [
-        (f"{gt:.1f}×", "faster training step:\nGraph Transformer",
-         f"than the paper's Interaction\nNetwork ({wav_ms:.0f} → {gt_ms:.0f} ms), with\n"
-         f"{100 * mem:.0f}% less GPU memory\n(paper's hidden sizes, 4 GPUs)"),
         ("5×", "larger hidden size\nfits on four GPUs",
-         "than on one: 320 on 4 GPUs\nagainst 64 on one\n(11 GB GTX 1080 Ti)"),
+         "than on one: 320 on 4 GPUs\nagainst 64 on one (paper's\nInteraction Network,\n"
+         "11 GB GTX 1080 Ti)"),
         (f"{100 * (1 - 1 / r):.0f}%", "shorter training step\nwith WAVES",
          f"than with Coordinate\nBisection ({rcb_ms:.0f} → {wav_ms:.0f} ms;\npaper's model, 4 GPUs)"),
         (f"{np.ceil(10 * spread_025) / 10:.1f}%", f"memory spread\nwith {WAVES} + SURF",
          "between the fullest and\nemptiest GPU, as a share\nof the mean (0.25°,\n"
          "hidden size 128, 4 GPUs)"),
+        (f"{gt:.1f}×", "faster training step:\nGraph Transformer",
+         f"than the paper's Interaction\nNetwork ({wav_ms:.0f} → {gt_ms:.0f} ms), with\n"
+         f"{100 * mem:.0f}% less GPU memory\n(paper's hidden sizes, 4 GPUs)"),
     ]
     w, gap = 0.225, 0.014
     for i, (big, head, text) in enumerate(cards):
