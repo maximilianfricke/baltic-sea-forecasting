@@ -361,10 +361,10 @@ files to you, to point you at the original source, or to make one folder readabl
 has a private group, so "readable" means readable by every cluster user, which is fine for a
 dataset but not for anything private.
 
-**Which Transformer am I training?** `main` from `a504061` onwards, and the `Transformer`
-branch, use Max's full mesh Transformer (attention plus a feed-forward network per node). The
-speed results on slides 21–22 are for this version. The earlier attention-only Transformer is
-at `0e65acb`; don't mix the two.
+**Which Transformer am I training?** The one the slides measured is Max's full mesh
+Transformer: `graph_transformer` on `main` (from `a504061`), `graph_transformer_full` on the
+`Transformer` branch. On the branch, plain `graph_transformer` is the old attention-only
+version (see section 8). The old version on `main` is at `0e65acb`; don't mix the two.
 
 **Will 1 GPU and 4 GPUs give the same accuracy?** Yes, up to fp32 round-off: the partitioned
 code computes the same model. Still, keep all runs you compare in one setup (same GPU count,
