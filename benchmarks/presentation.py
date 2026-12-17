@@ -576,6 +576,87 @@ def s10_prediction(out):
     save(fig, out, "10-prediction.png")
 
 
+def s10b_waves_surf(out):
+    """WAVES and SURF: a search that minimises the model's predicted step time."""
+    sm = summary_10330()
+    f, st = sm["fit"], sm["strategies"]
+
+    def pred(k):
+        return f["constant_ms"] + f["span_us"] * st[k]["span"] / 1e3 + f["traffic_us"] * st[k]["traffic"] / 1e3
+
+    fig = slide(f"{WAVES} searches for the partition with the shortest predicted step time",
+                f"{WAVES}: Workload-Aware slicing Via the Estimated Step-time   ·   "
+                "SURF: Single-node Updates Refining the Frontier")
+    arrow = dict(arrowstyle="-|>", color=MUTED, lw=2.2, mutation_scale=22)
+    # The stages, each a strip along longitude through three layers
+    rows = (("Ocean grid", 32, 70), ("Mesh level 0", 16, 150), ("Mesh level 1", 8, 260))
+    start = [(0.25, 0.5, 0.75)] * 3
+    tuned = [(0.22, 0.47, 0.78), (0.28, 0.53, 0.72), (0.25, 0.44, 0.81)]
+    stages = [("Equal-Load Slices", "start: equal predicted work\nin every slice",
+               "lon_bands_cost", start, False),
+              (WAVES, "move each layer's borders\nwhile the predicted time falls",
+               "model_bands", tuned, False),
+              ("+ SURF", "move single nodes across a\nborder while the predicted\n"
+               "time falls; borders can bend", "model_refined", tuned, True)]
+    w, x0, gap = 0.2, 0.17, 0.08
+    for i, (name, how, key, borders, surf) in enumerate(stages):
+        x = x0 + i * (w + gap)
+        ax = fig.add_axes([x, 0.24, w, 0.36])
+        if surf:  # 2-D close-up of one border in one layer
+            cols, nrows = 8, 5
+            before = np.full(nrows, 4)  # straight border left by WAVES
+            after = np.array([4, 5, 5, 3, 4])  # after single-node moves
+            for r in range(nrows):
+                for c in range(cols):
+                    moved = (c < after[r]) != (c < before[r])
+                    ax.scatter(c, r, s=230, color=GPU_COLOURS[1 if c < after[r] else 2],
+                               edgecolors=INK if moved else "white",
+                               linewidths=2.6 if moved else 0.8, zorder=3)
+            ax.plot([3.5, 3.5], [-0.5, nrows - 0.5], color=MUTED, lw=1.8, linestyle=":",
+                    zorder=1)
+            xs, ys = [], []
+            for r in range(nrows):
+                xs += [after[r] - 0.5] * 2
+                ys += [r - 0.5, r + 0.5]
+            ax.plot(xs, ys, color=INK, lw=2.4, zorder=2)
+            ax.set_xlim(-0.8, cols - 0.2)
+            ax.set_ylim(-0.9, nrows - 0.1)
+            ax.set_aspect("equal", adjustable="box")
+            ax.axis("off")
+        for r, (_, n, size) in enumerate(rows if not surf else ()):
+            y = 2 - r
+            lon = (np.arange(n) + 0.5) / n
+            own = np.searchsorted(borders[r], lon)
+            ax.scatter(lon, np.full(n, y), s=size, c=[GPU_COLOURS[o] for o in own],
+                       edgecolors="white", linewidths=0.8, zorder=3)
+            for b in borders[r]:
+                ax.plot([b, b], [y - 0.3, y + 0.3], color=INK, lw=2, zorder=2)
+        if not surf:
+            ax.set_xlim(-0.03, 1.03)
+            ax.set_ylim(-0.5, 2.5)
+            ax.axis("off")
+        if i == 1:  # where the close-up comes from
+            ax.add_patch(matplotlib.patches.FancyBboxPatch(
+                (0.42, 0.55), 0.22, 0.9, boxstyle="round,pad=0.01,rounding_size=0.04",
+                facecolor="none", edgecolor=MUTED, lw=1.6, linestyle="--", zorder=4))
+        if i == 0:
+            for r, (label, _, _) in enumerate(rows):
+                fig.text(x - 0.01, 0.24 + 0.36 * (2 - r + 0.5) / 3, label, ha="right",
+                         va="center", fontsize=16, color=INK)
+        fig.text(x, 0.69, name, fontsize=24, weight="bold", color=OURS if i else INK)
+        fig.text(x, 0.645, f"predicted: {pred(key):.0f} ms", fontsize=21,
+                 color=OURS if i else INK)
+        fig.text(x, 0.215, how, fontsize=17, color=MUTED, va="top", linespacing=1.25)
+        if i < 2:
+            fig.add_artist(matplotlib.patches.FancyArrowPatch(
+                (x + w + 0.015, 0.42), (x + w + gap - 0.015, 0.42),
+                transform=fig.transFigure, **arrow))
+    note(fig, "Predicted step time for the paper's model, 1°, 4 GPUs (Coordinate Bisection: "
+              f"{pred('rcb'):.0f} ms). Schematic: strips along longitude through three layers and, "
+              f"right, a close-up of one border (boxed); nodes coloured by GPU, dotted: the border before. The search needs no GPU runs; {WAVES} takes about 5 s.")
+    save(fig, out, "10b-waves-surf.png")
+
+
 def s11_waves(out, graph):
     sm = summary_10330()
     f, st = sm["fit"], sm["strategies"]
@@ -670,7 +751,7 @@ def ci_columns(a):
     return a.mean(0), stats.t.ppf(0.975, n - 1) * a.std(0, ddof=1) / np.sqrt(n)
 
 
-def s13_result(out, rs):
+def s14_result(out, rs):
     rcb, wav = strategy_runs("rcb"), strategy_runs("model_bands")
     r = ratio_ci(rcb, wav)
     fig = slide(f"{WAVES} cuts the step time by {100 * (1 - 1 / r[0]):.0f}% and balances "
@@ -678,7 +759,7 @@ def s13_result(out, rs):
     ax = fig.add_axes([0.08, 0.2, 0.3, 0.52])
     for x, (k, runs) in enumerate((("rcb", rcb), ("model_bands", wav))):
         m, h, end = measured_bar(ax, x, runs, OURS if k == "model_bands" else OTHER, width=0.55,
-                                 label=f"slide 13 {k}")
+                                 label=f"slide 14 {k}")
         ax.text(x, end + 15, f"{m:.0f}", ha="center", fontsize=20, color=INK)
     ax.set_xticks([0, 1])
     ax.set_xticklabels(["Coordinate\nBisection", WAVES], fontsize=17)
@@ -712,10 +793,10 @@ def s13_result(out, rs):
     note(fig, methods(len(rcb), "interleaved rounds from two jobs") + f" Speed-up {speedup(r)}, paired by round. Memory: "
               f"peak per GPU varies by at most {spread:.0f} MiB across the {len(rcb)} runs "
               "(shown: round 1).")
-    save(fig, out, "13-result.png")
+    save(fig, out, "14-result.png")
 
 
-def s14_waiting(out):
+def s13_waiting(out):
     fig = slide("With Coordinate Bisection, three GPUs wait for the fourth",
                 "Each GPU's time per step: computing vs. inside communication (mostly waiting)")
     first, sd = None, 0.0
@@ -744,7 +825,7 @@ def s14_waiting(out):
     note(fig, f"Paper's model, 1°, 4 GPUs; GPU kernel time per step, mean of {comp.shape[0]} rounds "
               f"of 5 profiled steps; every 95% CI is within ±{sd:.1f} ms (not drawn). Communication kernels partly overlap computing. "
               "Labels: communication time [ms].")
-    save(fig, out, "14-waiting.png")
+    save(fig, out, "13-waiting.png")
 
 
 def strategy_points(out, name, runs, subtitle, footnote, prefix=""):
@@ -757,25 +838,33 @@ def strategy_points(out, name, runs, subtitle, footnote, prefix=""):
                       f"{WAVES} is within {-min(diff[k][0] for k in faster):.0f}% of the fastest "
                       "strategy")
     fig = slide(title, subtitle)
-    order = sorted(keys, key=lambda k: diff[k][0], reverse=True)
+    mean_ci(wav, f"{name} model_bands")  # normality check
+    diff["model_bands"] = [0.0, 0.0, 0.0]  # the reference: 0% by definition
+    order = sorted(diff, key=lambda k: diff[k][0], reverse=True)
     ax = fig.add_axes([0.3, 0.22, 0.6, 0.5])
     for y, k in enumerate(order):
         d, lo, hi = diff[k]
-        mean_ci(runs[k], f"{name} {k}")  # normality check
-        tie = lo <= 0
+        ref = k == "model_bands"
+        if not ref:
+            mean_ci(runs[k], f"{name} {k}")  # normality check
+        tie = lo <= 0 and not ref
         ax.errorbar(d, y, xerr=[[d - lo], [hi - d]], fmt="o",
                     color=OURS if k.startswith("model_") else OTHER, markersize=13,
                     markeredgecolor=INK, ecolor=INK, elinewidth=2.2, capsize=12, capthick=2.2,
                     zorder=3)
-        ax.text(hi + 0.25, y, f"{d:+.1f}%" + (" (tie)" if tie else ""), va="center",
-                fontsize=18, color=MUTED if tie else INK)
+        if ref:  # zero-width CI [0, 0]: draw its cap over the marker so it stays visible
+            ax.errorbar(d, y, xerr=[[0], [0]], fmt="none", ecolor=INK, elinewidth=2.2,
+                        capsize=12, capthick=2.2, zorder=4)
+            ax.annotate("0% (reference)", (0, y), xytext=(16, 0), textcoords="offset points",
+                        va="center", fontsize=18, color=INK)
+        else:
+            ax.text(hi + 0.25, y, f"{d:+.1f}%" + (" (tie)" if tie else ""), va="center",
+                    fontsize=18, color=MUTED if tie else INK)
     ax.axvline(0, color=OURS, linewidth=2, linestyle="--", zorder=1)
-    ax.text(0.15, len(order) - 0.45, f"{WAVES} ({mean_ci(wav, f'{name} model_bands')[0]:.0f} ms)",
-            fontsize=17, color=OURS, weight="bold", va="bottom")
     ax.set_yticks(range(len(order)))
     ax.set_yticklabels([NAMES[k] for k in order], fontsize=17)
     ax.set_xlim(-1.5, max(diff[k][2] for k in keys) + 3)
-    ax.set_ylim(-0.6, len(order) - 0.1)
+    ax.set_ylim(-0.6, len(order) - 0.4)
     clean(ax, grid="x", xlabel=f"Step time relative to {WAVES} [%]",
           ylabel="Partitioning strategy")
     note(fig, footnote)
@@ -784,24 +873,25 @@ def strategy_points(out, name, runs, subtitle, footnote, prefix=""):
 
 STRATEGY_KEYS = ("model_refined", "model_bands", "per_layer_geo_rcb", "mesh0_metis_unweighted",
                  "per_layer_rcb", "rcb")
-def strategy_stats(timed=8, warmup=3):
-    return ("Point: ratio of mean step times; error bar: 95% bootstrap CI, paired by round. "
-            f"Run = median of {timed} timed steps after {warmup} warm-up.")
+def strategy_stats(n, jobs, timed=8, warmup=3):
+    return (f"Each round runs every strategy once; {n} rounds from {jobs}. A strategy's time per "
+            f"round: median of {timed} timed steps after {warmup} warm-up. Point: mean over rounds, "
+            f"relative to {WAVES}. Bar: 95% CI, bootstrapped by resampling whole rounds.")
 
 
 def s15_strategies(out, rs):
     runs = {k: strategy_runs(k) for k in STRATEGY_KEYS}
     strategy_points(out, "15-strategies.png", runs, "Paper's model, 1°, 4 GPUs",
-                    f"n = {len(runs['model_bands'])} interleaved rounds from two jobs. " + strategy_stats() +
-                    " Not shown: Index Chunks (PhysicsNeMo's default), 18% slower in an earlier job.")
+                    strategy_stats(len(runs["model_bands"]), "two jobs") +
+                    " Not shown: Index Chunks (PhysicsNeMo's default), 18% slower.")
 
 
 def s15_strategies_025(out):
     runs = {k: run_medians("ci-025", "ci-q128-strategies", k) for k in STRATEGY_KEYS}
     jobs = len({j for j, _ in runs["model_bands"]})
     strategy_points(out, "15b-strategies-025.png", runs, "0.25°, hidden size 128, 4 GPUs",
-                    f"n = {len(runs['model_bands'])} interleaved rounds from "
-                    f"{['one job', 'two jobs', 'three jobs'][jobs - 1]}. " + strategy_stats(5, 2),
+                    strategy_stats(len(runs["model_bands"]),
+                                   ["one job", "two jobs", "three jobs"][jobs - 1], 5, 2),
                     prefix="At 0.25°, too, ")
 
 
@@ -1196,37 +1286,38 @@ def draw_stack(ax, graph, own, layers=(0, 1, 2), sizes=(0.25, 1.2, 4.0),
 
 def s21_takeaways(out, rs):
     fig = slide("Takeaways")
-    r = ratio_ci(strategy_runs("rcb"), strategy_runs("model_bands"))[0]
-    gt = ratio_ci(strategy_runs("model_bands"), gt_runs("model_bands"), paired=False)[0]
+    rcb, wav = strategy_runs("rcb"), strategy_runs("model_bands")
+    r = ratio_ci(rcb, wav)[0]
+    gt_ms = np.mean(list(gt_runs("model_bands").values()))
+    gt = ratio_ci(wav, gt_runs("model_bands"), paired=False)[0]
     mem = 1 - (peak_round1("ci-transformer", "ci-gt", "model_bands")
                / peak_round1(*CI_STRATEGIES, "model_bands"))
+    wav_ms, rcb_ms = np.mean(list(wav.values())), np.mean(list(rcb.values()))
+    peaks = np.array([json.load(open(f))["peak_gib_per_rank"] for f in glob.glob(os.path.join(
+        R, "ci-025", "ci-q128-strategies", "*", "*-model_refined-rep*.json"))])
+    spread_025 = 100 * (np.ptp(peaks, 1) / peaks.mean(1)).max()  # worst run
     cards = [
+        ("5×", "larger hidden size\nfits on four GPUs",
+         "than on one: 320 on 4 GPUs\nagainst 64 on one (paper's\nInteraction Network,\n"
+         "11 GB GTX 1080 Ti)"),
         (f"{100 * (1 - 1 / r):.0f}%", "shorter training step\nwith WAVES",
-         "partition chosen by a\nstep-time model; memory\nbalanced to within 0.4%"),
-        ("5×", "larger hidden size\non four GPUs",
-         "than on one; the speed-up\nis capped by communication"),
-        ("7", "rollout steps\nfit at 0.25°",
-         "the paper's training setup\nruns on four 11 GB GPUs\n(at half the hidden size)"),
-        (f"{gt:.1f}×", "faster training:\nGraph Transformer",
-         f"with {100 * mem:.0f}% less memory; for\nit the partition matters\nless"),
+         f"than with Coordinate\nBisection ({rcb_ms:.0f} → {wav_ms:.0f} ms;\npaper's model, 4 GPUs)"),
+        (f"{np.ceil(10 * spread_025) / 10:.1f}%", f"memory spread\nwith {WAVES} + SURF",
+         "between the fullest and\nemptiest GPU, as a share\nof the mean (0.25°,\n"
+         "hidden size 128, 4 GPUs)"),
+        (f"{gt:.1f}×", "faster training step:\nGraph Transformer",
+         f"than the paper's Interaction\nNetwork ({wav_ms:.0f} → {gt_ms:.0f} ms), with\n"
+         f"{100 * mem:.0f}% less GPU memory\n(paper's hidden sizes, 4 GPUs)"),
     ]
-    pending = {3}  # Graph Transformer: forecast accuracy untested
+    w, gap = 0.225, 0.014
     for i, (big, head, text) in enumerate(cards):
-        x = 0.027 + i * 0.239
-        grey = i in pending
+        x = 0.027 + i * (w + gap)
         fig.patches.append(matplotlib.patches.FancyBboxPatch(
-            (x, 0.12), 0.225, 0.62, boxstyle="round,pad=0.005,rounding_size=0.015",
-            transform=fig.transFigure, facecolor="#f7f7f4" if grey else "#f2f3ec",
-            edgecolor="none"))
-        fig.text(x + 0.015, 0.52, big, fontsize=80, weight="bold",
-                 color="#c8c8c0" if grey else OURS)
-        fig.text(x + 0.015, 0.47, head, fontsize=22, weight="bold",
-                 color="#b4b4ac" if grey else INK, va="top")
-        fig.text(x + 0.015, 0.33, text, fontsize=17, color="#c0c0b8" if grey else MUTED,
-                 va="top")
-        if grey:
-            fig.text(x + 0.015, 0.68, "PENDING: accuracy untested", fontsize=17,
-                     weight="bold", color="#b3261e", va="top")
+            (x, 0.12), w, 0.62, boxstyle="round,pad=0.005,rounding_size=0.015",
+            transform=fig.transFigure, facecolor="#f2f3ec", edgecolor="none"))
+        fig.text(x + 0.015, 0.52, big, fontsize=80, weight="bold", color=OURS)
+        fig.text(x + 0.015, 0.47, head, fontsize=22, weight="bold", color=INK, va="top")
+        fig.text(x + 0.015, 0.33, text, fontsize=17, color=MUTED, va="top")
     save(fig, out, "23-takeaways.png")
 
 
@@ -1260,10 +1351,11 @@ def slides(out):
     s08_halo(out, model)
     s09_combination(out)
     s10_prediction(out)
+    s10b_waves_surf(out)
     s11_waves(out, graph)
     s12_layers(out, graph, model)
-    s13_result(out, rs)
-    s14_waiting(out)
+    s13_waiting(out)
+    s14_result(out, rs)
     s15_strategies(out, rs)
     s15_strategies_025(out)
     s15c_memory(out)
