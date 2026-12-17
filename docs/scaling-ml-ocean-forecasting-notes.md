@@ -593,8 +593,8 @@ edge, then applies a feed-forward network per node. This is Max's full mesh Tran
 (pre-norm attention and a node-wise FFN with residuals, final decoder LayerNorm). Paper's
 hidden sizes on 4 GPUs: 708 ms and 7.3 GiB against 441 ms and 5.0 GiB; the Interaction
 Network takes 1.61× as long (CI 1.60–1.62). The earlier, attention-only transformer was
-faster (316 ms, 3.6 GiB); the FFN adds work per node. If asked about forecast accuracy:
-**[TODO: Alex's accuracy result: metric, ratio to the Interaction Network, 95% CI, seeds.]**
+faster (316 ms, 3.6 GiB); the FFN adds work per node. If asked about forecast accuracy,
+see slide 22b for the preliminary validation curves.
 
 **Setting:**
 - Paper's hidden sizes (256 / 128 / 32), 1°, 4 GPUs, WAVES, batch 1, 1-step rollout,
@@ -623,6 +623,28 @@ model describes the Interaction Network only, so it can't check this.
 - Paper's hidden sizes, 1°, 4 GPUs, batch 1, 1-step rollout, gradient checkpointing; jobs
   15800 and 15837 (Interaction Network, 20 rounds) and 15864 (Graph Transformer, 10 rounds);
   ratios paired by round within each architecture.
+
+---
+
+## 22b · "Transformer validation error remains lower with hidden dimension 128"
+
+**In one sentence:** The Transformer has lower validation MSE than the
+Interaction Network after each completed epoch in this single-seed run.
+
+**In more detail:** At epoch 17, the Transformer reaches 0.05018 and the
+Interaction Network 0.05123 standardized validation MSE. The Interaction
+Network job timed out during epoch 18. The Transformer completed 20 epochs,
+reaching 0.04862 at its best epoch. Its standardized test RMSE was 0.2380
+against 0.2726 for persistence. The Interaction Network did not reach test
+evaluation, so a held-out accuracy comparison and a confidence interval
+remain outstanding.
+
+**Setting:**
+- 0.25° analysis data, hidden widths 128/64/64/16, four GTX 1080 Tis,
+  PhysicsNeMo halo exchange, RCB partition, batch 1 and one-day forecasts.
+- One seed per model (42), 132 training windows and 28 validation windows.
+  Validation MSE averages standardized per-variable MSE with spatial weights.
+  Jobs 16218 and 16544 used the Transformer branch at 85f2df3.
 
 ---
 

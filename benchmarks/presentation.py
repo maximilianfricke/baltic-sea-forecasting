@@ -9,6 +9,7 @@ states its point, plus the same slide as SVG; all slides also go, in order, into
 """
 
 # Standard library
+import csv
 import glob
 import json
 import os
@@ -1193,6 +1194,37 @@ def s20_transformer_partition(out, rs):
     save(fig, out, "22-transformer-partition.png")
 
 
+def s20b_transformer_validation(out):
+    """Validation history from the matched H128 accuracy study."""
+    root = os.path.join(R, "accuracy-h128", "seed-42")
+    cases = (
+        ("Graph Transformer", "job-16218", "graph_transformer_full-physicsnemo-4r", OURS),
+        ("Interaction Network", "job-16544", "interaction_network-physicsnemo-4r", OTHER),
+    )
+    fig = slide(
+        "Transformer validation error remains lower with hidden dimension 128",
+        "Validation MSE decreases for both models on the 0.25° analysis dataset",
+    )
+    fig.texts[0].set_fontsize(27)
+    ax = fig.add_axes([0.13, 0.2, 0.78, 0.49])
+    for label, job, case, color in cases:
+        path = os.path.join(root, job, case, "epochs.csv")
+        with open(path, newline="", encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        epochs = [int(row["epoch"]) for row in rows]
+        values = [float(row["val_loss_standardized_mse"]) for row in rows]
+        ax.plot(epochs, values, color=color, linewidth=3, marker="o",
+                markersize=5, label=label)
+    ax.set_xlim(0.5, 20.5)
+    ax.set_xticks([1, 5, 10, 15, 20])
+    clean(ax, grid="y", xlabel="Training epoch [1]",
+          ylabel="Standardized validation MSE [1]")
+    ax.legend(frameon=False, fontsize=17, loc="upper right")
+    note(fig, "0.25°, hidden size 128, 4 GPUs, 24-hour forecasts, 200-day dataset. One seed, "
+              "28 validation windows. Interaction Network timed out in epoch 18.")
+    save(fig, out, "22b-transformer-validation.png")
+
+
 def s01_title(out):
     fig = plt.figure(figsize=(16, 9), dpi=120)
     ax = fig.add_axes([0, 0, 1, 1])
@@ -1367,6 +1399,7 @@ def slides(out):
     s05_backends(out, rs)
     s19_transformer(out, rs)
     s20_transformer_partition(out, rs)
+    s20b_transformer_validation(out)
     s21_takeaways(out, rs)
 
 
