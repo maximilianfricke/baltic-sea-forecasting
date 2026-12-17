@@ -19,5 +19,20 @@ The [per-date scores](seed-42/job-16218/graph_transformer_full-physicsnemo-4r/te
 [epoch history](seed-42/job-16218/graph_transformer_full-physicsnemo-4r/epochs.csv),
 [benchmark measurements](seed-42/job-16218/graph_transformer_full-physicsnemo-4r/benchmark.json)
 and [job log](seed-42/job-16218/njord-16218.log) preserve the results. The
-owners file records the partition. The Interaction Network comparison is
-still running.
+owners file records the partition.
+
+## Interaction Network seed 42
+
+Job 16544 used the same code commit and matched H128 settings. Slurm stopped
+it at the 4-hour-20-minute time limit during epoch 18. Seventeen validation
+epochs completed, with the best standardized validation MSE of 0.0512262 at
+epoch 17. The Transformer validation MSE at the same epoch was 0.0501811.
+These are single-seed results.
+
+The [resolved configuration](seed-42/job-16544/interaction_network-physicsnemo-4r/config.json),
+[epoch history](seed-42/job-16544/interaction_network-physicsnemo-4r/epochs.csv),
+[benchmark measurements](seed-42/job-16544/interaction_network-physicsnemo-4r/benchmark.json),
+partition owners, and [job log](seed-42/job-16544/njord-16544.log) preserve
+the completed work. The best checkpoint is retained on scratch at
+`/scratch/users/abertran/njord-results/accuracy-h128/seed-42/job-16544/interaction_network-physicsnemo-4r/best.pt`.
+The timeout occurred before held-out testing.
