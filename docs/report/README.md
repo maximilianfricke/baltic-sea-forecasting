@@ -6,9 +6,10 @@ Context for finishing the report away from the cluster PC. Written 2026-12-19.
 
 | File | What it is |
 |---|---|
-| `report.tex` | The report (Püschel's `spconf` template, two columns, US letter). |
+| `report.tex` | The report, second version (Püschel's `spconf` template, two columns, US letter; page limit 8). |
+| `REVIEW.md` | Co-author and reviewer review of the first version, and what changed because of it. |
 | `refs.bib`, `spconf.sty`, `IEEEbib.bst` | Bibliography and template files. |
-| `fig-*.pdf` | The five figures (vector, one column wide). |
+| `fig-*.pdf` | The six figures (vector, one column wide), including the ownership/halo schematic `fig-halo.pdf`. |
 | `make_figures.py` | Regenerates the figures and prints every number the text cites. Run from the repository root: `python docs/report/make_figures.py > docs/report/facts.txt`. It reuses the loaders and statistics of `benchmarks/presentation.py`, so the numbers match the slides. Needs `sample_data/` (the 1° graph) and `benchmark_results/`, both in the repository. |
 | `facts.txt` | Output of `make_figures.py`: the checked source for every number in the report. |
 | `extras/speaker-notes-intuition.md` | The intuitive speaker notes for the partitioning slides (page numbers refer to the 46-page updated deck). |
@@ -28,11 +29,11 @@ Easiest: upload this folder to Overleaf (compiler: pdfLaTeX). Packages used: `sp
 
 ## To do before submitting
 
-1. **Page count.** The template says *"The hard page limit is 6 pages in this style"*; you
-   asked for 8. Check which limit the course actually uses. The text is about 5,200 words with
-   five figures and two tables, which should come to roughly 7–8 pages. If it has to be 6,
-   the easiest cuts are: the "Which halo exchange?" paragraph, the "Does realistic training
-   fit?" paragraph, and Table 2 (fold the effort comments into the recommendation paragraph).
+1. **Page count (limit: 8).** Not verified, because nothing has been compiled. The second
+   version has about 5,500 words of text, six one-column figures, one one-column table and one
+   full-width table; the estimate is 7–7.5 pages. If it runs over, the easiest cuts are the
+   "Which halo exchange?" paragraph and the Graph Transformer speed paragraph's architecture
+   details. If it runs short, the hidden-size-256 scaling result could go back in (see below).
 2. **Authors.** Alex's surname is a placeholder (`Alex [surname]`; his cluster username is
    `abertran`, but check the spelling with him), and the author order is a guess.
 3. **Look at the compiled figures.** They were checked as PNG previews only. Figure 2's legend

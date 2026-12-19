@@ -69,7 +69,48 @@ def save(fig, name):
     plt.close(fig)
 
 
-# --- Fig. 1: mesh level 0 under Coordinate Bisection and WAVES -----------------
+# --- Fig. 1: ownership and halo, schematic ------------------------------------
+def fig_halo():
+    pos = {0: (0, 0), 1: (0, 1), 2: (0, 2), 3: (1, 0.5), 4: (1, 1.5),
+           5: (2, 0.5), 6: (2, 1.5), 7: (3, 0), 8: (3, 1), 9: (3, 2)}
+    owner = {n: 0 if n < 5 else 1 for n in pos}
+    edges = [(0, 1), (1, 2), (0, 3), (1, 3), (1, 4), (2, 4), (3, 4), (3, 5), (4, 6), (4, 5),
+             (5, 6), (5, 7), (5, 8), (6, 8), (6, 9), (7, 8), (8, 9)]
+    col = {0: P.GPU_COLOURS[0], 1: P.GPU_COLOURS[1]}
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(W, 1.25), gridspec_kw={"width_ratios": [1.15, 1]})
+    for a, b in edges:
+        cut = owner[a] != owner[b]
+        ax.plot(*zip(pos[a], pos[b]), color=INK if cut else MUTED, linewidth=0.9 if cut else 0.6,
+                linestyle="--" if cut else "-", zorder=1)
+    for n, (x, y) in pos.items():
+        ax.scatter(x, y, s=42, color=col[owner[n]], edgecolors=INK, linewidths=0.5, zorder=2)
+    ax.axvline(1.5, color=MUTED, linewidth=0.6, linestyle=":")
+    ax.text(0.5, 2.45, "GPU A", ha="center", fontsize=7, color=col[0])
+    ax.text(2.5, 2.45, "GPU B", ha="center", fontsize=7, color=col[1])
+    ax.set_title("(a) Partition; dashed: cut edges", fontsize=7, pad=3)
+    halo = sorted({a if owner[a] == 0 else b for a, b in edges if owner[a] != owner[b]})
+    for a, b in edges:
+        if owner[a] == 1 and owner[b] == 1 or (a in halo and owner[b] == 1) or (b in halo and owner[a] == 1):
+            bx.plot(*zip(pos[a], pos[b]), color=MUTED, linewidth=0.6, zorder=1)
+    for n, (x, y) in pos.items():
+        if owner[n] == 1:
+            bx.scatter(x, y, s=42, color=col[1], edgecolors=INK, linewidths=0.5, zorder=2)
+        elif n in halo:
+            bx.scatter(x, y, s=42, facecolors="white", edgecolors=col[0], linewidths=1.1,
+                       linestyle="--", zorder=2)
+    bx.text(1.0, 0.12, "halo: copies\nof A's nodes", fontsize=6.3, color=col[0], ha="center",
+            va="top")
+    bx.set_title("(b) What GPU B stores", fontsize=7, pad=3)
+    for a in (ax, bx):
+        a.set_xlim(-0.35 if a is ax else 0.55, 3.35)
+        a.set_ylim(-0.6, 2.7)
+        a.set_aspect("equal")
+        a.axis("off")
+    fig.tight_layout(w_pad=0.6)
+    save(fig, "fig-halo.pdf")
+
+
+# --- Fig. 2: mesh level 0 under Coordinate Bisection and WAVES -----------------
 def fig_maps(graph, model):
     fig, axes = plt.subplots(1, 2, figsize=(W, 1.05))
     for ax, k in zip(axes, ("rcb", "model_bands")):
@@ -91,7 +132,7 @@ def fig_maps(graph, model):
     save(fig, "fig-maps.pdf")
 
 
-# --- Fig. 2: per-GPU compute and communication time ---------------------------
+# --- Fig. 3: per-GPU compute and communication time ---------------------------
 def fig_waiting(graph, model):
     fig, ax = plt.subplots(figsize=(W, 1.55))
     x = np.arange(4)
@@ -128,7 +169,7 @@ def fig_waiting(graph, model):
     save(fig, "fig-waiting.pdf")
 
 
-# --- Fig. 3: the step-time model predicts strategies it was not fitted on -----
+# --- Fig. 4: the step-time model predicts strategies it was not fitted on -----
 def fig_model():
     sm = P.summary_10330()
     f, st = sm["fit"], sm["strategies"]
@@ -185,7 +226,7 @@ def fig_model():
     save(fig, "fig-model.pdf")
 
 
-# --- Fig. 4: all strategies against WAVES at both resolutions ------------------
+# --- Fig. 5: all strategies against WAVES at both resolutions ------------------
 def fig_strategies():
     keys = ("model_refined", "per_layer_geo_rcb", "per_layer_rcb", "mesh0_metis_unweighted", "rcb")
     sets = [("1°, paper's model (hidden size 256)", {k: P.strategy_runs(k) for k in ("model_bands",) + keys}, BLUE, -0.16),
@@ -215,7 +256,7 @@ def fig_strategies():
     save(fig, "fig-strategies.pdf")
 
 
-# --- Fig. 5: step time and memory per GPU from 1 to 4 GPUs ---------------------
+# --- Fig. 6: step time and memory per GPU from 1 to 4 GPUs ---------------------
 def peak_table():
     """Busiest GPU's peak memory [GiB], WAVES runs (1 GPU: our code), by width and GPUs."""
     out = {}
@@ -344,6 +385,7 @@ def main():
     fact("graph node sets", [len(layer) for layer in graph.layers])
     fact("graph edge sets", {es.name: es.edge_index.shape[1] for es in graph.edge_sets})
     fact("cost model uses (passes) / exchanges", (dict(model.uses), dict(model.exchanges)))
+    fig_halo()
     fig_maps(graph, model)
     fig_waiting(graph, model)
     fig_model()

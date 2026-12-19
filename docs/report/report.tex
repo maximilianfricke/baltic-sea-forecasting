@@ -1,5 +1,5 @@
 % Project report, Design of Parallel and High-Performance Computing, ETH Zurich.
-% Template: spconf.sty + IEEEbib.bst (Pueschel's report template).
+% Template: spconf.sty + IEEEbib.bst (Pueschel's report template). Page limit: 8.
 % Figures are PDF, so compile with pdflatex:
 %   pdflatex report && bibtex report && pdflatex report && pdflatex report
 % Figures and every number in the text: python docs/report/make_figures.py
@@ -22,96 +22,105 @@
 \maketitle
 
 \begin{abstract}
-Machine-learning ocean models such as Njord forecast the global ocean with a graph neural
-network, but at the published size the model does not fit into the memory of one
-11\,GB GPU. We split the model's graph across up to four GPUs: each GPU computes the nodes it
-owns and exchanges border nodes with the others before every message-passing layer. Because
-all GPUs synchronise at every layer, the slowest GPU sets the pace, and the natural split by
-equal numbers of ocean grid points turns out to leave one GPU with 10\% more work than
-average. We build a simple model that predicts the time of a training step from a partition
-alone, validate it on partitions it was not fitted on (0.9\% error), and use it as the
-objective of a partitioner, WAVES, that comes within 2\,ms of the best partition the model
-allows. On four GTX~1080~Ti GPUs, WAVES shortens the training step of the published model
-by 9\% compared with coordinate bisection and is at least as fast as every alternative we
-tested. Four GPUs train a model with a five times larger hidden size than one, and memory per
-GPU falls almost exactly as one over the number of GPUs.
+Njord is a graph neural network that forecasts the global ocean, but at its published size it
+does not fit into the memory of one 11\,GB GPU. We split the model's graph across up to four
+GPUs: each GPU computes the nodes it owns and receives copies of neighbouring nodes from the
+other GPUs before every message-passing layer. Because all GPUs wait for each other at every
+layer, the slowest GPU sets the pace. The natural split, equal numbers of ocean grid points
+per GPU, leaves one GPU with 10\% more work than average. The reason is that the model's coarse
+mesh, where 98\% of the work happens, is spread by ocean area rather than by grid points. We
+build a three-term model that predicts a training step's time from the partition alone and
+validate it on partitions it was not fitted on (0.9\% error). Used as the objective of a
+partitioner, WAVES, it yields partitions within 2\,ms of a lower bound. On four GTX~1080~Ti GPUs, WAVES shortens the
+training step of the published model by 9\% at 1\degr{} resolution and by 2\% at the model's
+native 0.25\degr, and no alternative we tested is faster. With a balanced partition, memory per
+GPU falls almost exactly as one over the number of GPUs. Four GPUs therefore train a model with a
+five times larger hidden size than one.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
 
 \mypar{Motivation} Ocean forecasts guide shipping, fisheries, sea-ice operations and coastal
-flood warnings. Physics-based ocean simulators need hours on large clusters for a single
-forecast. Machine-learning models trained on historical reconstructions of the ocean now
-produce comparable forecasts in seconds. Njord~\cite{njord} is such a model: a graph neural
-network (GNN) that forecasts temperature, salinity, currents, sea level and sea ice one day
-at a time on a global 0.25\degr{} grid, and produces an ensemble of possible futures by
-sampling a random latent variable.
+flood warnings. They are traditionally produced by physics-based simulators that need hours
+on large clusters. Machine-learning models trained on historical reconstructions of the ocean
+now produce useful forecasts orders of magnitude faster once trained. Njord~\cite{njord} is
+such a model. It is a graph neural network (GNN), a network that computes on the nodes and edges
+of a graph, and it forecasts temperature, salinity, currents, sea level and sea ice one day at a
+time on a global 0.25\degr{} grid. Njord is probabilistic: by drawing different random numbers
+inside the network it produces an \emph{ensemble}, a set of plausible futures whose spread
+shows how certain the forecast is.
 
-The size of such a model is limited by GPU memory. During training, every intermediate
-feature vector of every graph node must be kept (or recomputed) for the backward pass, so
-memory grows with both the graph and the width of the network. On the 11\,GB GPUs available
-to us, Njord's architecture trains only at a quarter of its published width (hidden size 64
-instead of 256), and at the published 0.25\degr{} resolution not even that fits. The usual way
-to use several GPUs for an ensemble model, running one ensemble member per GPU, does not
-help: every GPU still has to hold the whole model and graph.
+The size of such a model is limited by GPU memory. To compute gradients, training must keep
+(or recompute) every intermediate feature vector of every graph node, so memory grows with both
+the graph and the width of the network. On the 11\,GB GPUs available to us, Njord's
+architecture trains only at a quarter of its published width, and at the published 0.25\degr{}
+resolution not even that fits. The usual way to use several GPUs for an ensemble model,
+computing one ensemble member per GPU, does not help, because every GPU still holds the whole
+model and graph.
 
-\mypar{What we do} We split the graph itself across GPUs. Each GPU stores and updates only
-the nodes it owns and receives copies of the neighbouring nodes owned by other GPUs before
-each message-passing layer. This turns the problem into one of graph partitioning, but with
-an unusual objective. The model's graph consists of several node sets (an ocean grid and
-three levels of a coarser mesh), every message-passing layer acts on one of them, and all GPUs
-wait for each other after every layer. A good partition therefore has to balance the work of
-\emph{every} node set at once, and it has to balance work, not node counts.
-
-Our contributions are: (i) a graph-parallel implementation of Njord with two halo-exchange
-backends, exact to round-off; (ii) a step-time model that predicts the duration of a training
-step from the partition alone and is validated on partitions it was not fitted on;
-(iii) WAVES, a partitioner that minimises this predicted time, and SURF, a refinement of it;
-and (iv) a statistically careful evaluation on four GPUs covering speed, memory, scaling,
-realistic training settings, and a Graph Transformer variant of the model.
+\mypar{What we do} We split the graph itself across GPUs, the same domain decomposition that
+numerical ocean models use. Each GPU stores and updates only the nodes it owns and receives
+copies of neighbouring nodes from other GPUs before each message-passing layer. Choosing which
+GPU owns which node is a graph partitioning problem, but with an unusual objective. The model's
+graph consists of four node sets (an ocean grid and three levels of a coarser mesh), every
+message-passing layer acts on one of them, and all GPUs wait for each other after every layer.
+A good partition must therefore balance the \emph{work} of every node set at once, not just
+the number of nodes. Our contributions are:
+\begin{itemize}
+\item a graph-parallel implementation of Njord with two halo-exchange backends that reproduces
+single-GPU training to round-off;
+\item a model that predicts the time of a training step from the partition alone, validated
+on partitions it was not fitted on;
+\item WAVES, a partitioner that minimises this predicted time, and SURF, a refinement of it;
+\item a statistically careful evaluation on four GPUs of speed, memory, scaling, realistic
+training settings and a Graph Transformer variant, with practical recommendations.
+\end{itemize}
 
 \mypar{Related work} Njord builds on hierarchical GNN weather models such as
 GraphCast~\cite{graphcast} and Graph-EFM~\cite{graphefm}; its message-passing layers are
 Interaction Networks~\cite{interaction}. Distributed GNN training systems such as
 DistDGL~\cite{distdgl} partition huge graphs with METIS~\cite{metis}, which minimises the
-number of cut edges under a node-count balance constraint. Recursive coordinate
-bisection~\cite{rcb} is the classic geometric alternative for meshes, and local node moves
-in the style of Fiduccia and Mattheyses~\cite{fm} are the standard way to refine a
-partition. NVIDIA's PhysicsNeMo~\cite{physicsnemo} provides the distributed-graph primitives
-we use for the halo exchange. In contrast to these generic objectives (few cut edges, equal
-node counts), we optimise the time a specific model's training step is predicted to take,
-which makes balance per node set the dominant goal and communication a minor one.
+number of edges between parts while keeping node counts equal. Recursive coordinate
+bisection~\cite{rcb} is the classic geometric alternative for meshes, and moving single nodes
+between parts, as introduced by Fiduccia and Mattheyses~\cite{fm}, is the standard way to
+refine a partition. NVIDIA's PhysicsNeMo library~\cite{physicsnemo} provides the
+distributed-graph primitives we use for one of our two halo exchanges. These partitioners
+optimise generic proxies (few cut edges, equal node counts). We instead optimise the predicted
+time of a specific model's training step, which turns out to make balance per node set the
+dominant goal and the number of cut edges a minor one.
 
 \section{Background}\label{sec:background}
 
 This section fixes the vocabulary, describes the model and its graph, and explains how a GNN
 runs on several GPUs.
 
-\mypar{Terminology} We use each of the following words in one sense only.
-A \emph{node set} is one of the four groups of graph nodes: the ocean \emph{grid} and mesh
-\emph{levels} 0, 1 and 2 (level 0 is the finest). The word \emph{level} refers only to the
-mesh. An \emph{edge set} is a group of directed edges from one node set to another (or within
-one), for example grid$\to$mesh. A \emph{GNN layer} is one application of a message-passing
-module to one edge set; it updates the receiving nodes of that edge set. A \emph{training
-step} is the forward pass, backward pass and optimiser update for one training sample.
-The \emph{hidden size} is the feature width of the message passing on the mesh. A \emph{partition} assigns
-every node of every node set to one GPU, its \emph{owner}.
+\mypar{Terminology} We use each of the following words in one sense only. A \emph{node set} is
+one of the four groups of graph nodes: the ocean \emph{grid} and mesh \emph{levels} 0, 1 and 2
+(level~0 is the finest); the word \emph{level} refers only to the mesh. An \emph{edge set} is a
+group of directed edges from one node set to another or within one, for example grid$\to$mesh
+level~0. A \emph{GNN layer} is one application of a message-passing module to one edge set; it
+updates the receiving nodes of that edge set. A \emph{training step} is the forward pass,
+backward pass and weight update for one training sample, and a \emph{pass} is one execution of
+a GNN layer within it. The model forecasts one day per \emph{forecast step}; training on several
+consecutive forecast steps, each fed with the previous forecast, is a \emph{rollout}. The
+\emph{hidden size} is the number of features per node in the message passing on the mesh.
+A \emph{partition} assigns every node of every node set to one GPU, its \emph{owner}.
 
 \mypar{The model and its graph} Njord's state lives on the ocean grid: about 675,000 ocean
-points at 0.25\degr{} and 42,348 at the 1\degr{} resolution we use for most experiments.
-Each training step reads two days of ocean state plus atmospheric forcing and predicts the
-next day. Instead of reasoning on the dense grid, the model moves information to a coarser
-mesh, runs most of its message passing there, and moves the result back. The mesh nodes are
-placed by K-means clustering of the ocean grid points; each point is weighted by the cosine
-of its latitude, so that mesh nodes are spread evenly over ocean \emph{area}~\cite{njord}.
-Repeating the clustering on the mesh nodes gives the coarser levels. Table~\ref{tab:graph}
-lists the edge sets of the 1\degr{} graph with the paper's mesh sizes.
+points at 0.25\degr{} and 42,348 at the 1\degr{} resolution we use for most experiments. Each
+training step reads two days of ocean state plus atmospheric forcing and predicts the next day.
+Instead of computing on the dense grid, the model moves information to a coarser mesh, does most
+of its message passing there, and moves the result back. The mesh nodes are placed by K-means
+clustering of the ocean grid points. Each point is weighted by the cosine of its latitude, so
+that mesh nodes are spread evenly over ocean \emph{area}~\cite{njord}; repeating the clustering
+on the mesh nodes gives the coarser levels. Table~\ref{tab:graph} lists the edge sets of the
+1\degr{} graph, which has the paper's mesh sizes.
 
 \begin{table}[t]
 \centering\small
-\caption{Edge sets of the 1\degr{} graph (node sets: grid 42,348; mesh levels 0/1/2:
-33,772 / 8,390 / 2,076 nodes). Passes: executions of a GNN layer on the edge set in the
-forward pass of one training step (48 in total); share: fraction of the modelled work.}
+\caption{Edge sets of the 1\degr{} graph. Node sets: grid 42,348 nodes; mesh levels 0/1/2:
+33,772 / 8,390 / 2,076. Passes: executions per forward pass of a training step (48 in total).
+Share: fraction of the modelled work (Section~\ref{sec:method}).}
 \label{tab:graph}
 \begin{tabular}{lrrr}
 \toprule
@@ -121,8 +130,8 @@ grid $\to$ mesh level 0 & 59,963 & 3 & 1.3\% \\
 within mesh level 0 & 196,964 & 14 & 72.5\% \\
 within mesh level 1 & 48,148 & 14 & 17.8\% \\
 within mesh level 2 & 11,526 & 8 & 2.4\% \\
-between levels (up) & 33,772 + 8,390 & 3 + 3 & 3.5\% \\
-between levels (down) & 33,772 + 8,390 & 1 + 1 & 1.7\% \\
+up: level 0$\to$1, 1$\to$2 & 33,772 + 8,390 & 3 + 3 & 3.5\% \\
+down: level 1$\to$0, 2$\to$1 & 33,772 + 8,390 & 1 + 1 & 1.7\% \\
 mesh level 0 $\to$ grid & 126,615 & 1 & 0.8\% \\
 \bottomrule
 \end{tabular}
@@ -135,114 +144,134 @@ m_{\alpha\beta} = \phi_e(e_{\alpha\beta}, h_\alpha, h_\beta), \quad
 h_\beta \leftarrow h_\beta + \phi_v\big(h_\beta, \textstyle\sum_\alpha m_{\alpha\beta}\big),
 \end{equation*}
 where $h$ are node features, $e$ edge features, and $\phi_e$, $\phi_v$ small multilayer
-perceptrons. The cost of a GNN layer is therefore one $\phi_e$ per edge plus one $\phi_v$ per
-receiving node, and it is incurred at the receiving end. In the published model the message passing on the mesh works with 256 features (``hidden
-size 256''), grid and mesh node embeddings have 128 and grid--mesh edges 32; smaller hidden
-sizes scale all widths together. Within the mesh, an edge costs as much as 1.33 node updates;
-the grid--mesh edges, with their narrow features, cost only a fifth of a mesh edge. As
+perceptrons. Between node sets Njord uses a variant with the same cost structure. A GNN layer
+thus costs one $\phi_e$ per edge plus one $\phi_v$ per receiving node, and the cost falls on
+the GPU that owns the receiving node. In the published model, the mesh message passing uses
+256 features (hidden size 256), the grid and mesh node embeddings 128, and the grid--mesh edges
+32; smaller hidden sizes scale all widths together. Within the mesh, an edge costs as much as
+1.33 node updates, while a grid--mesh edge costs a fifth of a mesh edge. As
 Table~\ref{tab:graph} shows, 98\% of the work is in the mesh and 72\% within level~0 alone.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig-halo.pdf}
+\caption{Ownership and halo. (a) A toy graph split between two GPUs; three edges cross the
+border. (b) GPU~B stores its own nodes, all edges that end at them, and read-only copies of the
+two senders it needs from GPU~A: two copies serve all three cut edges.}
+\label{fig:halo}
+\end{figure}
+
 \mypar{Graph-parallel execution} Given a partition, each GPU stores the nodes it owns and the
-edges that end at them, and runs every GNN layer only for its own receiving nodes. An edge
-whose sender lives on another GPU needs that sender's current features. Before each GNN
-layer, every owner therefore sends copies of the required border nodes to the GPUs that read
-them; these read-only copies are the \emph{halo}. After the backward pass, the gradients of
-the (replicated) network weights are averaged across GPUs with an all-reduce. The result is
-the same computation as on one GPU, split into pieces. The catch is synchronisation: the
-halo exchange before a layer cannot complete until every GPU has finished the previous
-layer. Every GNN layer therefore takes as long as its slowest GPU, and idle time on the other
-GPUs is lost.
+edges that end at them, and runs every GNN layer only for its own receiving nodes
+(Fig.~\ref{fig:halo}). An edge whose sender lives on another GPU needs that sender's current
+features. Before each GNN layer, every owner therefore sends copies of the required border nodes
+to the GPUs that read them; these read-only copies are the \emph{halo}. The network's weights
+are replicated on every GPU, and after the backward pass their gradients are averaged across
+GPUs with an \emph{all-reduce}, a collective operation that leaves the same sum on every GPU.
+The result is the same computation as on one GPU, split into pieces. The catch is
+synchronisation: the halo exchange before a layer cannot complete until every GPU has finished
+the previous layer. Every GNN layer therefore takes as long as its slowest GPU, and the other
+GPUs wait.
 
 \section{Method}\label{sec:method}
 
-We first describe the parallel implementation, then the step-time model, and finally the
+We first describe the parallel implementation, then the model of the step time, and finally the
 partitioners built on it.
 
-\mypar{Implementation} We distribute an unmodified Njord model in place: a wrapper replaces
-each GNN layer's edge list by the local edges of its GPU, slices node features and losses
-to the owned nodes, and registers a hook that fetches halo features before the layer runs.
-Random draws are made for all nodes and then sliced, so every GPU sees the same random
-numbers as a single GPU would, and the summed per-GPU losses equal the global loss. We
-implemented the halo exchange twice: with PhysicsNeMo's distributed graph, which builds a
-compressed sparse column (CSC) layout of each edge set and exchanges node features in a
-single NCCL collective call per GNN layer, and with our own point-to-point NCCL sends and receives of
-only the halo rows. Both backends match single-GPU training to a relative error below
-$2\times10^{-13}$ in double precision. Gradient checkpointing~\cite{checkpointing} keeps
-only the inputs of each forecast step and recomputes the rest during the backward pass.
+\mypar{Implementation} We distribute an unmodified Njord model in place. A wrapper replaces each
+GNN layer's edge list by the edges that end at its GPU's nodes and restricts node features and
+the loss to the owned nodes. A hook fetches the halo before each layer runs.
+Random numbers are drawn for all nodes and then restricted to the owned ones, so every GPU sees
+the same random numbers as a single GPU would. The per-GPU losses then add up to the single-GPU
+loss. We implemented the halo exchange twice, both on NCCL, NVIDIA's library for
+communication between GPUs. The first uses PhysicsNeMo's distributed graph, which stores each
+edge set in compressed sparse column (CSC) format, that is, sorted by receiving node, and
+exchanges features in a single collective call per GNN layer. The second is our own version
+with point-to-point sends and receives of only the halo rows. Both reproduce single-GPU training
+to a relative error below $2\times10^{-13}$ in double precision. To save memory we use gradient
+checkpointing~\cite{checkpointing}: only the inputs of each forecast step are stored, and the
+rest is recomputed during the backward pass.
 
-\mypar{A model of the training step} To compare partitions without running each one, we
-model the step time from two quantities that only depend on the partition. For GPU $g$ and
-edge set $s$, the \emph{work} is
+\mypar{A model of the training step} To compare partitions without running each one, we predict
+the step time from two quantities that depend only on the partition. For GPU $g$ and edge set
+$s$, the \emph{work} is
 \begin{equation*}
 w_{g,s} = e_s E_{g,s} + v_s N_{g,s},
 \end{equation*}
-where $E_{g,s}$ counts the edges of $s$ that end at nodes owned by $g$, $N_{g,s}$ counts
-those receiving nodes, and $e_s$, $v_s$ are the multiply-adds of $\phi_e$ and $\phi_v$
-relative to one mesh edge, computed from the layer widths. Because each GNN layer waits for
-its busiest GPU, the compute part of a step is the \emph{span}
+where $E_{g,s}$ counts the edges of $s$ that end at nodes owned by $g$ and $N_{g,s}$ counts those
+receiving nodes. The weights $e_s$ and $v_s$ are the multiply-adds of $\phi_e$ and $\phi_v$
+relative to one mesh edge, computed from the layer widths. Because each GNN layer waits for its busiest GPU, the
+compute part of a step is the \emph{span}
 \begin{equation*}
 \text{span} = \textstyle\sum_s u_s \max_g w_{g,s},
 \end{equation*}
-with $u_s$ the passes of edge set $s$ per step (Table~\ref{tab:graph}), counted by hooking
-every GNN layer during a real training step. The communication part is the \emph{traffic}:
-the number of node copies the busiest GPU receives per step,
-$\max_g \sum_s x_s H_{g,s}$, where $H_{g,s}$ counts the distinct senders on other GPUs with
-an edge of $s$ into $g$, and $x_s$ is the number of halo exchanges of $s$ per step (equal
-to $u_s$ except for grid$\to$mesh, where two of three passes reuse the same grid features).
-The predicted step time is
+where $u_s$ is the number of passes of edge set $s$ (Table~\ref{tab:graph}). We counted the
+passes by recording every GNN layer call during a real training step. The communication part is the
+\emph{traffic}, the number of node copies the busiest GPU receives per step:
 \begin{equation*}
-T \approx c_0 + a\cdot\text{span} + b\cdot\text{traffic},
+\text{traffic} = \textstyle\max_g \sum_s x_s H_{g,s}.
 \end{equation*}
-with $c_0$ covering everything a partition does not change (optimiser, gradient all-reduce,
-kernel launches). We fit $c_0$, $a$ and $b$ by least squares to the measured step times of
-18 partitions of the published model on four GPUs: 11 real strategies and 7 artificial ones
-that change the two terms separately. Starting from balanced longitude slices, the
-artificial partitions either move 1--30\% of the nodes to random GPUs (more traffic, same
-balance) or give one GPU 10--20\% extra work (more span, same traffic). The fit is
-$T = 69.8\,\text{ms} + 0.58\us\cdot\text{span} + 0.25\us\cdot\text{traffic}$
-($R^2 = 0.98$, RMS error 5.0\,ms).
+Here $H_{g,s}$ counts the distinct senders on other GPUs with an edge of $s$ into $g$, and
+$x_s$ is the number of halo exchanges of $s$ per step. It equals $u_s$ except for
+grid$\to$mesh, where two of the three passes reuse the same grid features. The predicted step time is
+\begin{equation*}
+T \approx c_0 + a\cdot\text{span} + b\cdot\text{traffic}.
+\end{equation*}
+We fit $c_0$, $a$ and $b$ by least squares to the measured step times of 18 partitions of the
+published model on four GPUs (an early job with 3 runs per partition). Eleven are real
+strategies: six from Table~\ref{tab:strategies} (all except Per-Layer Bisection and
+Mesh-Anchored Graph Cut) and five variants (slices with equal node counts, work-weighted
+Coordinate Bisection, and three other ways of splitting mesh level~0 first). Seven are
+artificial partitions designed to change one term at a time. Starting from balanced longitude
+slices, they either move 1--30\% of the nodes to random GPUs (more traffic, same balance) or
+give one GPU 10--20\% extra work (more span, same traffic). The fit gives
+$a = 0.58$\us{} per unit of span and $b = 0.25$\us{} per node copy ($R^2 = 0.98$, RMS error
+5.0\,ms). The intercept $c_0$ is not well determined (69.8\,ms on all 18 partitions, 31\,ms on
+the artificial ones alone), so we do not interpret it; ranking partitions only needs $a$ and $b$.
 
-The two terms differ enormously in size. For coordinate bisection the span contributes
-685\,ms and the traffic 1.9\,ms of a predicted 757\,ms. The intuition is perimeter versus
-area: on a surface split into a few regions, the border that has to be exchanged is small
-compared with the region each GPU computes. Traffic matters only for pathological partitions:
-splitting the nodes into blocks of consecutive node numbers (PhysicsNeMo's default) scatters
-every region across all GPUs and costs 125\,ms of traffic. For reasonable partitions, the
-model says that balance is almost everything.
+The two terms differ enormously in size. For Coordinate Bisection the span contributes 685\,ms
+and the traffic 1.9\,ms of a predicted 757\,ms. The intuition is perimeter versus area: when a
+surface is split into a few regions, the border that has to be exchanged is small compared with
+the region each GPU computes. Traffic matters only for pathological partitions. Splitting the
+nodes into blocks of consecutive node numbers, PhysicsNeMo's default, scatters every region
+across all GPUs and costs 125\,ms of traffic. For reasonable partitions, balance is almost
+everything.
 
-\mypar{WAVES} WAVES (workload-aware slicing via the estimated step time) uses the step-time
-model as the objective of a search. It starts from \emph{equal-load slices}: the globe is cut
-along meridians into four longitude slices that each hold a quarter of the total modelled work,
-with the same borders for every node set. Slices are a natural shape here: each GPU has only
-two neighbours, the borders are short, and a slice is balanced simply by moving its border.
-WAVES then gives every node set its own borders. A pattern search tries moving one border of
-one node set east or west by a step of nodes, keeps the move if the predicted step time
-falls, and halves the step when neither direction helps. Per node set, the work of a slice is
-a difference of two prefix sums, so evaluating a move is cheap. The search is repeated from
-four rotated starting longitudes and keeps the best result; it takes about 5\,s on a CPU and
-needs no GPU.
+\mypar{WAVES} WAVES (Workload-Aware slicing Via the Estimated Step time) uses the step-time model
+as the objective of a search. It starts from \emph{equal-load slices}: the globe is cut along
+meridians into four longitude slices that each hold a quarter of the total modelled work, with
+the same borders for every node set. Slices are a natural shape here. Each GPU has only two
+neighbours, the borders are short, and a slice is balanced simply by moving its border. WAVES
+then gives every node set its own borders. A pattern search moves one border of one node set
+east or west by a number of nodes and keeps the move if the predicted step time falls. When
+neither direction helps, it halves that number. The initial step is $N/64$ nodes for a node set
+of $N$ nodes, and the search stops after at most 4,000 evaluations. With the nodes sorted by longitude, the work of a slice is a difference of
+two prefix sums, so each evaluation is cheap. The search runs from four starting longitudes,
+rotated by $1/16$ of a turn, and keeps the best result. It takes about 5\,s on a CPU and needs
+no GPU.
 
-Why separate borders per node set? Each node set has its work in different places: the mesh
-follows ocean area, the grid follows the number of grid points, and coarse levels are
-lumpier than fine ones. A single shared border can balance at most one of them. Separate
-borders cost some extra halo for the edges between node sets, which the model weighs against
-the gain in balance.
+Why separate borders per node set? Each node set has its work in different places. The mesh
+follows ocean area, the grid follows the number of grid points, and coarse levels are lumpier
+than fine ones, so a single shared border can balance at most one of them. Separate borders
+cost some extra halo on the edges between node sets, which the model weighs against the gain in
+balance.
 
-\mypar{SURF} SURF (single-node updates refining the frontier) refines a WAVES partition by
-moving individual nodes next to a border to the neighbouring GPU, in the spirit
-of~\cite{fm}, but scored by the predicted step time instead of the cut size. It keeps exact
-incremental counts of work and halo per GPU, scores moves with a smoothed maximum (so that a
-GPU just below the busiest one also counts), and keeps the best partition under the exact
-model. Unlike WAVES, its borders can bend around individual nodes.
+\mypar{SURF} SURF (Single-node Updates Refining the Frontier) refines a WAVES partition by
+moving individual nodes next to a border to the neighbouring GPU. It works like Fiduccia and
+Mattheyses~\cite{fm}, but scores moves by the predicted step time instead of the number of cut
+edges. SURF keeps exact running counts of work and halo per GPU. It accepts a move if the move
+lowers a smoothed maximum over the GPUs (a log-sum-exp with a scale of 0.05\,ms), so that a GPU
+just below the busiest one also counts. It remembers the best partition under the exact model
+and stops after eight sweeps or when no move helps. Unlike WAVES, its borders can bend around individual nodes.
 
-\mypar{Other strategies} Table~\ref{tab:strategies} lists the strategies we compare. Three
-were proposed by team members during the project; coordinate bisection was the previous
-default; index chunks is a deliberately poor baseline.
+\mypar{Strategies compared} Table~\ref{tab:strategies} lists the strategies we compare. Three
+were proposed by team members during the project, Coordinate Bisection was the previous
+default, and Index Chunks is a deliberately poor baseline.
 
 \begin{table*}[t]
 \centering\small
-\caption{Partitioning strategies, what they balance, and how much they take to implement
-and use. Results are in Fig.~\ref{fig:strategies}.}
+\caption{Partitioning strategies, what they balance, and what they take to implement and use.
+Results are in Fig.~\ref{fig:strategies}.}
 \label{tab:strategies}
 \begin{tabular}{p{3.3cm}p{6.6cm}p{6.6cm}}
 \toprule
@@ -251,20 +280,20 @@ Strategy & How it splits & Implementation and inputs \\
 Coordinate Bisection~\cite{rcb} & Halve the grid points with a plane at the median of their longest
 axis, then halve each half; mesh nodes follow the same planes. Balances grid points only. &
 Simplest; tens of lines; no model information. \\
-Equal-Load Slices & Four longitude slices with equal total modelled work, shared borders. &
-Tens of lines plus per-node work weights, which follow from layer widths and pass counts
-(one instrumented step). \\
-WAVES & Equal-load slices, then each node set's borders moved while the predicted step time falls. &
-About 150 lines of search code, work weights, and a fitted step-time model (timed runs of
-several partitions; see \S\ref{sec:method}). \\
+Equal-Load Slices & Four longitude slices with equal total modelled work, one set of borders. &
+Tens of lines, plus per-node work weights from layer widths and pass counts (one recorded
+training step). \\
+WAVES & Equal-Load Slices, then each node set's borders moved while the predicted step time falls. &
+About 150 lines of search code, work weights, and the fitted step-time model (timed runs of
+several partitions). \\
 WAVES + SURF & WAVES, then single border nodes moved while the predicted time falls. &
-About 150 further lines with incremental halo bookkeeping. \\
+About 150 further lines with incremental bookkeeping of work and halo. \\
 Per-Layer Quadrants & Each node set split into four geographic quarters by node count, independently. &
 About 50 lines; no model information. \\
-Per-Layer Bisection & Coordinate bisection applied to each node set separately, by node count. &
+Per-Layer Bisection & Coordinate Bisection applied to each node set separately, by node count. &
 About 40 lines; no model information. \\
 Mesh-Anchored Graph Cut & METIS~\cite{metis} partition of mesh level 0; every other node follows its
-nearest level-0 node. & Requires METIS; graph conversion and attachment code. \\
+nearest level-0 node. & Requires METIS, plus graph conversion and attachment code. \\
 Index Chunks & Blocks of consecutive node numbers (PhysicsNeMo's default). & Trivial. \\
 \bottomrule
 \end{tabular}
@@ -272,265 +301,281 @@ Index Chunks & Blocks of consecutive node numbers (PhysicsNeMo's default). & Tri
 
 \section{Experimental Results}\label{sec:results}
 
-We describe the setup and measurement method, then answer one question per paragraph: why
-the natural split is slow, whether the step-time model can be trusted, how the strategies
-compare, how memory and speed scale with the number of GPUs, and how the model behaves in
-realistic training settings and with a Graph Transformer.
+We describe the setup and the measurement method and then answer one question per
+paragraph. Why is the natural split slow? Can the step-time model be trusted? How do the
+strategies compare, and which should one use? How do memory and speed scale with the number of
+GPUs? And how does the approach behave in realistic training and with a Graph Transformer?
 
-\mypar{Platform} One node of the ETH student cluster with four NVIDIA GeForce GTX~1080~Ti
-GPUs (Pascal, 11\,GB GDDR5X each, about 11\,TFLOP/s single precision), connected through PCIe
-without NVLink. Pascal has no tensor cores or fast bfloat16, so all training runs in single
-precision (fp32), whereas the Njord paper trains in bfloat16. Software: Python~3.12,
-PyTorch~2.14.1 with CUDA~12.6, NCCL~2.29.3, PhysicsNeMo~2.3.0. Nodes were shared with other
-jobs of our team, which motivates the interleaved design below.
+\mypar{Platform} One node of the ETH student cluster with four NVIDIA GeForce GTX~1080~Ti GPUs
+(Pascal architecture, 11\,GB of GDDR5X memory each, about 11\,TFLOP/s in single precision),
+connected through PCIe without NVLink. Pascal has neither tensor cores nor fast bfloat16 (a
+16-bit floating-point format), so we train in single precision (fp32), whereas the Njord paper
+trains in bfloat16. Software: Python~3.12, PyTorch~2.14.1 with CUDA~12.6, NCCL~2.29.3 and
+PhysicsNeMo~2.3.0. The node was shared with other jobs of our team, which motivates the
+interleaved measurements below.
 
 \mypar{Workload} Unless stated otherwise we train the published model (hidden size 256, six
-processor layers) at 1\degr{} on the graph of Table~\ref{tab:graph}, with batch size~1,
-one-day forecasts (1-step rollout) and gradient checkpointing. The 0.25\degr{} experiments use
-the paper's graph (about 675,000 grid nodes) on a 30-day subset of the operational analysis
-data, at hidden size 128, because 256 does not fit in fp32 even on four GPUs. All step times
-are the time of a full training step (forward, backward, gradient all-reduce, optimiser) with
-data already on the GPU.
+processor layers) at 1\degr{} on the graph of Table~\ref{tab:graph}, with one sample per step,
+one-day forecasts and gradient checkpointing. The 0.25\degr{} experiments use the paper's graph
+(about 675,000 grid nodes) on a 30-day subset of the data, at hidden size 128, because 256 does
+not fit in fp32 even on four GPUs. A step time covers the full training step (forward, backward,
+gradient all-reduce and weight update) with the data already on the GPUs.
 
 \mypar{Measurement and statistics} We follow Hoefler and Belli~\cite{hoefler}. All GPUs are
 synchronised before and after every step, and a step's time is that of the slowest GPU
-(their rule~10). A \emph{run} is a short training job: at 1\degr, three warm-up steps
-followed by eight timed steps; at 0.25\degr, two and five. A run's value is the median of its
-timed steps, which ignores an occasional slow step; the run, not the step, is our independent
-unit, because steps within a run share a process and the node's state. To compare strategies
-we use \emph{interleaved rounds}: each round runs every configuration once, in shuffled
-order, in one process, so a slow period on the shared node affects all configurations in that
-round alike. We used 10 to 20 runs per configuration. On one and two GPUs, models rebuilt
-inside one process ran at a different speed (for example 379 and then 452\,ms on two GPUs,
-cause unknown), so there each run is a fresh launch instead. A Shapiro--Wilk test rejected
-normality for 12 of 22 configurations, mostly because rounds pooled from two jobs differed by
-1--2\%. We therefore report all intervals as nonparametric 95\% percentile bootstrap
-intervals (20,000 resamples) and do not assume normality (rules 6 and 7). A comparison is
-the ratio of mean step times (rule 4); for interleaved configurations the bootstrap resamples
+(their rule~10). A \emph{run} is a short training job: at 1\degr{} three warm-up steps followed
+by eight timed steps, at 0.25\degr{} two and five. A run's value is the median of its timed
+steps, which ignores an occasional slow step. The run, not the step, is our independent sample,
+because steps within a run share a process and the node's state.
+
+To compare configurations we use \emph{interleaved rounds}. Each round runs every configuration
+once, in shuffled order, inside one process, so a slow period on the shared node affects all
+configurations of that round alike. We used 10 to 20 runs per configuration. On one and two
+GPUs, however, a model built later inside the same process ran at a different speed: on two
+GPUs, 379\,ms for the first model and 452\,ms afterwards. We do not know why. On one and two
+GPUs, each run is therefore a fresh launch of the program. On four GPUs the two procedures agree: fresh launches of the published
+model take 701.6\,ms, within the range of the two interleaved jobs (702.1 and 713.8\,ms).
+
+A Shapiro--Wilk test, a standard test of whether a sample comes from a normal distribution,
+rejected normality for 12 of 22 configurations, mostly because rounds pooled from two jobs
+differed by 1--2\%. We therefore make no normality assumption (rule~6) and report all intervals
+as 95\% percentile bootstrap intervals with 20,000 resamples. The bootstrap recomputes the
+statistic on runs drawn with replacement; the middle 95\% of the results is the interval. A comparison
+is the ratio of mean step times (rule~4). For interleaved configurations the bootstrap draws
 whole rounds, so each configuration is always compared with the other's time from the same
-round. Peak memory is PyTorch's maximum allocated memory on the busiest GPU; it excludes the
-CUDA context and the allocator's cached reserve, so not all 11\,GB are usable.
+round. Peak memory is PyTorch's maximum allocated memory on the busiest GPU. It varies by at
+most 10\,MiB between runs, so we report single values (rule~5). It excludes the CUDA context and
+the allocator's cache, so not all 11\,GB are usable for it.
+
+\mypar{Reproducibility} Code, case files for every experiment, raw results and the script that
+produces every figure and number of this report are in the project
+repository.\footnote{\url{https://github.com/maximilianfricke/baltic-sea-forecasting}; figures
+and numbers: \texttt{docs/report/make\_figures.py}.} The step-time model is fitted on an early
+job; all comparisons below come from later, separate jobs.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig-maps.pdf}
-\caption{Mesh level 0 coloured by owning GPU, with the busiest GPU's extra work in this node set
-relative to the mean. Coordinate bisection splits the grid points evenly but not the mesh.}
+\caption{Mesh level 0 coloured by owning GPU, and the busiest GPU's extra work in this node set
+relative to the mean. Coordinate Bisection splits the grid points evenly, but not the mesh.}
 \label{fig:maps}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig-waiting.pdf}
-\caption{Each GPU's kernel time per training step, split into computation and time inside
-communication kernels, which includes waiting for other GPUs. Published model, 1\degr, four
-GPUs; mean of 10 rounds of 5 profiled steps (all 95\% intervals within $\pm$4.6\,ms).}
+\caption{Each GPU's kernel time per training step: computation, and time inside communication
+kernels, which includes waiting for other GPUs. The bars exceed the step time because
+communication kernels overlap computation. Published model, 1\degr, four GPUs; mean of 10
+rounds of 5 profiled steps (all intervals within $\pm$4.6\,ms).}
 \label{fig:waiting}
 \end{figure}
 
-\mypar{Why is the natural split slow?} Coordinate bisection gives each GPU 10,586--10,588 of
+\mypar{Why is the natural split slow?} Coordinate Bisection gives each GPU 10,586 to 10,588 of
 the 42,348 grid points, an almost perfect split. Yet one GPU does 10\% more work than average
-and another 16\% less. Fig.~\ref{fig:maps} shows the reason: the mesh, where 98\% of the work
-is, is not split evenly. A latitude--longitude grid packs more points into the same area near
-the poles, where its cells become narrow, while the K-means mesh is spread by ocean area. A
-GPU whose region contains much high-latitude ocean (on average $49^\circ$ from the equator for
-GPU~4, against $36^\circ$ for GPU~1) receives its quarter of the grid points but only 84\% of
-the ocean area, and with it only 84\% of the mesh nodes. Indeed, each GPU's share of ocean
-area (110 / 104 / 102 / 84\%) matches its share of mesh nodes (109 / 104 / 103 / 84\%) and of
-modelled work (110 / 103 / 103 / 84\%). Every mesh level ends up 10--12\% unbalanced.
+and another 16\% less. Fig.~\ref{fig:maps} shows why: the mesh, where 98\% of the work is, is not
+split evenly. A latitude--longitude grid packs more points into the same area near the poles,
+where its cells become narrow, while the mesh is spread by ocean area. GPU~4's region holds the most high-latitude ocean: its grid points lie on average $49^\circ$
+from the equator, against $36^\circ$ for GPU~1. It receives its quarter of the grid points, but
+only 84\% of the average ocean area, and with it only 84\% of the mesh nodes. The shares line up across all four GPUs: ocean area 110 / 104 / 102 / 84\% of the mean, mesh
+nodes 109 / 104 / 103 / 84\%, and modelled work 110 / 103 / 103 / 84\%. Every mesh level ends up 10--12\% unbalanced.
 
-The profiler confirms the model and shows the consequence (Fig.~\ref{fig:waiting}). The
-measured computation per GPU is 110 / 102 / 102 / 86\% of the mean, within two percentage
-points of the modelled work. The GPUs with less work then sit in communication kernels for up
-to 383\,ms per step, most of it waiting for GPU~1 at the next halo exchange rather than moving
-data. With WAVES, every GPU computes for 651--657\,ms and spends 64--77\,ms in communication.
+The profiler confirms the model and shows the consequence (Fig.~\ref{fig:waiting}). The measured
+computation per GPU is 110 / 102 / 102 / 86\% of the mean, within two percentage points of the
+modelled work. The GPUs with less work then sit inside communication kernels for up to 383\,ms
+per step, mostly waiting for GPU~1 to reach the next halo exchange rather than moving data. With
+WAVES, every GPU computes for 651--657\,ms and spends 64--77\,ms in communication.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.62\columnwidth]{fig-model.pdf}
-\caption{Step time predicted by the model fitted only on the 7 artificial partitions (open
-circles), against the measured time of the 11 real strategies (filled). Published model,
-1\degr, four GPUs; 3 runs per partition.}
+\caption{Measured step time of the 11 real strategies (filled) against the time predicted by the
+model fitted only on the 7 artificial partitions (open circles). Published model, 1\degr, four
+GPUs; 3 runs per partition.}
 \label{fig:model}
 \end{figure}
 
 \mypar{Can the step-time model be trusted?} A model with three parameters fitted to 18 points
-could simply memorise them. To test it out of sample, we fitted it to the 7 artificial
-partitions only and predicted the 11 real strategies, which differ in shape from anything in
-the fit (Fig.~\ref{fig:model}). The root-mean-square relative error is 0.9\% (6.6\,ms) and
-the largest error 14\,ms (1.9\%), for the METIS-based strategy. The artificial partitions are
-informative precisely because they vary span and traffic independently, which real strategies
-do not. Under the full fit, coordinate bisection is predicted at 757\,ms, equal-load slices
-at 696\,ms, WAVES at 694\,ms and WAVES + SURF at 693\,ms. A lower bound for any partition,
-every GPU receiving exactly a quarter of every edge set's work together with the least traffic
-of any strategy, is 692\,ms (rule~11). Under the model, WAVES is therefore within 2\,ms of the
-best possible partition, and almost all of the gain comes from the first step, balancing work
-instead of grid points.
+could simply memorise them. To test it out of sample, we fitted it to the 7 artificial partitions
+only and predicted the 11 real strategies, whose shapes differ from anything in that fit
+(Fig.~\ref{fig:model}). The root-mean-square relative error is 0.9\% (6.6\,ms), and the largest
+error is 14\,ms (1.9\%), for a METIS-based strategy. The artificial partitions are informative
+precisely because they vary span and traffic independently, which real strategies do not.
+
+Under the full fit, Coordinate Bisection is predicted at 757\,ms, Equal-Load Slices at 696\,ms,
+WAVES at 694\,ms and WAVES + SURF at 693\,ms. A lower bound for any partition, combining a
+perfectly balanced span with the lowest traffic of any strategy, is 692\,ms (rule~11). Under the
+model, WAVES is therefore within 2\,ms of the bound, and almost all of the gain comes from the
+first step, balancing work instead of grid points.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig-strategies.pdf}
 \caption{Step time of each strategy relative to WAVES (dashed line), with 95\% bootstrap
-intervals paired by round; 20 interleaved rounds from two jobs per resolution. WAVES itself
-takes 708\,ms at 1\degr{} and 693\,ms at 0.25\degr. Index chunks (not shown) is 18\% slower.}
+intervals paired by round; 20 interleaved rounds from two jobs per resolution. WAVES itself takes
+708\,ms at 1\degr{} and 693\,ms at 0.25\degr. Index Chunks (not shown) is 18\% slower.}
 \label{fig:strategies}
 \end{figure}
 
-\mypar{How do the strategies compare?} On the published model, WAVES shortens the training step
-from 781 to 708\,ms: coordinate bisection takes 1.104 times as long (95\% interval
-1.098--1.110), so the step is 9.4\% shorter. Fig.~\ref{fig:strategies} compares all
-strategies. No strategy is faster than WAVES at either resolution. WAVES + SURF ties with it
-(+0.2\% at 1\degr, +0.3\% at 0.25\degr; both intervals include zero). Per-Layer Quadrants
-follows closely (+0.7\% and +0.5\%), then the strategies that balance node counts or a single
-node set: Per-Layer Bisection (+1.6\% and +3.5\%) and the METIS-based Mesh-Anchored Graph Cut
-(+2.2\% and +3.7\%). Coordinate bisection loses much less at 0.25\degr{} (+2.2\%) than at
-1\degr{} (+10.4\%). A likely reason, which we have not verified with the cost model at
-0.25\degr, is that the sixteen times larger grid carries a much larger share of the work
-there, and the grid is exactly what coordinate bisection balances. Pairing by round matters:
-the second job of each pair ran about 2\% faster for every strategy, a difference the paired
-comparison removes but unpaired intervals would not.
+\mypar{How do the strategies compare?} On the published model at 1\degr, WAVES shortens the
+training step from 781 to 708\,ms: Coordinate Bisection takes 1.104 times as long (95\% interval
+1.098--1.110), so the step is 9.4\% shorter. Fig.~\ref{fig:strategies} compares all strategies.
+No strategy is faster than WAVES at either resolution. WAVES + SURF ties with it (+0.2\% at
+1\degr{} and +0.3\% at 0.25\degr, both intervals include zero). Per-Layer Quadrants follows closely
+(+0.7\% and +0.5\%). The strategies that balance node counts or a single node set come next:
+Per-Layer Bisection (+1.6\% and +3.5\%) and the METIS-based Mesh-Anchored Graph Cut (+2.2\% and
++3.7\%). Pairing by round matters here: the second job ran about 2\% faster than the first for
+every strategy, a shift the paired comparison removes but unpaired intervals would not.
 
-\mypar{Practical recommendation} The differences at the top are small, so the effort to obtain
-each strategy matters (Table~\ref{tab:strategies}). Most of the gain comes from balancing
-modelled work instead of node counts, which equal-load slices already do: in an earlier,
-smaller experiment (3 runs per strategy) they were about 1\% slower than WAVES (702 against
-696\,ms), and they need only per-node work weights and a weighted quantile. WAVES adds a fitted
-step-time model and a search, which buys the remaining percent; because traffic is under
-0.3\% of the step, minimising the span alone with the same weights would very likely yield a
-nearly identical partition and skip the fitting runs. SURF is not worth its extra code for
-speed, but it gives the best memory balance at 0.25\degr{} (below). Per-Layer Quadrants is
-the best choice when no model information is available: it needs no weights and is within
-0.7\% at both resolutions. We would use WAVES where a cost model exists, and Per-Layer
-Quadrants otherwise; coordinate bisection and METIS on one node set should be avoided for
-this class of model.
+Coordinate Bisection loses much less at 0.25\degr{} (+2.2\%) than at 1\degr{} (+10.4\%), so the
+headline gain depends on resolution. The likely reason is that the sixteen times larger grid carries a much larger share of the
+work there, and the grid is exactly what Coordinate Bisection balances. We have not verified
+this with the cost model at 0.25\degr. Balancing work matters
+most where the mesh dominates the work.
+
+\mypar{Which strategy should one use?} We recommend WAVES where a cost model exists and Per-Layer
+Quadrants otherwise. The differences at the top are small, so the effort each strategy takes
+matters (Table~\ref{tab:strategies}). Most of the gain comes from balancing modelled work instead
+of node counts, which Equal-Load Slices already do. In the early fitting job (3 runs per
+strategy) they were about 1\% slower than WAVES (702 against 696\,ms), and they need only
+per-node work weights and three weighted quantiles. WAVES adds the fitted model and a search, which buys
+the remaining percent. Since traffic is under 0.3\% of the step, minimising the span alone with
+the same weights would very likely give a nearly identical partition and save the fitting runs.
+SURF is not worth its extra code for speed, but it gives the best memory balance at 0.25\degr{}
+(see below). Per-Layer Quadrants needs no weights at all and is within 0.7\% at both resolutions.
+Coordinate Bisection and METIS on a single node set should be avoided for this class of model.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig-scaling.pdf}
-\caption{Left: step time with WAVES against the number of GPUs, starting from the smallest
-count on which the model fits; dotted: ideal scaling; 5--10 runs per point, 95\% bootstrap
-intervals (smaller than the markers). Right: peak memory of the busiest GPU (points) with the
-fit $a/N + c$ (lines; dotted where extrapolated).}
+\caption{Left: step time with WAVES against the number of GPUs, from the smallest count on which
+each model fits; dotted: ideal scaling; 5--10 runs per point, 95\% bootstrap intervals (smaller
+than the markers). Right: peak memory of the busiest GPU (points) with the fit $a/N + c$ (lines;
+dotted where extrapolated beyond the measured points).}
 \label{fig:scaling}
 \end{figure}
 
-\mypar{How does memory scale from one to four GPUs?} With a balanced partition, memory per
-GPU falls almost exactly as one over the number of GPUs (Fig.~\ref{fig:scaling}, right). At
-hidden size 64, the busiest GPU needs 7.42, 3.76, 2.52 and 1.92\,GiB on one to four GPUs.
-A fit $a/N + c$ describes every measured point to within 0.02\,GiB, with a part that does not
-shrink of only $c = 0.08$, $0.21$ and $0.31$\,GiB at hidden sizes 64, 128 and 256. This is
-consistent with what each GPU replicates (network weights, their gradients and the optimiser
-state), while everything stored per node and per edge is divided. The divided part $a$
-doubles with every doubling of the hidden size (7.3, 14.1 and 28.1\,GiB), because the stored
-activations grow linearly with the feature width. The fit also explains the capacities we
-measured: the published model would need about 28\,GiB on one GPU and fits from three GPUs on
-(9.7\,GiB); the largest hidden size that trains is 64 on one GPU, 128 on two, 256 on three
-and 320 on four (9.2\,GiB; 384 runs out of memory), a five times larger model on four GPUs.
-At 0.25\degr, hidden size 64 would need about 15.5\,GiB on one GPU and takes 4.1\,GiB on four.
+\mypar{How does memory scale from one to four GPUs?} With a balanced partition, memory per GPU
+falls almost exactly as one over the number of GPUs (Fig.~\ref{fig:scaling}, right). At hidden
+size 64, the busiest GPU needs 7.42, 3.76, 2.52 and 1.92\,GiB on one to four GPUs. A fit
+$a/N + c$ matches every measured point to within 0.02\,GiB. The part that does not shrink is
+small: $c = 0.08$, $0.21$ and $0.31$\,GiB at hidden sizes 64, 128 and 256. This is consistent
+with what every GPU replicates (the weights, their gradients and the optimiser's state), while
+everything stored per node and per edge is divided. The divided part $a$ doubles with every
+doubling of the hidden size (7.3, 14.1 and 28.1\,GiB), because the stored features grow linearly
+with their width.
 
-Balance decides what fits. Every strategy uses the same total memory, but the busiest GPU
-determines whether a run fails. Under coordinate bisection the busiest GPU of the published
-model needs 8.07\,GiB on four GPUs, against 7.34 with WAVES, and on three GPUs the published
-model fits only with WAVES: coordinate bisection runs out of memory above hidden size 192.
-At 0.25\degr, WAVES + SURF has the lowest busiest-GPU memory of all strategies (7.12\,GiB,
-against 7.45 for coordinate bisection and 8.22 for Mesh-Anchored Graph Cut), and the fullest
-and emptiest GPU differ by at most 0.3\% of the mean, compared with 1.6\% for WAVES alone.
+The fit explains the capacities we measured. The published model would need about 28\,GiB on one
+GPU and fits from three GPUs on (9.7\,GiB). The largest hidden size that trains is 64 on one GPU,
+128 on two, 256 on three and 320 on four (9.2\,GiB; 384 runs out of memory): four GPUs train a
+model five times wider than one. At 0.25\degr, hidden size 64 would need about 15.5\,GiB on one
+GPU and takes 4.1\,GiB on four.
+
+Balance decides what fits. Every strategy uses the same total memory, but a run fails as soon as
+its busiest GPU runs out. Under Coordinate Bisection the busiest GPU of the published model needs
+8.07\,GiB on four GPUs, against 7.34\,GiB with WAVES. On three GPUs the published model fits only
+with WAVES, because Coordinate Bisection runs out of memory above hidden size 192. At 0.25\degr,
+WAVES + SURF gives the lowest memory on the busiest GPU of all strategies: 7.12\,GiB, against
+7.45 for Coordinate Bisection and 8.22 for Mesh-Anchored Graph Cut. Its fullest and emptiest
+GPUs differ by at most 0.3\% of the mean, compared with 1.6\% for WAVES alone.
 
 \mypar{Why is our code faster on one GPU?} Before measuring speed-ups we compared our
-implementation on one GPU with the original model code, both launched through the same
-harness in fresh processes, alternating (hidden size 64, the largest that fits). The original
-takes 834\,ms per step, ours 717\,ms (the original takes 1.163 times as long, interval
+implementation on one GPU with the original model code. Both were launched through the same
+harness in fresh processes, alternating, at hidden size 64, the largest that fits. The original
+takes 834\,ms per step and ours 717\,ms (the original takes 1.163 times as long, interval
 1.162--1.164), at almost the same memory (7.37 and 7.43\,GiB). On one GPU both run identical
-network modules. Apart from the halo-exchange hook, which can only add time, the one
-difference in the computation is the order of the edges.
-The original stores the mesh edges in an order that is effectively random with respect to the
-receiving node: at mesh level 0, the receivers of consecutive edges are typically 7,453 node
-numbers apart. PhysicsNeMo's partitioning stores every edge set in CSC order, sorted by
-receiver. This matters because message passing on this GPU is dominated by memory-bound
-gather and scatter kernels, not by matrix multiplications: in our profile, matrix
-multiplications take 254\,ms of the GPU time per step and all other kernels 473\,ms. With
-sorted receivers, gathering receiver features and scatter-adding messages touch the same rows
-in long runs, which caches and coalesced memory accesses reward. We did not profile the
-original code separately, so this attribution rests on elimination rather than a direct
-measurement. Speed-ups below use our faster single-GPU time as the base case (rule~1), so
-they are not inflated by a slow baseline.
+network modules. Apart from the halo-exchange hook, which can only add time, the one difference
+in the computation is the order of the edges. The original stores the mesh edges in an order
+that is effectively random with respect to the receiving node: at mesh level~0, the receivers of
+consecutive edges are typically 7,453 node numbers apart. PhysicsNeMo stores every edge set
+sorted by receiving node. This matters because on this GPU, message passing is dominated by
+memory-bound gather and scatter operations rather than by matrix multiplications. In our
+profile, matrix multiplications take 254\,ms of the GPU time per step and all other kernels
+473\,ms. With sorted receivers, collecting receiver features and adding messages into their
+receivers touch the same rows many times in a row, which caches and coalesced memory accesses
+reward. We did not profile the original separately, so this explanation rests on elimination
+rather than direct measurement. Following rule~1, the speed-ups below use our faster one-GPU
+time as the base case, so they are not inflated by a slow baseline.
 
-\mypar{How does speed scale?} At hidden size 64, our code takes 717, 375, 315 and 278\,ms per
-step on one to four GPUs: speed-ups of 1.91, 2.28 and 2.58 (efficiency 64\% on four GPUs;
-Fig.~\ref{fig:scaling}, left). At hidden size 128, the step falls from 625\,ms on two GPUs to
-476 and 367\,ms, a speed-up of 1.71 from two to four GPUs (85\% efficiency), and 97\% of the
-ideal from three to four. This is Amdahl's law at work. Each GPU's computation shrinks with
-the number of GPUs, but the fixed cost $c_0$ and the communication do not: every longitude
-slice keeps two borders however thin it gets. A wider model scales better because its matrix
-multiplications grow with the square of the width, while the halo it exchanges grows only
-linearly, so communication becomes a smaller share of the step. All speed-up intervals are
-within $\pm$0.012.
+\mypar{How does speed scale?} At hidden size 64, a step takes 717, 375, 315 and 278\,ms on one to
+four GPUs (Fig.~\ref{fig:scaling}, left). These are speed-ups of 1.91, 2.28 and 2.58, or a
+parallel efficiency (speed-up divided by the number of GPUs) of 64\% on four GPUs. Relative to the original
+code on one GPU, four GPUs are 3.0 times faster. At hidden size 128, the step falls from 625\,ms
+on two GPUs to 476 and 367\,ms. From two to four GPUs that is a speed-up of 1.71 (85\%
+efficiency), and from three to four it reaches 97\% of the ideal. All speed-up intervals are within $\pm$0.012. This is
+Amdahl's law at work: the part that is divided shrinks, the rest does not. Each GPU's
+computation shrinks with the number of GPUs, but the work outside the GNN layers does not, and
+neither does the communication, because every longitude slice keeps two borders however thin it
+gets. A wider model scales better because its matrix multiplications grow with the square of the
+width, while the halo it exchanges grows only linearly, so communication becomes a smaller share
+of the step.
 
-\mypar{Does realistic training fit?} The paper's final training stage unrolls the model for
-seven days: the model forecasts a day, feeds its own forecast back as input, and the loss
-covers all seven forecasts, which teaches it to correct its own errors so that multi-day
-forecasts do not drift. Every additional step adds a forward and backward pass. At 0.25\degr{}
-and hidden size 128 on four GPUs, one, four and seven steps take 0.69, 2.79 and 4.89\,s per
-training step and 7.1, 8.0 and 8.9\,GiB on the busiest GPU. Time grows linearly, by about
+\mypar{Does realistic training fit?} The paper's final training stage uses a seven-day rollout:
+the model forecasts a day, feeds its own forecast back as input, and the loss covers all seven
+forecasts. This teaches the model to cope with its own errors, so that multi-day forecasts do not
+drift. Every additional forecast step adds a forward and a backward pass. At 0.25\degr{} and
+hidden size 128 on four GPUs, rollouts of one, four and seven steps take 0.69, 2.79 and 4.89\,s
+per training step and 7.1, 8.0 and 8.9\,GiB on the busiest GPU. Time grows linearly, by about
 0.7\,s per forecast step, while gradient checkpointing keeps memory almost flat, because only
-each step's inputs are stored. On one GPU, not even a single step fits at 0.25\degr. The
-caveats are half the paper's hidden size and fp32 instead of bfloat16.
+each step's inputs are stored. On one GPU, not even a single forecast step fits at 0.25\degr.
+The caveats are half the paper's hidden size and fp32 instead of bfloat16.
 
-\mypar{Which halo exchange?} On the published model with WAVES, PhysicsNeMo's exchange takes
-705.5\,ms per step and our point-to-point version 727.5\,ms, 3.1\% longer (interval
+\mypar{Which halo exchange?} On the published model with WAVES, a step takes 705.5\,ms with
+PhysicsNeMo's exchange and 727.5\,ms with our point-to-point version, 3.1\% longer (interval
 2.9--3.3\%). PhysicsNeMo passes even a GPU's own rows through its collective call (96--98\% of
-the rows), while point-to-point sends only the halo. Profiling by a team member found that
-communication is only 4--6\% of a step for both, and that the point-to-point version is
+the rows it sends), while our version sends only the halo. Profiling by a team member found that
+communication takes only 4--6\% of a step with either, and that the point-to-point version is
 slower because of short idle gaps before its GPU kernels, not because of data volume. We
-recommend PhysicsNeMo: it is faster here and leaves less code to maintain. The point-to-point
-version is the fallback if the dependency is unwanted, and possibly the better choice across
-nodes, where data volume would matter more; we have not tested that.
+recommend PhysicsNeMo: it is faster here and leaves less code to maintain. Our version is the
+fallback if the dependency is unwanted, and possibly the better choice across nodes, where data
+volume would matter more; we have not tested that.
 
-\mypar{Graph Transformer} A team member replaced the Interaction Network layers with graph
-attention~\cite{unimp} (four heads, no edge features; within the mesh, a pre-normalised
-attention block and a per-node feed-forward block, each with a residual connection). Instead
-of a small network per edge, attention computes one dot product per edge between projections
-computed once per node. At the published widths on four GPUs with WAVES, its step takes
-441\,ms against 708\,ms, so the Interaction Network takes 1.61 times as long (interval
-1.60--1.62), and the busiest GPU needs 5.0 instead of 7.3\,GiB. The partition matters less
-for it: coordinate bisection costs the Transformer 3.0\% instead of 10.4\%. We have not
-analysed why; our step-time model describes the Interaction Network only.
+\mypar{Graph Transformer: speed} A team member replaced the Interaction Networks with graph
+attention~\cite{unimp}, with four attention heads and no edge features. On the mesh, each layer
+is a pre-normalised attention block followed by a per-node feed-forward block, each with a
+residual connection.
+Instead of a small neural network per edge, attention computes one dot product per edge between
+projections computed once per node. At the published widths on four GPUs with WAVES, the
+Transformer's step takes 441\,ms against 708\,ms: the Interaction Network takes 1.61 times as
+long (interval 1.60--1.62), and its busiest GPU needs 7.3 instead of 5.0\,GiB. The partition
+matters less for the Transformer: Coordinate Bisection costs it 3.0\% instead of 10.4\%. We have
+not analysed why; our step-time model describes the Interaction Network only.
 
-Whether it forecasts as well is not settled. Two exploratory comparisons by team members point
-in the same direction, but each used a single training run per model. At hidden size 64 and
-0.25\degr, trained for 40 epochs on a year of data on a single Apple M4 Pro, the Transformer's
-one-day forecast error (root-mean-square error against the ocean analysis, averaged over 181
-held-out days) was 1.1\% lower than the Interaction Network's, and lower for 19 of 27
-variables. At hidden size 128 on four GPUs, on a 200-day subset of the data (test targets
-July 3--30, 2024), the Interaction Network's job reached its 4\,h~20\,min time limit during
-epoch 18, before testing. Up to that point the Transformer's validation error was lower at every
-epoch (by 2\% at epoch 17). Its test error after 20 epochs is 13\% below persistence, the
-trivial forecast that tomorrow equals today, which shows that it learned a useful model; there
-is no Interaction Network test result to compare with. With one seed per model we cannot tell a
-1--2\% difference from run-to-run variation, and no ensemble-quality metrics were computed. What these results do show is that we found no sign
-of an accuracy loss; establishing an advantage would require several seeds per model and the
-paper's full training schedule.
+\mypar{Graph Transformer: accuracy} Whether the Transformer forecasts as well is not settled. Two
+exploratory comparisons by team members point in its favour, but each trained a single model per
+architecture, and differences of 1--2\% cannot be told apart from run-to-run variation without
+several runs. The first trained both models at hidden size 64 and 0.25\degr{} for 40 epochs on a year of
+data, on an Apple M4 Pro. The Transformer's one-day forecast error, the root-mean-square error
+against the ocean analysis over 181 held-out days, was 1.1\% lower than the Interaction
+Network's and lower for 19 of 27 variables. The second ran at hidden size 128 on four GPUs, on a 200-day subset of the data. There the
+Interaction Network's job reached its time limit during epoch~18, before testing. Up to then the
+Transformer's validation error was lower at every epoch, by 2\% at epoch~17. Its test error after
+20 epochs is 13\% below persistence, the trivial forecast that tomorrow equals today, so it learned
+a useful model; there is no Interaction Network test result to compare it with. No
+ensemble-quality metrics were computed. These results show no sign of an accuracy loss;
+establishing an advantage would need several runs per model and the paper's full training.
 
 \mypar{Limitations} All results come from at most four GPUs in one node. Across nodes,
-communication is slower and slices become thin as the GPU count grows, so traffic would gain
-weight and two-dimensional tiles may become preferable to slices; the model-plus-search
-approach carries over, but our coefficients would not. The step-time model was fitted at
-1\degr{} on four GPUs only, and the 0.25\degr{} experiments use half the published hidden size.
+communication is slower and slices become thin as the number of GPUs grows, so traffic would
+gain weight and two-dimensional tiles may become preferable to slices. The model-plus-search
+approach carries over, but our coefficients would not. The step-time model was fitted at 1\degr{}
+on four GPUs only, and the 0.25\degr{} experiments use half the published hidden size.
 
 \section{Conclusions}\label{sec:conclusions}
 
 Splitting a GNN across GPUs is limited less by the cost of communication than by
-synchronisation: every message-passing layer waits for its slowest GPU. For a hierarchical
-model like Njord this means that a partition must balance the work of every node set, and the
-obvious geometric split fails at that because its mesh follows ocean area while its grid
-follows latitude--longitude cells. A three-parameter model of the step time, validated out of
-sample, captured this well enough to serve directly as a partitioning objective, and the
-resulting partitioner reaches the model's lower bound within 2\,ms. On four consumer GPUs this
-shortened the training step of the published model by 9\%, let a five times larger model
-train than on one GPU, and made the paper's seven-day training fit at full resolution with
-half the width. We believe the general recipe, model the step from the partition and then
-search the partition against the model, applies to other multi-level GNNs, and that most of
-its benefit is available cheaply by balancing modelled work rather than node counts.
+synchronisation: every message-passing layer waits for its slowest GPU. For a hierarchical model
+like Njord, a partition must therefore balance the work of every node set, and the obvious
+geometric split fails at that, because the mesh follows ocean area while the grid follows
+latitude--longitude cells. A three-term model of the step time, validated out of sample, captured
+this well enough to serve directly as a partitioning objective. The resulting partitioner comes
+within 2\,ms of a lower bound and was never beaten in our measurements. The gain over the previous
+default is 9\% at 1\degr, where the mesh dominates the work, and 2\% at 0.25\degr, where the larger
+grid takes a bigger share. Balance also decides what fits. With it, memory per GPU falls almost exactly as one over the
+number of GPUs, four consumer GPUs train a five times wider model than one, and the paper's
+seven-day training fits at full resolution with half the width. We believe the recipe applies to other multi-level GNNs: model the step from the partition,
+then search the partition against the model. Most of its benefit comes cheaply, from balancing
+modelled work instead of node counts.
 
 \bibliographystyle{IEEEbib}
 \bibliography{refs}
