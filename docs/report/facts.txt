@@ -1,0 +1,92 @@
+The loaded datastore contains the following features:
+ state   : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+ forcing : day_of_year_sin day_of_year_cos
+ static  : deptho mdt sin_lon cos_lon sin_lat cos_lat coast_dist
+ mask    : zos siconc sithick thetao_0m thetao_47m thetao_92m thetao_222m thetao_318m thetao_541m so_0m so_47m so_92m so_222m so_318m so_541m uo_0m uo_47m uo_92m uo_222m uo_318m uo_541m vo_0m vo_47m vo_92m vo_222m vo_318m vo_541m
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+The loaded datastore contains the following features:
+ forcing : sotemair sowinu10 sowinv10 sosudosw sosudolw sowaprec sod2m somslpre
+With the following splits (over time):
+ train   : 2023-01-01T00:00 to 2023-01-14T00:00
+ val     : 2023-01-15T00:00 to 2023-01-22T00:00
+ test    : 2023-01-23T00:00 to 2023-01-31T00:00
+graph node sets: [42348, 33772, 8390, 2076]
+graph edge sets: {'g2m': 59963, 'm2g': 126615, 'm2m 0': 196964, 'm2m 1': 48148, 'm2m 2': 11526, 'up 0->1': 33772, 'up 1->2': 8390, 'down 1->0': 33772, 'down 2->1': 8390}
+cost model uses (passes) / exchanges: ({'g2m': 3, 'm2g': 1, 'm2m 0': 14, 'm2m 1': 14, 'm2m 2': 8, 'up 0->1': 3, 'up 1->2': 3, 'down 1->0': 1, 'down 2->1': 1}, {'g2m': 2, 'm2g': 1, 'm2m 0': 14, 'm2m 1': 14, 'm2m 2': 8, 'up 0->1': 3, 'up 1->2': 3, 'down 1->0': 1, 'down 2->1': 1})
+layer imbalance rcb node set 0: +0.1%
+layer imbalance rcb node set 1: +10.3%
+layer imbalance rcb node set 2: +10.7%
+layer imbalance rcb node set 3: +11.4%
+layer imbalance model_bands node set 0: +0.9%
+layer imbalance model_bands node set 1: +0.0%
+layer imbalance model_bands node set 2: +0.1%
+layer imbalance model_bands node set 3: +0.7%
+profile rcb compute per GPU [ms]: [722, 668, 665, 559]
+profile rcb communication per GPU [ms]: [58, 165, 171, 383]
+profile rcb rounds: 10
+profile model_bands compute per GPU [ms]: [654, 651, 657, 655]
+profile model_bands communication per GPU [ms]: [71, 77, 64, 69]
+profile model_bands rounds: 10
+profile widest 95% CI half-width [ms]: 4.6
+CB cost-model work share per GPU [%]: [110, 103, 103, 84]
+CB measured compute share per GPU [%]: [110, 102, 102, 86]
+CB measured share widest CI [pp]: 0.26
+CB grid nodes per GPU: [10588, 10586, 10587, 10587]
+fit (all 18): const, span us, traffic us, R2, rms: (69.8, 0.579, 0.252, 0.984, 5.0)
+fit (artificial only): const, span us, traffic us: (np.float64(31.444), np.float64(0.613), np.float64(0.254))
+real strategies: n, rms rel err %, rms err ms, max err ms: (11, np.float64(0.91), np.float64(6.6), np.float64(14.1))
+errors by strategy (measured - predicted) ms: {np.str_('chunks'): 1.2, np.str_('lon_bands'): -4.4, np.str_('lon_bands_cost'): 7.4, np.str_('mesh0_metis'): -14.1, np.str_('mesh0_mtkahypar'): -0.6, np.str_('mesh0_rcb'): 4.5, np.str_('model_bands'): 3.7, np.str_('model_refined'): 7.4, np.str_('per_layer_geo_rcb'): 4.2, np.str_('rcb'): -9.8, np.str_('rcb_cost'): 0.5}
+10330 rcb: predicted / measured ms; span term; traffic term: (756.8, 748.9, 685.2, 1.9)
+10330 lon_bands_cost: predicted / measured ms; span term; traffic term: (695.9, 701.6, 624.2, 2.0)
+10330 model_bands: predicted / measured ms; span term; traffic term: (693.5, 695.5, 621.8, 1.9)
+10330 model_refined: predicted / measured ms; span term; traffic term: (693.1, 698.7, 621.6, 1.8)
+10330 chunks: predicted / measured ms; span term; traffic term: (821.3, 821.9, 626.7, 124.7)
+best possible predicted ms: 691.7
+strategies [1°, paper's model (hidden size 256)] n rounds: 20
+strategies [1°, paper's model (hidden size 256)] WAVES mean ms: 708.0
+strategies [1°, paper's model (hidden size 256)] model_refined: mean ms, +% [CI]: (np.float64(709.4), np.float64(0.2), np.float64(-0.2), np.float64(0.64))
+strategies [1°, paper's model (hidden size 256)] per_layer_geo_rcb: mean ms, +% [CI]: (np.float64(712.6), np.float64(0.65), np.float64(0.2), np.float64(1.09))
+strategies [1°, paper's model (hidden size 256)] per_layer_rcb: mean ms, +% [CI]: (np.float64(719.4), np.float64(1.62), np.float64(1.09), np.float64(2.18))
+strategies [1°, paper's model (hidden size 256)] mesh0_metis_unweighted: mean ms, +% [CI]: (np.float64(723.9), np.float64(2.24), np.float64(1.85), np.float64(2.65))
+strategies [1°, paper's model (hidden size 256)] rcb: mean ms, +% [CI]: (np.float64(781.4), np.float64(10.38), np.float64(9.85), np.float64(11.0))
+strategies [0.25°, hidden size 128] n rounds: 20
+strategies [0.25°, hidden size 128] WAVES mean ms: 692.7
+strategies [0.25°, hidden size 128] model_refined: mean ms, +% [CI]: (np.float64(694.7), np.float64(0.28), np.float64(-0.02), np.float64(0.55))
+strategies [0.25°, hidden size 128] per_layer_geo_rcb: mean ms, +% [CI]: (np.float64(696.0), np.float64(0.48), np.float64(0.08), np.float64(0.95))
+strategies [0.25°, hidden size 128] per_layer_rcb: mean ms, +% [CI]: (np.float64(716.6), np.float64(3.45), np.float64(3.07), np.float64(3.78))
+strategies [0.25°, hidden size 128] mesh0_metis_unweighted: mean ms, +% [CI]: (np.float64(718.7), np.float64(3.75), np.float64(3.65), np.float64(3.84))
+strategies [0.25°, hidden size 128] rcb: mean ms, +% [CI]: (np.float64(707.7), np.float64(2.15), np.float64(1.83), np.float64(2.44))
+1 GPU original / ours ms, ratio [CI], n: (np.float64(834.2), np.float64(717.1), (np.float64(1.163), np.float64(1.162), np.float64(1.164)), 10)
+1 GPU peak GiB original / ours: (7.37, 7.43)
+scaling w64: 1->2 GPUs speed-up [CI], efficiency: ((np.float64(1.91), np.float64(1.901), np.float64(1.925)), np.float64(0.955))
+scaling w64: 1->3 GPUs speed-up [CI], efficiency: ((np.float64(2.276), np.float64(2.273), np.float64(2.28)), np.float64(0.759))
+scaling w64: 1->4 GPUs speed-up [CI], efficiency: ((np.float64(2.576), np.float64(2.568), np.float64(2.582)), np.float64(0.644))
+scaling w64 means ms by GPUs: {1: np.float64(717.1), 2: np.float64(375.5), 3: np.float64(315.0), 4: np.float64(278.4)}
+scaling w64 runs by GPUs: {1: 10, 2: 5, 3: 10, 4: 10}
+scaling w128: 2->3 GPUs speed-up [CI], efficiency: ((np.float64(1.313), np.float64(1.312), np.float64(1.316)), np.float64(0.876))
+scaling w128: 2->4 GPUs speed-up [CI], efficiency: ((np.float64(1.706), np.float64(1.703), np.float64(1.709)), np.float64(0.853))
+scaling w128 means ms by GPUs: {2: np.float64(625.3), 3: np.float64(476.1), 4: np.float64(366.6)}
+scaling w128 runs by GPUs: {2: 5, 3: 5, 4: 5}
+memory w64 1deg busiest GiB by GPUs (n): {1: (np.float64(7.42), 25), 2: (np.float64(3.76), 21), 3: (np.float64(2.52), 13), 4: (np.float64(1.92), 16)}
+memory w64 fit a/N + c: a, c, implied 1-GPU: (np.float64(7.34), np.float64(0.08), np.float64(7.42))
+memory w128 1deg busiest GiB by GPUs (n): {2: (np.float64(7.24), 34), 3: (np.float64(4.9), 8), 4: (np.float64(3.72), 11)}
+memory w128 fit a/N + c: a, c, implied 1-GPU: (np.float64(14.07), np.float64(0.21), np.float64(14.28))
+memory w256 1deg busiest GiB by GPUs (n): {3: (np.float64(9.68), 9), 4: (np.float64(7.34), 70)}
+memory w256 fit a/N + c: a, c, implied 1-GPU: (np.float64(28.11), np.float64(0.31), np.float64(28.42))
+memory w64 0.25deg busiest GiB by GPUs; fit a, c: ({2: 7.89, 3: 5.33, 4: 4.08}, np.float64(15.29), np.float64(0.25))
+memory w128 0.25deg busiest GiB by GPUs; fit a, c: ({3: 9.43, 4: 7.17}, np.float64(27.15), np.float64(0.38))
+memory w320 4 GPUs: (9.211390018463135, 1)
+backends PhysicsNeMo / p2p ms, p2p/pn [CI], n: (np.float64(705.5), np.float64(727.5), (np.float64(1.0312), np.float64(1.0289), np.float64(1.0332)), 10)
+1deg CB / WAVES ms, ratio [CI]: (np.float64(781.4), np.float64(708.0), (np.float64(1.1038), np.float64(1.0985), np.float64(1.11)))
+GT WAVES ms, IN/GT ratio [CI] (unpaired): (np.float64(440.9), (np.float64(1.606), np.float64(1.596), np.float64(1.617)))
+GT CB/WAVES ratio [CI]: (np.float64(1.0305), np.float64(1.0284), np.float64(1.0326))
+GT peak GiB round1 / IN: (5.03, 7.34)
+rollout ci-q128-ar1: mean ms [boot CI], peak GiB, n: ((np.float64(693.4), np.float64(691.4), np.float64(696.6)), 7.12, 10)
+rollout ci-q128-ar4: mean ms [boot CI], peak GiB, n: ((np.float64(2789.2), np.float64(2779.2), np.float64(2802.1)), 8.03, 10)
+rollout ci-q128-ar7: mean ms [boot CI], peak GiB, n: ((np.float64(4890.4), np.float64(4874.1), np.float64(4913.8)), 8.91, 10)
+1 GPU (ours) profile categories ms: {'communication (NCCL, incl. waiting)': 8.9, 'matrix multiply': 254.4, 'other kernels': 472.7, 'steps': 5}
+Shapiro-Wilk: configurations, rejected at 5%: (22, 12)
+Shapiro-Wilk rejected labels: ["1°, paper's model (hidden size 256) model_refined", "1°, paper's model (hidden size 256) per_layer_rcb", "1°, paper's model (hidden size 256) rcb", '0.25°, hidden size 128 WAVES', '0.25°, hidden size 128 per_layer_geo_rcb', '0.25°, hidden size 128 mesh0_metis_unweighted', 'scaling w64 2', 'scaling w128 2', 'scaling w128 3', 'ci-q128-ar1', 'ci-q128-ar4', 'ci-q128-ar7']
